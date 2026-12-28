@@ -92,7 +92,8 @@ public class ShareTests
             foreach (var e in add.Concat(change)) here[i][e.Url] = e;
             foreach (var u in remove) here[i].Remove(u);
             files[i].When = now;
-            Files.WriteJson(Path.Combine(t.Folder, Share.FileName(files[i].Name, files[i].Id)), files[i].ToJson());
+            try { Files.WriteJson(Path.Combine(t.Folder, Share.FileName(files[i].Name, files[i].Id)), files[i].ToJson()); }
+            catch (IOException) { } // held by a reader for long: told at the next look, as in Bebrow itself
         }
         using var stop = new CancellationTokenSource();
         var copier = Task.Run(() =>
@@ -103,7 +104,8 @@ public class ShareTests
                 {
                     if (Files.ReadJson(f) is not JsonMap m) continue;
                     var text = Json.Write(m);
-                    File.WriteAllText(f.Replace(").json", $") conflicted copy {n % 3}.json"), n % 2 == 0 ? text : text[..r.Next(text.Length)]);
+                    try { File.WriteAllText(f.Replace(").json", $") conflicted copy {n % 3}.json"), n % 2 == 0 ? text : text[..r.Next(text.Length)]); }
+                    catch (IOException) { } // somebody reads it at this moment
                 }
         });
         await Task.WhenAll(Enumerable.Range(0, pcs).Select(i => Task.Run(() =>
