@@ -81,6 +81,14 @@ public static unsafe partial class Shell
         fixed (char* s = scheme) return AssocQueryStringW(0x1000, 4, s, null, name, &n) == 0 ? new string(name) : ""; // a protocol, the program's name
     }
 
+    /// <summary>The program Windows opens such files with, like .txt. Empty when there is none.</summary>
+    public static string ProgramFor(string ending)
+    {
+        var n = 260u;
+        var name = stackalloc char[260];
+        fixed (char* s = ending) return AssocQueryStringW(0x400, 4, s, null, name, &n) == 0 ? new string(name) : ""; // not the one for unknown files
+    }
+
     [LibraryImport("shlwapi")] private static partial int AssocQueryStringW(uint flags, int what, char* of, char* extra, char* got, uint* n);
 
     public static void ShowInFolder(string path) => Win.Open("explorer.exe", null, $"/select,\"{path}\"");

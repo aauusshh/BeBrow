@@ -29,6 +29,7 @@ static unsafe class Program
         _args = args;
         Trace.Mark("main");
         Win.SetDefaultDllDirectories(0x1000); // system and program folders only, never the folder Bebrow was started from
+        if (args is ["--mcp"]) return Bridge();
         var isPrivate = false;
         string? folder = null;
         var app = "";
@@ -85,6 +86,19 @@ static unsafe class Program
         Later.Stop();
         only.ReleaseMutex();
         // The engine's processes close by themselves once this one is gone.
+        return 0;
+    }
+
+    /// <summary>“Bebrow.exe --mcp” is started by an AI app and hands its steps to the Bebrow that is running. It shows nothing and
+    /// keeps nothing.</summary>
+    static int Bridge()
+    {
+        var bridge = new Connecting.Bridge(Console.OpenStandardInput(), Console.OpenStandardOutput(), Built.Text("connect/server/tools.json"), Browser.Version, Connections.Enter);
+        // An update or a removal asks every Bebrow to close, this one too.
+        _listener = "BebrowListener-Bridge";
+        Listen();
+        Task.Run(bridge.Run).ContinueWith(_ => Environment.Exit(0), TaskScheduler.Default);
+        Win.Loop();
         return 0;
     }
 
@@ -182,7 +196,7 @@ static unsafe class Program
         var d = (Win.CopyData*)l;
         if (d->Id != 0xBEB || d->Bytes > 1 << 20) return 0;
         var text = new string((char*)d->Data, 0, (int)d->Bytes / 2);
-        if (text == "quit") { Later.Run(() => Browser.Me.Quit()); return 1; }
+        if (text == "quit") { if (Browser.Me is null) Environment.Exit(0); Later.Run(() => Browser.Me.Quit()); return 1; }
         if (Json.TryParse(text) is not JsonMap got || Browser.Me is not { Quitting: false }) return 0;
         // From another program of this user, so read it as carefully as anything from outside.
         var urls = got.List("urls").OfType<string>().Select(Address.FromArgument).Where(u => u.Length > 0 && !NotFromOutside(u)).Take(50).ToList();

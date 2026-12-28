@@ -331,15 +331,6 @@ static class PrivacyTests
             return File.ReadAllBytes(file);
         }
         static unsafe Rect Place(nint h) { Rect r; Win.GetWindowRect(h, &r); return r; }
-        static unsafe string Copied()
-        {
-            if (Win.OpenClipboard(0) == 0) return "busy";
-            var h = Win.GetClipboardData(13);
-            var text = h == 0 ? "" : new string((char*)Win.GlobalLock(h));
-            if (h != 0) Win.GlobalUnlock(h);
-            Win.CloseClipboard();
-            return text;
-        }
         Win.Copy(t.W.Hwnd, "before");
         var (narrow, wide) = (await Looks(boxes[1], "iiiiiiii"), await Looks(boxes[1], "WWWWWWWW"));
         Same(Copied(), "before");

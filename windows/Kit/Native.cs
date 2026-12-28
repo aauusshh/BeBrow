@@ -95,6 +95,7 @@ public static unsafe partial class Win
     [LibraryImport(U)] public static partial nint GetForegroundWindow();
     [LibraryImport(U)] public static partial int IsZoomed(nint h);
     [LibraryImport(U)] public static partial int IsIconic(nint h);
+    [LibraryImport(U)] public static partial int FlashWindow(nint h, int invert);
     [LibraryImport(U)] public static partial int IsWindow(nint h);
     [LibraryImport(U)] public static partial int IsWindowVisible(nint h);
     [LibraryImport(U)] public static partial int IsChild(nint parent, nint h);

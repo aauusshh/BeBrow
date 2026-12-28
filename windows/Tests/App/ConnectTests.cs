@@ -1,0 +1,436 @@
+using System.IO.Compression;
+using Bebrow.Connecting;
+using Bebrow.Kit;
+using static Bebrow.Tests.Tester;
+
+namespace Bebrow.Tests;
+
+/// <summary>Connected apps inside the real window: first every scene of Tests/Connect in the engine that Bebrow uses, then the way
+/// from a program outside to a page, as the Claude app and others take it.</summary>
+static class ConnectTests
+{
+    public static void All()
+    {
+        foreach (var (name, run) in Scene.All) Runner.Add(t => Play(t, run), "Connect" + name);
+        Runner.Add(ConnectIsOffUntilAsked);
+        Runner.Add(ConnectFromOutside);
+        Runner.Add(ConnectWithNode);
+        Runner.Add(ConnectStopAndForget);
+        Runner.Add(ConnectQuestions);
+        Runner.Add(ConnectKeepsOutOfTheWay);
+        Runner.Add(ConnectPagesGetNothing);
+        Runner.Add(ConnectTabsStayAwake);
+        Runner.Add(ConnectWindowIsNotKept);
+        Runner.Add(ConnectWhoIsAtTheDoor);
+        Runner.Add(ConnectStrangersAtTheDoor);
+        Runner.Add(ConnectSettingsPage);
+        Runner.Add(ConnectLook);
+    }
+
+    // -- the scenes -------------------------------------------------------------------------------------------------------------------
+
+    static async Task Play(Tester t, Func<Scene, Task> run)
+    {
+        await t.Start();
+        await run(new Scene(new WindowStage(t, Visitor(t)), Site, Connections.Script, Built.Text("connect.json")));
+    }
+
+    static Guest Visitor(Tester t) => new(t.B.Connections, new Caller("Test app", "", "", "", false), "Test app");
+
+    /// <summary>The window and the tabs are Bebrow's own. Only the person is played.</summary>
+    sealed class WindowStage(Tester t, Guest guest) : Stage
+    {
+        public override IReadOnlyList<ITab> Tabs => guest.Tabs;
+        public override ITab? Current => guest.Current;
+        public override int Others => guest.Others;
+        public override ITab New() => guest.New();
+        public override bool Show(ITab tab) => guest.Show(tab);
+        public override void Close(ITab tab) => guest.Close(tab);
+        public override ITab Take(ITab tab) => guest.Take(tab);
+        public override ITab? Theirs => guest.Theirs;
+        public override async Task<ITab> ForThePerson(string url)
+        {
+            Person = new GuestTab(await t.Open(url), 999);
+            await Until(() => Person.Title == "My own tab", "the person's page");
+            return Person;
+        }
+    }
+
+    // -- from outside ------------------------------------------------------------------------------------------------------------------
+
+    static string Program_ => Path.Combine(AppContext.BaseDirectory, "Bebrow.exe");
+
+    static async Task<McpApp> Enter(string program, params string[] args)
+    {
+        var app = new McpApp(program, args);
+        var hi = (await app.Ask("initialize", new() { ["protocolVersion"] = "2025-06-18", ["capabilities"] = new JsonMap(), ["clientInfo"] = new JsonMap { ["name"] = "some-app", ["title"] = "Some app", ["version"] = "2" } })).Map("result")!;
+        Check(hi.Map("serverInfo")!.Text("name") == "bebrow", Json.Write(hi));
+        await app.Tell(new() { ["method"] = "notifications/initialized" });
+        return app;
+    }
+
+    static Task<JsonMap> Use(McpApp app, string tool, JsonMap with) => app.Ask("tools/call", new() { ["name"] = tool, ["arguments"] = with });
+    static string Told(JsonMap a) => a.Map("result") is { } r ? string.Join("\n", r.List("content").OfType<JsonMap>().Select(c => c.Text("text"))) : Json.Write(a);
+    static JsonMap Steps(params JsonMap[] steps) { var l = new JsonList(); l.AddRange(steps); return new() { ["steps"] = l }; }
+
+    static MainWindow? Asking(Tester t) => t.B.EachWindow.FirstOrDefault(w => w.Guests is { Visible: true, Card: not null });
+
+    /// <summary>Waits for a question and presses one of its buttons, not before they can be pressed.</summary>
+    static async Task<Card> Answer(Tester t, string part, string id)
+    {
+        await Until(() => Asking(t)?.Guests.Card?.Title.Contains(part) == true, $"the question “{part}”, there is “{Asking(t)?.Guests.Card?.Title}”", 20);
+        var w = Asking(t)!;
+        var card = w.Guests.Card!;
+        await Until(() => w.Guests.Ready, "the buttons");
+        w.Guests.Press(id);
+        return card;
+    }
+
+    static async Task ConnectIsOffUntilAsked(Tester t)
+    {
+        await t.Start();
+        Check(!t.B.Connections.Open && !File.Exists(Connections.File), "nothing is open before somebody wants it");
+        using (var app = await Enter(Program_, "--mcp"))
+        {
+            Has(Told(await Use(app, "read", [])), "Ask the person to open Bebrow");
+            Same(await app.End(), 0);
+        }
+        t.B.Settings["connect_on"] = true;
+        Check(t.B.Connections.Open && File.Exists(Connections.File));
+        var door = File.ReadAllText(Connections.File);
+        t.B.Settings["connect_on"] = false;
+        Check(!t.B.Connections.Open && !File.Exists(Connections.File));
+        t.B.Settings["connect_on"] = true;
+        Check(File.ReadAllText(Connections.File) != door, "a new secret each time");
+        await t.Stop();
+        Check(!File.Exists(Connections.File), "closed with Bebrow");
+    }
+
+    static async Task ConnectFromOutside(Tester t)
+    {
+        await Site.Page("/tea", "<!doctype html><title>Tea</title><h1>Green tea</h1><p>Rs 450</p><button onclick=\"this.textContent='Shown '+event.isTrusted\">Show reviews</button><a target=_blank href=/pots>Pots</a>");
+        await Site.Page("/pots", "<!doctype html><title>Pots</title><p>Clay pots</p>");
+        await Site.Page("/mine", "<!doctype html><title>My own tab</title><p>Private words</p>");
+        await t.Start(s => s["connect_on"] = true, Site.Local + "/mine");
+        await Loaded(t.W.Current!);
+        var mine = t.W;
+        var front = Win.GetForegroundWindow();
+        using var app = await Enter(Program_, "--mcp");
+        Same((await app.Ask("tools/list")).Map("result")!.List("tools").Count, 6);
+
+        var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
+        var card = await Answer(t, "use Bebrow?", Card.Yes);
+        Check(card.Title.Contains("Bebrow") && card.Quote.Contains("BebrowTests.exe"), $"the question names the program that started ours: {card.Title} {card.Quote}");
+        Same((await Site.Asked("shop.example")).Count, 0, "nothing is opened before the answer");
+        await Answer(t, "shop.example", Card.Yes);
+        Has(Told(await opened), "# Green tea", "Rs 450", "button Show reviews]");
+
+        Same(t.B.Windows.Count, 2, "a window of its own");
+        var its = t.B.Windows.First(w => w != mine);
+        Check(its.Guest is not null && mine.Guest is null && !mine.Guests.Visible);
+        Check(its.Guests.Visible && its.Guests.Box.Height > 0 && its.Area.Top >= its.Guests.Box.Bottom, "the line stands above the page");
+        Same(Win.GetForegroundWindow(), front, "the person's window stays in front");
+
+        Has(Told(await Use(app, "act", Steps(new JsonMap { ["click"] = "Show reviews" }))), "Shown true");
+        Has(Told(await Use(app, "act", Steps(new JsonMap { ["click"] = "Pots" }))), "Clay pots");
+        Same(its.Tabs.Count, 2);
+        Check(its.Tabs.All(x => x.Guest == its.Guest), "what its page opened is its own too");
+        var tabs = Told(await Use(app, "tabs", []));
+        Has(tabs, "Pots", "1 other tab that you cannot see");
+        Check(!tabs.Contains("My own") && !tabs.Contains("mine"), tabs);
+        var picture = (await Use(app, "look", [])).Map("result")!.List("content").OfType<JsonMap>().First();
+        Check(picture.Text("type") == "image" && picture.Text("data").Length > 2000, "a picture of a window that is not in front");
+        t.Shot("connect-from-outside", true);
+
+        // The person hands over the tab in front of them.
+        var take = Use(app, "tabs", new() { ["take"] = true });
+        await Answer(t, "the tab you have open", Card.Yes);
+        await Task.WhenAny(take, Task.Delay(1500));
+        if (Asking(t) is { } w) await Answer(t, "", Card.Yes);
+        Has(Told(await take), "Private words");
+        Check(mine.Guests.Visible, "now the line stands there as well");
+
+        Same(await app.End(), 0);
+        await Until(() => its.Guest is null && !its.Guests.Visible && !mine.Guests.Visible, "the line to go when the app has gone");
+        Check(its.Tabs.Count == 2 && its.Tabs.All(x => x.Guest is null), "the pages stay");
+        Check(t.B.Settings.Text("connect_apps").Contains("bebrowtests.exe", StringComparison.OrdinalIgnoreCase), t.B.Settings.Text("connect_apps"));
+
+        // Next time the program is known.
+        using var again = await Enter(Program_, "--mcp");
+        Has(Told(await Use(again, "tabs", [])), "You have no tabs yet");
+        Check(Asking(t) is null);
+    }
+
+    /// <summary>The extension for the Claude app, out of its package, run by Node as that app does it.</summary>
+    static async Task ConnectWithNode(Tester t)
+    {
+        if (!(Environment.GetEnvironmentVariable("PATH") ?? "").Split(';').Any(p => p.Length > 0 && File.Exists(Path.Combine(p, "node.exe")))) throw new Skipped("Node is not on this computer");
+        await Site.Page("/tea", "<!doctype html><title>Tea</title><h1>Green tea</h1><label>Name <input id=n></label>");
+        await t.Start(s => s["connect_on"] = true);
+        var folder = t.NewFolder("extension");
+        using (var zip = new ZipArchive(new MemoryStream(Bundle.Make(n => Built.Bytes("connect/" + n), Browser.Version)))) zip.ExtractToDirectory(folder);
+        using var app = await Enter("node", Path.Combine(folder, "server", "index.js"));
+        var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
+        var card = await Answer(t, "use Bebrow?", Card.Yes);
+        Check(card.Quote.Contains("BebrowTests.exe"), $"not Node, but who started it: {card.Quote}");
+        await Answer(t, "shop.example", Card.Yes);
+        Has(Told(await opened), "# Green tea");
+        Has(Told(await Use(app, "act", Steps(new JsonMap { ["type"] = "नमस्ते, Māyā", ["in"] = "Name" }))), "नमस्ते, Māyā");
+        Same(await app.End(), 0);
+    }
+
+    static async Task ConnectStopAndForget(Tester t)
+    {
+        await Site.Page("/tea", "<!doctype html><title>Tea</title><button onclick=\"fetch('/gone')\">Send</button>");
+        await t.Start(s => s["connect_on"] = true);
+        using var app = await Enter(Program_, "--mcp");
+        var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
+        await Answer(t, "use Bebrow?", Card.Yes);
+        await Answer(t, "shop.example", Card.Yes);
+        Has(Told(await opened), "button Send]");
+        var its = t.B.Windows.First(w => w.Guest is not null);
+        var sent = Use(app, "act", Steps(new JsonMap { ["click"] = "Send" }));
+        await Until(() => its.Guests.Card is not null, "the question");
+        Press(its.Guests, "Stop");
+        Has(Told(await sent), "pressed Stop");
+        Check(its.Guests.Card is null && its.Guests.All.Any(e => e is { Name: "Go on", Visible: true }));
+        Has(Told(await Use(app, "read", [])), "pressed Stop");
+        Press(its.Guests, "Go on");
+        Has(Told(await Use(app, "read", [])), "button Send]");
+        Same((await Site.Asked("/gone")).Count, 0);
+        // The person takes the permission back.
+        t.B.Connections.Forget(t.B.Connections.Allowed.Single().Key);
+        Check(its.Guest is null && t.B.Settings.Text("connect_apps").Length == 0);
+        Has(Told(await Use(app, "read", [])), "does not let this app");
+        // And switches it all off.
+        t.B.Settings["connect_on"] = false;
+        Has(Told(await Use(app, "read", [])), "Ask the person to open Bebrow");
+    }
+
+    // -- the line and the questions -------------------------------------------------------------------------------------------------------
+
+    static async Task ConnectQuestions(Tester t)
+    {
+        await t.Start(Site.Local + "/x");
+        var g = Visitor(t);
+        ((List<Guest>)t.B.Connections.Guests).Add(g);
+        var tab = (GuestTab)g.New();
+        tab.Go(Site.Local + "/x");
+        await Loaded(tab.Tab);
+        var w = g.Window!;
+        var long_ = new string('a', 4000);
+        var asked = g.Ask(new("Send this?", long_, "Test app wants to press “Send”.", (Card.Yes, "Send"), (Card.No, "No")) { Tab = tab.Id }, default);
+        Check(w.Guests.Card is not null && !w.Guests.Ready, "not at once: the click may have been meant for something else");
+        w.Guests.All.OfType<TextButton>().First(b => b.Name == "Send").Click();
+        await Wait(100);
+        Check(!asked.IsCompleted);
+        Check(w.Guests.All.Any(e => e.Name.Contains("2500 more characters")), "says that there is more");
+        await Until(() => w.Guests.Ready, "the buttons");
+        w.Raise();
+        await Wait(200);
+        w.FocusPage();
+        await Wait(200);
+        await Keys("F6");
+        await Until(() => w.FocusElement is TextButton { Name: "Send" }, $"F6 to go to the question, it is on {w.FocusElement?.Name}");
+        await Keys("Tab", "Space");
+        Same(await asked.WaitAsync(TimeSpan.FromSeconds(5)), Card.No);
+        Check(w.Guests.Card is null);
+        // Another tab in front: the question brings its own back.
+        g.New();
+        Check(w.Current != tab.Tab);
+        var again = g.Ask(new("Send this?", "", "", (Card.Yes, "Send"), (Card.No, "No")) { Tab = tab.Id }, default);
+        Same(w.Current, tab.Tab);
+        // The window closes instead of an answer.
+        w.AskCloseWindow();
+        Same(await again.WaitAsync(TimeSpan.FromSeconds(5)), Card.No);
+        Same(g.Tabs.Count, 0);
+    }
+
+    static async Task ConnectKeepsOutOfTheWay(Tester t)
+    {
+        await Site.Page("/a", "<!doctype html><title>A</title><textarea id=n></textarea>");
+        await t.Start(Site.Local + "/a");
+        await Loaded(t.W.Current!);
+        var mine = t.W;
+        await t.Type(t.W.Current!, "n", "half a wo");
+        t.Focus();
+        var front = Win.GetForegroundWindow();
+        var g = Visitor(t);
+        for (var i = 0; i < 3; i++)
+        {
+            var tab = (GuestTab)g.New();
+            tab.Go(Site.Local + "/a");
+            await Loaded(tab.Tab);
+            g.Show(tab);
+            g.Say("Reading");
+        }
+        Same(Win.GetForegroundWindow(), front);
+        // Its window was put into the taskbar: showing a page brings it back, still without the keyboard.
+        Win.ShowWindow(g.Window!.Hwnd, 6);
+        mine.Raise();
+        await Wait(200);
+        front = Win.GetForegroundWindow();
+        g.Show(g.Tabs[0]);
+        await Wait(200);
+        Check(Win.IsIconic(g.Window!.Hwnd) == 0 && Win.GetForegroundWindow() == front);
+        // A page of the app's sees itself in front, or many would stand still.
+        Same(await Stage.Run(g.Tabs[0], "document.hasFocus()+' '+document.visibilityState"), "true visible");
+    }
+
+    /// <summary>What a page starts while the app clicks in it is not the person's wish.</summary>
+    static async Task ConnectPagesGetNothing(Tester t)
+    {
+        await Site.Page("/file", "x", "application/octet-stream", headers: new() { ["Content-Disposition"] = "attachment; filename=tool.exe" });
+        await Site.Page("/tea", "<!doctype html><title>Tea</title><button onclick=\"location='/file'\">Load one</button><button onclick=\"navigator.geolocation.getCurrentPosition(()=>{},()=>{document.title='refused'})\">Load two</button><button onclick=\"location='mailto:a@b.example'\">Load three</button>");
+        await t.Start();
+        var g = Visitor(t);
+        var stage = new WindowStage(t, g);
+        var s = new Scene(stage, Site, Connections.Script, Built.Text("connect.json"));
+        await s.Open("http://127.0.0.1:" + Site.Port + "/tea");
+        Has(await s.Do(Scene.Click("Load one")), "a download");
+        Same(t.B.Downloads.Items.Count, 0);
+        await s.Do(Scene.Click("Load two"));
+        await Until(async () => await Stage.Run(s.Tab, "document.title") is "refused", "the page to hear no");
+        Check(!g.Window!.Info.Visible, "nobody is asked for it");
+        Has(await s.Do(Scene.Click("Load three")), "another program");
+        Check(!g.Window!.Info.Visible);
+        // The person's own click in the same tab works as ever.
+        await Click(((GuestTab)s.Tab).Tab, "document.querySelector('button')");
+        await Until(() => t.B.Downloads.Items.Count > 0, "the person's download");
+    }
+
+    static async Task ConnectTabsStayAwake(Tester t)
+    {
+        await t.Start(Site.Local + "/x");
+        var g = Visitor(t);
+        var a = (GuestTab)g.New();
+        a.Go(Site.Local + "/x");
+        await Loaded(a.Tab);
+        var b = g.New();
+        t.B.Settings["discard_minutes"] = t.B.Settings["freeze_minutes"] = 0.1;
+        a.Tab.LastActive -= 3600;
+        await t.Apply();
+        Check(a.Tab.Awake, "an app is using it");
+        Check(!a.Gone);
+        a.Release();
+        await t.Apply();
+        await Until(() => !a.Tab.Awake, "an ordinary tab again");
+    }
+
+    static async Task ConnectWindowIsNotKept(Tester t)
+    {
+        var url = Site.Local + "/x";
+        await t.Start(url);
+        await Loaded(t.W.Current!);
+        var folder = t.Folder;
+        var g = Visitor(t);
+        ((List<Guest>)t.B.Connections.Guests).Add(g);
+        var tab = (GuestTab)g.New();
+        tab.Go(Site.Local + "/other");
+        await Loaded(tab.Tab);
+        // The person closes their own window first. The app's is the last one.
+        t.B.Windows.First(w => w.Guest is null).AskCloseWindow();
+        await Until(() => t.B.Windows.Count == 1, "the person's window to close");
+        Check(!t.Quit && t.W.Guest == g);
+        t.W.AskCloseWindow();
+        await Until(() => t.Quit, "Bebrow to end");
+        await t.Stop();
+        await t.StartIn(folder, Calm);
+        Same(t.B.Windows.Count, 1);
+        Same(string.Join(" ", t.W.Tabs.Select(x => x.Url)), url);
+    }
+
+    // -- who may come in ---------------------------------------------------------------------------------------------------------------------
+
+    static Task ConnectWhoIsAtTheDoor(Tester t)
+    {
+        var me = Caller.Of(Environment.ProcessId);
+        Check(me.Path.EndsWith("BebrowTests.exe", StringComparison.OrdinalIgnoreCase) && me.Maker == "" && me.Lasting && me.Key.StartsWith("file:", StringComparison.Ordinal), me.ToString());
+        Has(me.About, "Nobody has signed this program");
+        var edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
+        if (!File.Exists(edge)) throw new Skipped("Edge is not on this computer");
+        Same(Win32.SignedBy(edge), "Microsoft Corporation");
+        var changed = Path.Combine(t.NewFolder(), "msedge.exe");
+        File.Copy(edge, changed);
+        Same(Win32.SignedBy(changed), "Microsoft Corporation");
+        using (var f = File.OpenWrite(changed)) { f.Position = f.Length / 2; f.Write([1, 2, 3, 4, 5, 6, 7, 8]); }
+        Same(Win32.SignedBy(changed), "", "a changed program is nobody's");
+        return Task.CompletedTask;
+    }
+
+    static async Task ConnectStrangersAtTheDoor(Tester t)
+    {
+        await t.Start(s => s["connect_on"] = true);
+        var door = Door.Read(File.ReadAllText(Connections.File))!;
+        foreach (var hello in (string[])["{\"hello\":1,\"secret\":\"guess\"}", "GET / HTTP/1.1", "{\"id\":1,\"tool\":\"read\",\"with\":{}}"])
+        {
+            using var pipe = new System.IO.Pipes.NamedPipeClientStream(".", door.Pipe[(door.Pipe.LastIndexOf('\\') + 1)..], System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.Asynchronous);
+            await pipe.ConnectAsync(3000);
+            try
+            {
+                await pipe.WriteAsync(System.Text.Encoding.UTF8.GetBytes(hello + "\n"));
+                Same(await pipe.ReadAsync(new byte[10]).AsTask().WaitAsync(TimeSpan.FromSeconds(8)), 0);
+            }
+            catch (IOException) { } // hung up on
+        }
+        await Wait(200);
+        Same(t.B.Connections.Guests.Count, 0);
+        Check(Asking(t) is null, "nobody is bothered with it");
+        // A page cannot get there: there is no address for it, and the file with the secret is not one a page may read.
+        Check(!door.Pipe.Contains("127.0.0.1") && door.Secret.Length >= 32);
+    }
+
+    // -- settings and looks -------------------------------------------------------------------------------------------------------------------
+
+    static async Task ConnectSettingsPage(Tester t)
+    {
+        await t.Start(s => s["connect_apps"] = "[{\"key\":\"signed:some maker\\\\some.exe\",\"name\":\"Some <b>app</b>\",\"maker\":\"Some Maker\"}]", "bebrow://settings/connect");
+        var tab = t.W.Current!;
+        await Loaded(tab);
+        await Until(async () => (await Str(tab, "document.body.innerText")).Contains("Let AI apps on this computer use Bebrow"), "the page");
+        Check(!(await Str(tab, "document.body.innerText")).Contains("Add to Claude"), "nothing to add as long as it is off");
+        await Click(tab, "document.querySelector('.row.check input')");
+        await Until(() => t.B.Connections.Open, "the switch to work");
+        await Until(async () => (await Str(tab, "document.body.innerText")).Contains("Some <b>app</b>"), "the list");
+        Has(await Str(tab, "document.body.innerText"), "Add to Claude", "Copy the command", "Add to Cursor", "Add to VS Code", "Signed by Some Maker");
+        await Wait(300);
+        t.Shot("settings-connect");
+        await Click(tab, "[...document.querySelectorAll('button')].find(b=>b.textContent=='Copy the command')");
+        await Wait(200);
+        Same(Copied(), Setup.Program);
+        await Js(tab, "scrollTo(0,9999)");
+        await Click(tab, "[...document.querySelectorAll('button')].find(b=>b.textContent=='Remove')");
+        await Until(() => t.B.Connections.Allowed.Count == 0, "the app to be forgotten");
+        await Until(async () => (await Str(tab, "document.body.innerText")).Contains("None yet"), "the list to be empty");
+        await Js(tab, "scrollTo(0,0)");
+        await Click(tab, "document.querySelector('.row.check input')");
+        await Until(() => !t.B.Connections.Open, "the switch to work");
+    }
+
+    static async Task ConnectLook(Tester t)
+    {
+        await Site.Page("/rooms", "<!doctype html><title>Rooms in Pokhara</title><body style='font:16px sans-serif;margin:40px'><h1>Rooms in Pokhara</h1><p>Lakeside, with breakfast.</p>");
+        foreach (var theme in (string[])["light", "dark"])
+        {
+            t.Forget();
+            await t.Start(s => s["theme"] = theme, Site.Local + "/x");
+            var g = new Guest(t.B.Connections, new Caller("Claude", "", "", "", false), "Test");
+            ((List<Guest>)t.B.Connections.Guests).Add(g);
+            var tab = (GuestTab)g.New();
+            tab.Go("http://rooms.example/rooms");
+            await Loaded(tab.Tab);
+            g.Window!.Raise();
+            g.Say("Reading “Rooms in Pokhara”");
+            await Wait(500);
+            Picture(g.Window!.Outside, Path.Combine(Runner.Out, $"connect-line-{theme}.png"));
+            var asked = g.Ask(new("Let Claude press “Send”?", "To: lakeside@rooms.example\nSubject: Two nights in January\n\nNamaste, do you have a double room with breakfast from 12 to 14 January?", "On rooms.example", (Card.Yes, "Send"), (Card.No, "No")) { Tab = tab.Id }, default);
+            await Wait(900);
+            Picture(g.Window!.Outside, Path.Combine(Runner.Out, $"connect-question-{theme}.png"));
+            g.Answer(Card.No);
+            await asked;
+            await t.Stop();
+        }
+    }
+
+    static void Has(string text, params string[] parts) { foreach (var p in parts) Check(text.Contains(p, StringComparison.Ordinal), $"“{p}” is missing in:\n{text}"); }
+}

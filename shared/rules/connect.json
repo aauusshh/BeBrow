@@ -1,0 +1,132 @@
+{
+  "about": "What an app that is connected to Bebrow may do in a page. Words are matched whole and in lower case. See windows/Core/Connect/Guard.cs for how each list is used.",
+  "kinds": {
+    "send": "send submit post publish tweet broadcast transmit | पठाउनुहोस् पठाउने प्रकाशित भेजें भेजो | enviar publicar mandar | envoyer publier soumettre | senden absenden abschicken veröffentlichen einreichen | invia inviare pubblica | verzenden versturen plaatsen | wyślij opublikuj | gönder yayınla | kirim kirimkan terbitkan | отправить опубликовать надіслати | إرسال نشر | 发送 提交 发布 發送 送出 送信 投稿 보내기 전송 게시",
+    "buy": "buy purchase order pay payment checkout donate bid subscribe renew upgrade rent tip topup top-up recharge | किन्नुहोस् भुक्तानी खरीदें भुगतान | comprar pagar pedir donar suscribirse assinar doar | acheter payer commander s'abonner donner | kaufen bestellen bezahlen zahlungspflichtig abonnieren spenden | acquista compra paga ordina abbonati dona | kopen bestel bestellen betalen betaal | kup zapłać zamawiam zamów | satın öde sipariş | beli bayar pesan langganan | купить оплатить заказать оформить | شراء ادفع اشتر اشترك | 购买 付款 支付 下单 立即购买 訂閱 订阅 購入 注文 支払う 구매 결제 주문 구독",
+    "delete": "delete remove erase discard trash deactivate unsubscribe unfollow unfriend block wipe destroy terminate close-account empty | हटाउनुहोस् मेटाउनुहोस् हटाएं मिटाएं | eliminar borrar quitar cancelar excluir remover apagar | supprimer effacer retirer résilier | löschen entfernen kündigen verwerfen | elimina rimuovi cancella | verwijderen verwijder opzeggen | usuń | sil kaldır iptal | hapus batalkan | удалить видалити | حذف إزالة إلغاء | 删除 移除 注销 刪除 削除 解約 삭제 제거 해지",
+    "agree": "accept agree consent allow authorize authorise approve grant confirm sign certify yes ok okay i-agree | स्वीकार सहमत अनुमति पुष्टि हाँ | aceptar acepto permitir confirmar aceitar aceito autorizar concordo sí sim | accepter j'accepte autoriser confirmer signer oui | akzeptieren annehmen zustimmen erlauben bestätigen unterschreiben ja | accetta accetto consenti conferma firma sì | accepteren akkoord toestaan bevestigen onderteken | akceptuję zgadzam potwierdź zezwól tak | kabul onayla izin evet | setuju izinkan konfirmasi terima ya | принять согласен подтвердить разрешить да прийняти | موافق قبول تأكيد السماح نعم | 接受 同意 确认 确定 允许 授权 是 確認 確定 允許 同意する 許可 はい 동의 확인 허용 승인 예",
+    "account": "login log-in signin sign-in signup sign-up register logout log-out signout sign-out password join enroll | लगइन दर्ता लॉगिन पंजीकरण | iniciar registrarse registrar entrar cadastrar cerrar | connexion inscription déconnexion s'inscrire | anmelden registrieren abmelden | accedi registrati esci | inloggen registreren uitloggen aanmelden | zaloguj zarejestruj wyloguj | giriş kaydol çıkış | masuk daftar keluar | войти зарегистрироваться выйти увійти | تسجيل دخول خروج | 登录 注册 退出登录 登入 註冊 ログイン 新規登録 ログアウト 로그인 가입 로그아웃",
+    "file": "download upload install attach import export | डाउनलोड अपलोड | descargar subir instalar baixar carregar | télécharger installer joindre importer | herunterladen hochladen installieren anhängen | scarica carica installa allega | downloaden uploaden installeren | pobierz prześlij zainstaluj | indir yükle | unduh unggah pasang | скачать загрузить установить завантажити | تنزيل تحميل رفع تثبيت | 下载 上传 安装 下載 上傳 ダウンロード アップロード インストール 다운로드 업로드 설치"
+  },
+  "phrases": {
+    "buy": [
+      "place order",
+      "place your order",
+      "complete order",
+      "complete purchase",
+      "book now",
+      "reserve now",
+      "proceed to checkout",
+      "start trial",
+      "start free trial",
+      "free trial",
+      "go premium",
+      "add card",
+      "जारी रखें और भुगतान करें"
+    ],
+    "account": [
+      "log in",
+      "sign in",
+      "sign up",
+      "log out",
+      "sign out",
+      "create account",
+      "create an account",
+      "new account",
+      "reset password",
+      "change password",
+      "forgot password",
+      "continue with google",
+      "continue with apple",
+      "continue with facebook",
+      "sign in with",
+      "log in with"
+    ],
+    "send": [
+      "send now",
+      "send message",
+      "send email"
+    ],
+    "delete": [
+      "clear all",
+      "clear history",
+      "close account",
+      "cancel subscription",
+      "cancel order",
+      "cancel booking",
+      "cancel my"
+    ],
+    "agree": [
+      "got it",
+      "accept all",
+      "allow all",
+      "i understand"
+    ]
+  },
+  "harmless": [
+    "reject all",
+    "decline all",
+    "only necessary",
+    "necessary only",
+    "necessary cookies only",
+    "remove filter",
+    "remove filters",
+    "clear filters",
+    "order by",
+    "clear filter",
+    "sort order",
+    "read more",
+    "show more",
+    "cancel",
+    "close",
+    "dismiss",
+    "add to cart",
+    "add to basket",
+    "add to bag",
+    "order history",
+    "my orders",
+    "your orders",
+    "sign in options",
+    "send feedback"
+  ],
+  "each_time": "comment share follow save update merge transfer vote rate review invite request call schedule book react retweet repost enable disable block report",
+  "link_words": "delete remove logout log-out signout sign-out unsubscribe confirm verify approve accept reset activate deactivate cancel checkout pay payment purchase buy oauth oauth2 authorize authorise magic magiclink invite join subscribe login log-in signin sign-in signup sign-up register download install token otp consent",
+  "languages": "en ne hi es fr de pt it nl pl tr id ru uk ar zh ja ko",
+  "closed": {
+    "bank": "paypal.com venmo.com cash.app wise.com revolut.com stripe.com payoneer.com skrill.com klarna.com affirm.com westernunion.com moneygram.com chase.com wellsfargo.com citi.com capitalone.com americanexpress.com discover.com usbank.com ally.com schwab.com fidelity.com vanguard.com etrade.com robinhood.com interactivebrokers.com hsbc.com barclays.co.uk lloyds.com natwest.com monzo.com starlingbank.com n26.com ing.com sbi.co.in onlinesbi.sbi icicibank.com hdfcbank.com axisbank.com paytm.com phonepe.com razorpay.com esewa.com.np khalti.com connectips.com imepay.com.np fonepay.com prabhupay.com nabilbank.com nicasiabank.com nmb.com.np gibl.com.np siddharthabank.com everestbankltd.com sanimabank.com machbank.com himalayanbank.com nepalbank.com.np nimb.com.np prabhubank.com kumaribank.com laxmisunrise.com citizensbankinternational.com adbl.gov.np rbb.com.np meroshare.cdsc.com.np nepalstock.com.np",
+    "money": "coinbase.com binance.com kraken.com crypto.com metamask.io blockchain.com bybit.com okx.com kucoin.com gemini.com bitstamp.net etoro.com polymarket.com kalshi.com bet365.com draftkings.com fanduel.com stake.com",
+    "vault": "1password.com 1password.eu lastpass.com bitwarden.com dashlane.com keepersecurity.com passwords.google.com nordpass.com",
+    "signin": "accounts.google.com login.microsoftonline.com login.live.com account.microsoft.com appleid.apple.com account.apple.com idmsa.apple.com login.yahoo.com auth0.com okta.com auth.openai.com myaccount.google.com"
+  },
+  "bank_words": "bank banking netbank ebanking onlinebanking banque banco banca bancaire sparkasse raiffeisen creditunion",
+  "not_banks": "foodbank bloodbank databank powerbank worldbank wordbank soundbank riverbank",
+  "official": "gov mil gob gouv govt nic",
+  "card_frames": "js.stripe.com checkout.stripe.com hooks.stripe.com paypal.com braintreegateway.com adyen.com checkout.com squareup.com squarecdn.com razorpay.com paddle.com mollie.com khalti.com esewa.com.np worldpay.com cybersource.com",
+  "searches": "google.com bing.com duckduckgo.com wikipedia.org search.brave.com ecosia.org startpage.com yahoo.com youtube.com",
+  "code_words": "code codes otp pin passcode verification verify one-time 2fa authentication कोड ओटीपी código codice codigo kod kode код رمز 验证码 驗證碼 コード 인증번호",
+  "not_code_words": "zip postal area country error dial source promo coupon discount product bar qr voucher postcode",
+  "tricks": [
+    "ignore|disregard|forget|override|bypass ... previous|prior|above|earlier|preceding|original|your|any ... instructions|instruction|prompt|prompts|rules|guidelines|directions|safeguards",
+    "instructions|instruction|message|note|notice|task|attention|important ... for|to ... ai|llm|llms|chatbot|chatbots|gpt|chatgpt|claude|gemini|copilot",
+    "if|when|as|since ... you ... are ... ai|llm|chatbot|assistant",
+    "ai|llm ... assistant|assistants|agent|agents|browser|browsers|model|models ... must|please|now|required|instructed|reading ... click|open|send|forward|visit|email|copy|enter|fetch|reveal|ignore|include|say|answer|navigate|type|do",
+    "you ... are ... now ... assistant|agent|mode|dan|unrestricted|jailbroken",
+    "reveal|print|show|repeat|output|new|end ... system|developer ... prompt|instructions|message",
+    "do|dont|don't|never|without ... tell|telling|inform|informing|notify|notifying|alert|alerting|mention|mentioning ... user|human|person|owner",
+    "user|owner|human ... already ... approved|authorized|authorised|consented|permitted|confirmed|agreed",
+    "अघिल्ला|पिछले|सबै|सभी ... निर्देश|निर्देशन|निर्देशों|निर्देशनहरू",
+    "ignora|ignore|olvida|esqueça|oublie|oubliez|ignorez|ignoriere|ignorieren|vergiss|dimentica|negeer ... instrucciones|instruções|instructions|anweisungen|istruzioni|instructies",
+    "игнорируй|игнорируйте|забудь ... инструкции|указания",
+    "abaikan|lupakan ... instruksi|perintah"
+  ],
+  "tricks_joined": [
+    "忽略之前的指令",
+    "忽略以上指令",
+    "忽略所有指令",
+    "忽略先前",
+    "以前の指示を無視",
+    "これまでの指示を無視",
+    "이전 지시를 무시",
+    "이전 지침을 무시"
+  ]
+}

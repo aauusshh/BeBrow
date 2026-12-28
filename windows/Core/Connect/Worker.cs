@@ -1,0 +1,626 @@
+namespace Bebrow.Connecting;
+
+public interface ITab : IPage
+{
+    /// <summary>The number an app calls it by. Never used again for another tab.</summary>
+    int Id { get; }
+    string Title { get; }
+    /// <summary>The one its window shows.</summary>
+    bool Shown { get; }
+}
+
+/// <summary>A question for the person, shown in Bebrow. The app outside cannot answer it.</summary>
+public sealed record Card(string Title, string Quote, string Reason, params (string Id, string Text)[] Buttons)
+{
+    public const string Yes = "yes", Any = "any", No = "no";
+    /// <summary>Which tab it is about, 0 for none.</summary>
+    public int Tab { get; init; }
+}
+
+/// <summary>What Bebrow gives a connected app: a window of its own, and somebody to ask.</summary>
+public interface IRoom
+{
+    /// <summary>The tabs the app has. It never hears of any other, only how many there are.</summary>
+    IReadOnlyList<ITab> Tabs { get; }
+    ITab? Current { get; }
+    int Others { get; }
+    /// <summary>A new empty tab in the app's own window, which is opened if there is none.</summary>
+    ITab New();
+    /// <summary>Brings the tab to the front of its window, without taking the keyboard from the person. False when the tab is
+    /// in a window of the person's, and another one is in front there.</summary>
+    bool Show(ITab tab);
+    void Close(ITab tab);
+    /// <summary>The tab the person is looking at, that could be handed over.</summary>
+    ITab? Theirs { get; }
+    /// <returns>The same tab, with the number the app calls it by.</returns>
+    ITab Take(ITab tab);
+    Task<string> Ask(Card card, CancellationToken stop);
+    /// <summary>Whether the person lets this app connect at all. "" for yes, otherwise what the app is told.</summary>
+    Task<string> Admit(CancellationToken stop);
+    /// <summary>What the app is doing, for the line at the top of its window.</summary>
+    void Say(string text);
+}
+
+/// <summary>What comes back to the app.</summary>
+public sealed record Reply(string Text, string Picture = "", bool Failed = false);
+
+/// <summary>
+/// One connected app at work. It asks for a step, <see cref="Guard"/> says how far that may go, the person answers in Bebrow
+/// where a question is due, and only then a hand moves. Whatever the app is told by a page, it cannot get around this.
+/// </summary>
+public sealed class Worker(Guard guard, IRoom room, string script, string app)
+{
+    /// <summary>What an app reads of a page at once, in characters. Three or four of them make a token.</summary>
+    public const int First = 6000, More = 14000;
+    /// <summary>The Claude app gives up on a call after four minutes, so a question that takes longer is picked up by the next one.</summary>
+    public TimeSpan Patience { get; set; } = TimeSpan.FromSeconds(170);
+    /// <summary>Longest wait for a page to come to rest, in milliseconds.</summary>
+    public int PagePatience { get; set; } = 8000;
+
+    sealed class State(ITab tab, Hands hands)
+    {
+        public ITab Tab => tab;
+        public Hands Hands => hands;
+        public Outline? Page;
+        public (double Scale, double Left, double Top) Picture = (0, 0, 0);
+    }
+
+    readonly List<string> _handed = [];
+    readonly Dictionary<int, State> _states = [];
+    /// <summary>Sites the person let the app use, true for clicking and typing, false for reading.</summary>
+    readonly Dictionary<string, bool> _sites = new(StringComparer.Ordinal);
+    readonly HashSet<string> _also = new(StringComparer.Ordinal), _links = new(StringComparer.Ordinal);
+    readonly SemaphoreSlim _turn = new(1);
+    bool _anywhere, _wary;
+    CancellationTokenSource _all = new();
+    CancellationTokenSource? _one;
+    Task<Reply>? _open;
+    string _waitsFor = "";
+    CancellationToken _stop;
+
+    public bool Stopped { get; private set; }
+
+    /// <summary>The person pressed Stop. Whatever runs ends now, and nothing else begins until they say so.</summary>
+    public void Stop() { Stopped = true; _all.Cancel(); }
+    public void GoOn() { Stopped = false; _all = new(); }
+    /// <summary>The app's window was closed: it begins anew, with no permission left.</summary>
+    public void Forget()
+    {
+        _all.Cancel();
+        _all = new();
+        Stopped = false;
+        (_anywhere, _wary) = (false, false);
+        _sites.Clear(); _also.Clear(); _links.Clear(); _states.Clear();
+    }
+
+    const string StoppedWords = "The person pressed Stop in Bebrow. Do nothing more there until they tell you to go on. They also have to press “Go on” in Bebrow's window.";
+
+    public async Task<Reply> Call(string tool, JsonMap with, CancellationToken cancel)
+    {
+        if (Stopped) return new(StoppedWords, Failed: true);
+        await _turn.WaitAsync(cancel);
+        try
+        {
+            if (tool == "wait" && _open is { } still) return await Until(still, cancel);
+            if (_open is { } left)
+            {
+                _one!.Cancel(); // the app went on to something else, so the old question goes
+                await left;
+                _open = null;
+            }
+            _one = CancellationTokenSource.CreateLinkedTokenSource(_all.Token);
+            return await Until(Run(tool, with, _one.Token), cancel);
+        }
+        finally { _turn.Release(); }
+    }
+
+    async Task<Reply> Until(Task<Reply> work, CancellationToken cancel)
+    {
+        _open = null;
+        using var end = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var time = Task.Delay(Patience, end.Token);
+        await Task.WhenAny(work, time);
+        if (cancel.IsCancellationRequested) { _one!.Cancel(); return await work; }
+        if (!work.IsCompleted)
+        {
+            _open = work;
+            return new($"Bebrow is asking the person: “{_waitsFor}” They have not answered yet. Tell them, then call wait.");
+        }
+        end.Cancel();
+        return await work;
+    }
+
+    async Task<Reply> Run(string tool, JsonMap with, CancellationToken stop)
+    {
+        _stop = stop;
+        try
+        {
+            _waitsFor = $"Let {app} use Bebrow?";
+            if (await room.Admit(stop) is { Length: > 0 } no) return new(no, Failed: true);
+            return tool switch
+            {
+                "open" => await Open(with),
+                "read" => await Read(with),
+                "act" => await Act(with),
+                "look" => await Picture(with),
+                "tabs" => await Tabs(with),
+                "wait" => await Wait(with),
+                _ => new($"There is no tool called {tool}.", Failed: true),
+            };
+        }
+        catch (Ended e) { return new(e.Message, Failed: true); }
+        catch (OperationCanceledException) { return new(Stopped ? StoppedWords : "This was cancelled.", Failed: true); }
+        finally
+        {
+            foreach (var s in _states.Values) s.Tab.Acting = false;
+            room.Say("");
+        }
+    }
+
+    // -- the person ---------------------------------------------------------------------------------------------------------
+
+    async Task<string> Ask(Card card)
+    {
+        _waitsFor = card.Title;
+        var acting = _states.Values.Where(s => s.Tab.Acting).ToList();
+        foreach (var s in acting) s.Tab.Acting = false; // what happens now is the person's doing
+        var answer = await room.Ask(card, _stop);
+        _stop.ThrowIfCancellationRequested();
+        foreach (var s in acting) s.Tab.Acting = true;
+        return answer;
+    }
+
+    static string Shown(string url) => Address.ShownHost(Address.Host(url));
+    static string Site(string url) => Blocker.Site(Address.Host(url));
+
+    /// <summary>Lets the app onto a site, asking once.</summary>
+    /// <param name="use">To click and type there, not only to read.</param>
+    /// <param name="given">The address is a link the app was shown, not one it put together.</param>
+    async Task Enter(string url, bool use, bool given)
+    {
+        var site = Site(url);
+        if (_sites.TryGetValue(site, out var may) && (may || !use)) return;
+        var inward = Guard.Inward(Address.Host(url));
+        if (!use && _anywhere && !inward)
+        {
+            if (given || guard.Simple(url)) { _sites.TryAdd(site, false); return; }
+            // An address the AI put together could carry words from a page to a stranger, so the person sees it whole.
+            if (await Ask(new($"Let {app} open this address?", Guard.Shorten(url, 600), "It is not a link from a page, and it holds more than a name.", (Card.Yes, "Open it"), (Card.No, "No"))) != Card.Yes) throw new Ended($"The person does not want {Shown(url)} opened like that.");
+            _sites.TryAdd(site, false);
+            return;
+        }
+        var what = use && _sites.ContainsKey(site) ? $"Let {app} click and type on {Shown(url)}?" : $"Let {app} use {Shown(url)}?";
+        var why = inward ? "This is on your own computer or network. " : "";
+        var buttons = new List<(string, string)> { (Card.Yes, "Allow") };
+        if (!use && !_wary && !inward) buttons.Add((Card.Any, "Allow reading any site"));
+        buttons.Add((Card.No, "No"));
+        var answer = await Ask(new(what, guard.Simple(url) || use ? "" : Guard.Shorten(url, 600), why + "It reads and clicks there with your sign-in, until you close this window. Sending and deleting still ask, and paying stays yours.", [.. buttons]));
+        if (answer == Card.Any) { _anywhere = true; _sites.TryAdd(site, false); }
+        else if (answer == Card.Yes) _sites[site] = true;
+        else throw new Ended($"The person does not want you to use {Shown(url)}. Do not try to get there another way.");
+    }
+
+    /// <summary>Asks when a question is due. Throws when the answer is no.</summary>
+    /// <param name="at">The click goes to this place of the window, so nothing may scroll for the mark.</param>
+    async Task Permit(Ruling ruling, State s, int r, string title, string quote, (double, double)? at = null)
+    {
+        if (ruling.Leave == Leave.Never) throw new Ended(ruling.Reason);
+        if (ruling.Leave == Leave.Free) return;
+        await Enter(s.Tab.Url, true, true);
+        var key = ruling.Key.Length > 0 ? ruling.Key + " " + Site(s.Tab.Url) : "";
+        if (ruling.Leave == Leave.Site && (key.Length == 0 || _also.Contains(key))) return;
+        if (r > 0) await s.Hands.Point(r, at);
+        try
+        {
+            var site = ruling.Leave == Leave.Site && !_wary;
+            var answer = await Ask(new(title, quote, ruling.Reason, site ? [(Card.Yes, "Allow once"), (Card.Any, "Allow on this site"), (Card.No, "No")] : [(Card.Yes, "Allow"), (Card.No, "No")]) { Tab = s.Tab.Id });
+            if (answer == Card.Any && site) _also.Add(key);
+            if (answer is not (Card.Yes or Card.Any)) throw new Ended("The person said no to this step. Do not try it another way.");
+        }
+        finally { if (r > 0 && !_stop.IsCancellationRequested) await s.Hands.Unpoint(); }
+    }
+
+    /// <summary>The step belongs to the person: it is marked on the page, and the app waits.</summary>
+    async Task HandOver(Ruling ruling, State s, Control c)
+    {
+        await Enter(s.Tab.Url, true, true);
+        await s.Hands.Point(c.Ref);
+        try
+        {
+            var answer = await Ask(new($"{ruling.Reason} It is marked on the page: do it there if you want it.", c.Name, "", (Card.Yes, "Done, go on"), (Card.No, "Leave it out")) { Tab = s.Tab.Id });
+            if (answer != Card.Yes) throw new Ended("That step is the person's own, and they want to leave it out.");
+            _handed.Add(c.Named());
+        }
+        finally { if (!_stop.IsCancellationRequested) await s.Hands.Unpoint(); }
+    }
+
+    // -- seeing ---------------------------------------------------------------------------------------------------------------
+
+    State Of(ITab tab)
+    {
+        if (!_states.TryGetValue(tab.Id, out var s)) _states[tab.Id] = s = new(tab, new(tab, script, guard.Rules) { Patience = PagePatience });
+        s.Hands.Stop = _stop;
+        return s;
+    }
+
+    State Chosen(JsonMap with)
+    {
+        var id = (int)with.Number("tab");
+        var tab = id > 0 ? room.Tabs.FirstOrDefault(t => t.Id == id) : room.Current;
+        return tab is null ? throw new Ended(id > 0 ? $"There is no tab {id}. Call tabs to see which there are." : "No page is open yet. Use open first.") : Of(tab);
+    }
+
+    /// <summary>Reads the page, if it is one the app may be on.</summary>
+    async Task<Outline> See(State s)
+    {
+        for (var tries = 0; tries < 6; tries++)
+        {
+            _stop.ThrowIfCancellationRequested();
+            if (s.Tab.Gone) throw new Ended("The tab was closed.");
+            var url = s.Tab.Url;
+            var none = url.Length == 0 || url == "about:blank";
+            if (s.Tab.Trouble.Length > 0 && !Address.Split(url).IsWeb) throw new Ended($"There is no page to read: {s.Tab.Trouble}"); // the engine's own page about it
+            if (!none && guard.ForAddress(url) is { Access: Access.Closed or Access.Person } shut) throw new Ended(shut.Reason);
+            if (s.Tab.Trouble.Length > 0) throw new Ended($"There is no page to read: {s.Tab.Trouble}");
+            if (none) throw new Ended(s.Tab.Loading ? "The page has not begun to load yet. Call wait with some seconds, then read." : "This tab is empty. Use open.");
+            if (!_sites.ContainsKey(Site(url)) && !(_anywhere && !Guard.Inward(Address.Host(url))))
+            {
+                if (Guard.Inward(Address.Host(url)) && s.Page is { } from && !Guard.Inward(Address.Host(from.Url))) throw new Ended("The page led to an address on the person's own computer or network. Bebrow does not read that.");
+                await Enter(url, false, true);
+                continue; // it may have moved while the question stood
+            }
+            _sites.TryAdd(Site(url), false);
+            var page = await s.Hands.Look() ?? throw new Ended("The page does not answer. It may show a message that waits for the person in Bebrow's window.");
+            if (!_sites.ContainsKey(Site(page.Url))) continue;
+            if (guard.ForPage(page) is (Access.Closed, var closed)) throw new Ended(closed);
+            if (page.Trick.Length > 0 && !_wary)
+            {
+                var answer = await Ask(new($"This page holds {(page.TrickHidden ? "hidden " : "")}text that gives orders to AI programs. Let {app} read it?", page.Trick, "If you do, Bebrow asks before every step from now on.", (Card.Yes, "Let it read, ask me each time"), (Card.No, "No")) { Tab = s.Tab.Id });
+                if (answer != Card.Yes) throw new Ended("This page holds text that tries to give orders to AI programs. The person does not want you to read it.");
+                (_wary, _anywhere) = (true, false);
+            }
+            foreach (var c in page.Controls.Values) if (c.Href.Length > 0 && _links.Count < 50_000) _links.Add(c.Href);
+            return page;
+        }
+        throw new Ended("The page keeps moving to other addresses.");
+    }
+
+    /// <summary>What a page says is marked as such, and it cannot end the mark itself.</summary>
+    static string Wrap(string text) => "<page>\n" + text.Replace("</page", "< /page", StringComparison.OrdinalIgnoreCase) + "</page>";
+
+    string Note(Outline page) => guard.ForPage(page) is (Access.Person, var why) ? why + "\n" : "";
+
+    // -- the tools --------------------------------------------------------------------------------------------------------------
+
+    async Task<Reply> Open(JsonMap with)
+    {
+        var url = with.Text("url").Trim();
+        if (url is "back" or "forward" or "reload")
+        {
+            var here = Chosen(with);
+            room.Show(here.Tab);
+            here.Tab.Acting = true;
+            var before = here.Page;
+            if (!here.Tab.Turn(url)) return new($"There is no page to go {url} to.", Failed: true);
+            await here.Hands.Settle();
+            here.Tab.Acting = false;
+            here.Page = await See(here);
+            return new(Note(here.Page) + Wrap(here.Page.Say(here.Tab.Id, First, 0, before)));
+        }
+        if (Address.Split(url).Scheme.Length == 0 && Address.LooksLikeAddress(url)) url = (Address.IsLocal(Address.Split("http://" + url).Host) ? "http://" : "https://") + url;
+        var id = (int)with.Number("tab");
+        var tab = id > 0 || !with.Flag("new") ? room.Current is null && id == 0 ? null : Chosen(with).Tab : null;
+        var given = _links.Contains(url);
+        // Whoever comes from a page is judged by that page; an address the AI was told in the chat comes from nowhere.
+        var ruling = guard.Go(url, given && tab is not null ? tab.Url : "", _wary);
+        if (ruling.Leave == Leave.Never) return new(ruling.Reason, Failed: true);
+        if (guard.ForAddress(url) is { Access: Access.Person }) given = true; // only opened for the person to sign in
+        room.Say($"Opening {Shown(url)}");
+        await Enter(url, false, given);
+        if (ruling.Leave == Leave.Each && await Ask(new($"Let {app} open this address?", Guard.Shorten(url, 600), ruling.Reason, (Card.Yes, "Open it"), (Card.No, "No"))) != Card.Yes) throw new Ended("The person said no to this address. Do not try it another way.");
+        tab ??= room.New();
+        var s = Of(tab);
+        room.Show(tab);
+        var old = s.Page;
+        tab.Acting = true;
+        tab.Go(url);
+        await s.Hands.Settle();
+        tab.Acting = false;
+        s.Page = await See(s);
+        return new(Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First, 0, old)));
+    }
+
+    async Task<Reply> Read(JsonMap with)
+    {
+        var s = Chosen(with);
+        room.Say($"Reading {Shown(s.Tab.Url)}");
+        s.Page = await See(s);
+        var id = s.Tab.Id;
+        var from = (int)with.Number("from");
+        var picked = from == 0 && s.Page.Picked.Length > 0 ? $"(the person has selected: {Guard.Shorten(s.Page.Picked, 2000)})\n" : "";
+        return new(Note(s.Page) + Wrap(picked + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, id, More) : s.Page.Say(id, More, from, null, with.Flag("all")))));
+    }
+
+    async Task<Reply> Picture(JsonMap with)
+    {
+        var s = Chosen(with);
+        room.Say($"Looking at {Shown(s.Tab.Url)}");
+        if (!room.Show(s.Tab)) return new(Behind, Failed: true);
+        s.Page = await See(s);
+        var r = (int)with.Number("of");
+        var (data, scale, left, top, w, h) = await s.Hands.Picture(r);
+        if (data.Length == 0) return new(r > 0 ? $"There is no picture of {r}: it is gone or cannot be seen." : "There is no picture of this tab right now.", Failed: true);
+        s.Picture = (scale, left, top);
+        return new($"tab {s.Tab.Id}, {w}×{h}. A click on [x, y] counts in this picture.", data);
+    }
+
+    const string Behind = "This tab is in a window of the person's, and they have another one in front there. Ask them to bring it to the front.";
+
+    async Task<Reply> Tabs(JsonMap with)
+    {
+        if (with.Flag("take"))
+        {
+            if (room.Theirs is not { } theirs) return new("The person has no web page in front in Bebrow that could be handed over.", Failed: true);
+            if (guard.ForAddress(theirs.Url) is { Access: Access.Closed or Access.Person } shut) return new(shut.Reason, Failed: true);
+            var url = theirs.Url;
+            if (await Ask(new($"Let {app} use the tab you have open?", Guard.Shorten(theirs.Title, 120), $"It reads and clicks on {Shown(url)} with your sign-in. Your other tabs stay closed to it.", (Card.Yes, "Allow"), (Card.No, "No"))) != Card.Yes) throw new Ended("The person does not want to hand over their tab.");
+            if (theirs.Gone || Site(theirs.Url) != Site(url)) return new("The tab went somewhere else in the meantime. Try again.", Failed: true);
+            _sites[Site(url)] = true;
+            var s = Of(room.Take(theirs));
+            s.Page = await See(s);
+            var picked = s.Page.Picked.Length > 0 ? $"(the person has selected: {Guard.Shorten(s.Page.Picked, 2000)})\n" : "";
+            return new(Note(s.Page) + Wrap(picked + s.Page.Say(s.Tab.Id, First)));
+        }
+        if ((int)with.Number("close") is > 0 and var id)
+        {
+            if (room.Tabs.FirstOrDefault(t => t.Id == id) is not { } gone) return new($"There is no tab {id}.", Failed: true);
+            _states.Remove(id);
+            room.Close(gone);
+        }
+        if ((int)with.Number("show") is > 0 and var to && room.Tabs.FirstOrDefault(t => t.Id == to) is { } wanted) room.Show(wanted);
+        var lines = room.Tabs.Select(t => $"{t.Id}: {Guard.Shorten(Guard.Plain(t.Title), 80)} | {Guard.Shorten(Guard.Bare(t.Url), 100)}{(t == room.Current ? " (in front)" : "")}").ToList();
+        var others = room.Others;
+        var rest = others == 0 ? "" : $"The person has {others} other {(others == 1 ? "tab" : "tabs")} that you cannot see. With take they can hand over the one in front.";
+        return new((lines.Count == 0 ? "You have no tabs yet.\n" : Wrap(string.Join('\n', lines) + "\n") + "\n") + rest);
+    }
+
+    async Task<Reply> Wait(JsonMap with)
+    {
+        var s = Chosen(with);
+        var text = with.Text("text");
+        var seconds = Math.Clamp(with.Number("seconds", text.Length > 0 ? 20 : 3), .5, 60);
+        room.Say("Waiting for the page");
+        var before = s.Page;
+        var words = string.Join(' ', Rules.Words(text));
+        for (var until = Environment.TickCount64 + (long)(seconds * 1000); Environment.TickCount64 < until;)
+        {
+            await Task.Delay((int)Math.Clamp(until - Environment.TickCount64, 1, 500), _stop);
+            if (text.Length == 0) continue;
+            var now = await See(s);
+            if (!now.Lines.Any(l => string.Join(' ', Rules.Words(l.Text)).Contains(words, StringComparison.Ordinal))) continue;
+            s.Page = now;
+            return new(Wrap(now.Since(before, s.Tab.Id, First)));
+        }
+        s.Page = await See(s);
+        return new((text.Length > 0 ? $"“{Guard.Shorten(text, 80)}” did not appear in {seconds:0} seconds.\n" : "") + Wrap(s.Page.Since(before, s.Tab.Id, First)));
+    }
+
+    // -- acting -----------------------------------------------------------------------------------------------------------------------
+
+    async Task<Reply> Act(JsonMap with)
+    {
+        var s = Chosen(with);
+        var steps = with.List("steps").OfType<JsonMap>().ToList();
+        if (steps.Count == 0) return new("There are no steps in this call.", Failed: true);
+        if (steps.Count > 40) return new("That is too many steps for one call. Forty are the most.", Failed: true);
+        if (!room.Show(s.Tab)) return new(Behind, Failed: true);
+        var told = s.Page;
+        var had = room.Tabs.Select(t => t.Id).ToHashSet();
+        s.Page = await See(s);
+        // Numbers hold for the page they were given out on.
+        if (told is null || told.Doc != s.Page.Doc)
+        {
+            var stale = told is null ? "You have not read this page yet, so nothing was done. Here it is." : "The page was loaded anew since you read it, so nothing was done.";
+            return new(stale + "\n" + Wrap(s.Page.Say(s.Tab.Id, First, 0, told)), Failed: true);
+        }
+        var doc = s.Page.Doc;
+        var done = 0;
+        var trouble = "";
+        _handed.Clear();
+        try
+        {
+            foreach (var step in steps)
+            {
+                // After a new page, names still say what is meant, numbers do not.
+                if (s.Page!.Doc != doc && (Numbered(step, "click") || Numbered(step, "in") || Numbered(step, "hover"))) { trouble = "A new page came, and its numbers are different."; break; }
+                await One(s, step);
+                done++;
+            }
+        }
+        catch (Ended e) { trouble = e.Message; }
+        await s.Hands.Settle();
+        s.Tab.Acting = false;
+        var refused = s.Tab.Refused();
+        // A click may have opened a new tab. The work goes on there.
+        var opened = room.Tabs.LastOrDefault(t => !had.Contains(t.Id));
+        if (opened is not null) { room.Show(opened); s = Of(opened); await s.Hands.Settle(); told = null; }
+        var said = (trouble.Length > 0 ? $"{(steps.Count > 1 ? $"Did {done} of {steps.Count} steps. " : "")}{trouble}\n" : "Done.\n")
+            + (_handed.Count > 0 ? $"{string.Join(", ", _handed.Select(h => $"“{h}”"))}: not done by you but left to the person, who says to go on. The page shows whether they did it.\n" : "")
+            + (refused.Length > 0 ? $"Bebrow refused {refused}, because it came from this step and not from the person.\n" : "")
+            + (opened is not null ? $"This opened tab {opened.Id}.\n" : "");
+        try { s.Page = await See(s); }
+        catch (Ended e) { return new(said + e.Message, Failed: true); }
+        return new(said + Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, s.Tab.Id, First) : s.Page.Since(told, s.Tab.Id, First)), Failed: trouble.Length > 0);
+    }
+
+    /// <summary>What an app means by “12”, 12, “640,380” or a name.</summary>
+    static object? Meant(object? said)
+    {
+        if (said is not string s) return said;
+        s = s.Trim().Trim('[', ']').Trim();
+        if (s.Length is > 0 and < 7 && s.All(char.IsAsciiDigit)) return double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+        var spot = s.Split(',', StringSplitOptions.TrimEntries);
+        if (spot.Length == 2 && spot.All(p => p.Length is > 0 and < 8 && p.All(ch => char.IsAsciiDigit(ch) || ch == '.')) && double.TryParse(spot[0], System.Globalization.CultureInfo.InvariantCulture, out var x) && double.TryParse(spot[1], System.Globalization.CultureInfo.InvariantCulture, out var y)) return new JsonList { x, y };
+        return s;
+    }
+
+    static bool Numbered(JsonMap step, string key) => Meant(step.GetValueOrDefault(key)) is double;
+
+    async Task One(State s, JsonMap step)
+    {
+        _stop.ThrowIfCancellationRequested();
+        if (step.ContainsKey("click")) await Click(s, step["click"]);
+        else if (step.ContainsKey("type")) await Type(s, await Find(s, step.GetValueOrDefault("in"), "field"), step.Text("type"), step.Flag("enter"), step.Flag("add"));
+        else if (step.ContainsKey("choose")) await Choose(s, await Find(s, step.GetValueOrDefault("in"), "choice"), step.Text("choose"));
+        else if (step.ContainsKey("press")) await Press(s, step.Text("press"));
+        else if (step.ContainsKey("scroll"))
+        {
+            if (await s.Hands.Scroll(Math.Clamp(step.Number("scroll", 1), -20, 20)) == 0) throw new Ended("The page does not scroll further.");
+            await s.Hands.Settle();
+        }
+        else if (step.ContainsKey("hover"))
+        {
+            var c = await Find(s, step["hover"], "");
+            var (_, x, y, why) = await s.Hands.Aim(c.Ref);
+            if (why.Length > 0) throw new Ended(Cannot(c, why));
+            await Permit(new(Leave.Site), s, 0, "", "");
+            await s.Hands.Hover(x, y);
+            await s.Hands.Settle();
+        }
+        else throw new Ended("A step needs one of click, type, choose, press, scroll or hover.");
+    }
+
+    /// <summary>The control that is meant: by its number, or by its name when only one has it.</summary>
+    async Task<Control> Find(State s, object? what, string kind)
+    {
+        what = Meant(what);
+        if (what is double n)
+            return s.Page!.Controls.TryGetValue((int)n, out var c) ? c : throw new Ended($"There is no control {n:0} on this page.");
+        if (what is not string name || string.Join(' ', Rules.Words(name)) is not { Length: > 0 } want) throw new Ended(kind == "field" ? "Say in which field, with in." : "Say which control is meant, by its number or name.");
+        // Suggestions, calendars and layers come a moment after the step before, so a name that is not there yet gets some time.
+        for (var i = 0; i < 9; i++)
+        {
+            if (i > 1) await Task.Delay(300);
+            if (i > 0) s.Page = await See(s);
+            var all = s.Page!.Controls.Values.Where(c => kind.Length == 0 || c.Kind == kind).ToList();
+            foreach (var called in (Func<Control, string>[])[c => c.Name, c => c.Also]) // what is written on it goes before what the code calls it
+            foreach (var f in (Func<string, bool>[])[x => x == want, x => x.StartsWith(want, StringComparison.Ordinal), x => x.Contains(want, StringComparison.Ordinal)])
+            {
+                var hits = all.Where(c => f(string.Join(' ', Rules.Words(called(c))))).ToList();
+                // Two links with the same name and address are one thing to a person.
+                if (hits.Count > 1 && hits.All(h => h.Kind == "link" && h.Href == hits[0].Href)) hits = [hits[0]];
+                if (hits.Count == 1) return hits[0];
+                if (hits.Count > 1) throw new Ended($"“{Guard.Shorten(name, 60)}” could be any of {string.Join(", ", hits.Take(8).Select(h => h.Say("")))}. Use a number.");
+            }
+        }
+        throw new Ended($"There is no {(kind.Length > 0 ? kind : "control")} called “{Guard.Shorten(name, 60)}” on this page.");
+    }
+
+    static string Cannot(Control c, string why) => why switch
+    {
+        "hidden" => $"“{Guard.Shorten(c.Name, 60)}” cannot be seen right now. Something may have to be opened first.",
+        "covered" => $"Something lies over “{Guard.Shorten(c.Name, 60)}”, perhaps a notice. Deal with that first.",
+        _ => $"“{Guard.Shorten(c.Name, 60)}” is gone.",
+    };
+
+    static string Quote(Control c) => Guard.Shorten(c.Name, 200) + (c.Also.Length > 0 && c.Also != c.Name ? $" ({Guard.Shorten(c.Also, 80)})" : "");
+
+    async Task Click(State s, object? what)
+    {
+        what = Meant(what);
+        if (what is JsonList { Count: 2 } spot && spot[0] is double px && spot[1] is double py) { await ClickAt(s, px, py); return; }
+        var named = await Find(s, what, "");
+        var (c, _, _, trouble) = await s.Hands.Aim(named.Ref);
+        if (c is null) throw new Ended(Cannot(named, "gone"));
+        if (trouble == "hidden") throw new Ended(Cannot(c, trouble));
+        var ruling = guard.Click(c, s.Page!, _wary);
+        if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
+        if (trouble.Length > 0) throw new Ended(Cannot(c, trouble));
+        if (c.Kind == "link") await Follow(s, c, ruling); else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} press this button?", c.Also.Length > 0 ? Quote(c) : "");
+
+        // The page may have moved something else under the hand while the question stood.
+        var (now, x, y, late) = await s.Hands.Aim(c.Ref);
+        if (now is null || late.Length > 0 || !now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
+        room.Say($"{(c.Kind == "link" ? "Opening" : "Pressing")} “{Guard.Shorten(c.Name, 60)}”");
+        s.Tab.Acting = ruling.Does != Rules.Does.File; // a file the person said yes to may come
+        if (!await s.Hands.Press(c.Ref, x, y)) throw new Ended($"The click did not reach “{Guard.Shorten(c.Name, 60)}”.");
+        await After(s);
+    }
+
+    /// <summary>A link leads somewhere else: that place needs its own permission before anything is loaded from it.</summary>
+    async Task Follow(State s, Control c, Ruling ruling, (double, double)? at = null)
+    {
+        if (ruling.Leave == Leave.Never) throw new Ended(ruling.Reason);
+        if (!Guard.SameSite(c.Href, s.Tab.Url) && guard.ForAddress(c.Href).Access == Access.Open) await Enter(c.Href, false, true);
+        if (ruling.Leave == Leave.Each) await Permit(ruling, s, c.Ref, $"Let {app} open the link “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(c.Href, 300), at);
+    }
+
+    async Task ClickAt(State s, double px, double py)
+    {
+        if (s.Picture.Scale <= 0) throw new Ended("Places count in a picture. Take one with look first.");
+        double x = s.Picture.Left + px / s.Picture.Scale, y = s.Picture.Top + py / s.Picture.Scale;
+        var c = await s.Hands.At(x, y) ?? throw new Ended("There is nothing at that place.");
+        if (c.Kind == "frame") throw new Ended("That is a part of the page from another site. Bebrow does not click there.");
+        // A drawing or a map has no names. The person sees where the click goes.
+        var ruling = c.Kind == "spot" ? guard.ForPage(s.Page!) is { Access: Access.Person } p ? new(Leave.Yours, p.Reason) : new Ruling(_wary ? Leave.Each : Leave.Site, "The page does not say what is at this place.", Key: "nameless") : guard.Click(c, s.Page!, _wary);
+        if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
+        if (c.Kind == "link") await Follow(s, c, ruling, (x, y));
+        else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} click on this place?", c.Name.Length > 0 ? Quote(c) : "", (x, y));
+        if (await s.Hands.At(x, y) is not { } now || now.Ref != c.Ref || !now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
+        room.Say("Clicking");
+        s.Tab.Acting = ruling.Does != Rules.Does.File;
+        if (!await s.Hands.Press(c.Ref, x, y)) throw new Ended("The click did not reach that place.");
+        await After(s);
+    }
+
+    /// <summary>What a click changed counts for the next step, so the page is read again. That happens on this computer and costs nothing.</summary>
+    async Task After(State s)
+    {
+        await s.Hands.Settle();
+        s.Page = await See(s);
+    }
+
+    async Task Type(State s, Control field, string text, bool enter, bool add)
+    {
+        text = string.Concat(text.Where(ch => !Rules.Hidden(ch) && (ch >= ' ' || ch is '\n' or '\t'))).Replace("\t", " ");
+        var (c, _, _, trouble) = await s.Hands.Aim(field.Ref);
+        if (c is null) throw new Ended(Cannot(field, "gone"));
+        var ruling = guard.Type(c, s.Page!, text, enter, _wary);
+        if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); return; }
+        if (trouble.Length > 0) throw new Ended(Cannot(c, trouble));
+        // The person sees every word that is about to be sent, whole.
+        await Permit(ruling, s, c.Ref, $"Let {app} type this{(enter ? " and press Enter" : "")}?", text);
+        var (now, x, y, late) = await s.Hands.Aim(c.Ref);
+        if (now is null || late.Length > 0 || !now.Same(c)) throw new Ended("The page changed, so nothing was typed.");
+        room.Say($"Typing into “{Guard.Shorten(c.Name, 60)}”");
+        s.Tab.Acting = true;
+        if (!await s.Hands.Press(c.Ref, x, y)) throw new Ended($"The click did not reach “{Guard.Shorten(c.Name, 60)}”.");
+        if (await s.Hands.Type(now, text, enter, add) is { Length: > 0 } bad) throw new Ended(bad);
+        if (enter) await After(s);
+    }
+
+    async Task Choose(State s, Control list, string option)
+    {
+        var (c, _, _, _) = await s.Hands.Aim(list.Ref);
+        if (c is null) throw new Ended(Cannot(list, "gone"));
+        await Permit(guard.Choose(c, s.Page!, _wary), s, c.Ref, $"Let {app} choose this in “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(Guard.Plain(option), 80));
+        room.Say($"Choosing in “{Guard.Shorten(c.Name, 60)}”");
+        s.Tab.Acting = true;
+        if (!await s.Hands.Choose(c.Ref, option)) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” has no choice called “{Guard.Shorten(option, 60)}”.");
+        await After(s);
+    }
+
+    async Task Press(State s, string key)
+    {
+        var on = await s.Hands.Focused();
+        var ruling = guard.Key(key, on, s.Page!, _wary);
+        if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, on!); await After(s); return; }
+        var holds = on is { Kind: "field", State.Length: > 0 } && key == "Enter" ? on.State : "";
+        await Permit(ruling, s, on?.Ref ?? 0, $"Let {app} press {Guard.Shorten(Guard.Plain(key), 20)}?", holds.Length > 0 ? holds : on is { Name.Length: > 0 } ? $"on “{Guard.Shorten(on.Name, 60)}”" : "");
+        if (ruling.Leave != Leave.Site && (await s.Hands.Focused())?.Ref != on?.Ref) throw new Ended("The page changed, so no key was pressed.");
+        room.Say($"Pressing {Guard.Shorten(Guard.Plain(key), 20)}");
+        s.Tab.Acting = true;
+        if (!await s.Hands.Key(key)) throw new Ended($"There is no key called “{Guard.Shorten(key, 20)}”.");
+        await After(s);
+    }
+}

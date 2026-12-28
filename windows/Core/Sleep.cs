@@ -12,7 +12,7 @@ public enum Level { Live, Frozen, Asleep }
 public enum Why
 {
     None = 0, Visible = 1, Audio = 2, Call = 4, Download = 8, Pinned = 16, Form = 32, Files = 64, Notify = 128,
-    Opener = 256, Posted = 512, Loading = 1024, Site = 2048, DevTools = 4096, Small = 8192,
+    Opener = 256, Posted = 512, Loading = 1024, Site = 2048, DevTools = 4096, Small = 8192, Guest = 32768,
 }
 
 public static class WhyWords
@@ -24,7 +24,7 @@ public static class WhyWords
         (Why.Files, "you gave it files, perhaps for an upload"), (Why.Notify, "you let it show notifications"),
         (Why.Opener, "a small window it opened is still there"), (Why.Posted, "result of a sent form"),
         (Why.Loading, "still loading"), (Why.Site, "you chose to keep this site awake"),
-        (Why.DevTools, "developer tools are open"), (Why.Small, "its video is in a small window"),
+        (Why.DevTools, "developer tools are open"), (Why.Small, "its video is in a small window"), (Why.Guest, "a connected app is using it"),
     ];
 
     public static string Say(this Why why) => string.Join(", ", All.Where(x => why.HasFlag(x.Item1)).Select(x => x.Item2));

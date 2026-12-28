@@ -70,6 +70,24 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **Left out on purpose:** sync, because it needs an account and a server or encryption of Bebrow's own. A list of saved passwords, saved cards and notifications of closed sites, because the engine keeps them to itself. A news page, a shop assistant and rewards, because nobody asked for them.
 
+### AI apps that use Bebrow
+
+**Bebrow has no AI of its own, it lets the app you already have in.** The other way, a panel with a key for an AI service, was built first and put aside: it costs extra for each question, while the app's plan is already paid. Apps connect through the Model Context Protocol, which most of them speak.
+
+**A program on this computer, no server.** Some apps, like the websites of ChatGPT and Gemini, take only servers on the internet. That would mean a way from the internet into a browser with all your sign-ins, so it is not built.
+
+**Two ways in that do the same.** The extension for the Claude app is a small program for Node, which that app brings along, so installing it is one press. Other apps start `Bebrow.exe --mcp`, because not everybody has Node. Both only pass lines on. Everything that counts, reading, clicking, rules and questions, is in Bebrow, so an old extension cannot get around a new rule.
+
+**The mark of the maker counts, not the name.** An app may call itself anything. Bebrow looks at the program at the other end of the pipe and goes up past Node and command lines to the one that started it.
+
+**Few tools and short text.** An AI pays for the list of tools in every conversation and for every page it reads. So there are six tools, a page is text and not a tree or a picture, a site's frame is said once, and after a step only what changed is said. Links are clicked by their name and get no number when the name is clear.
+
+**Everyday steps ask once per site, others each time, some never.** If everything asked, people would stop reading the questions. If nothing asked, one page with hidden orders could send your mail. The line is drawn where something leaves your hands. Ads and shops do not get the last press either: paying is marked on the page and done by you.
+
+**Its own window, without the keyboard.** A shared tab strip would show the app what else you have open. The window comes up behind your work and never takes the keyboard.
+
+**The rules are lists of words**, in `shared/rules/connect.json`, and code that compares. They miss some buttons and ask too often about others. But they cannot be talked out of it, and anybody can read them.
+
 ## Installing, updating, removing
 
 - **For one person, without administrator rights**, into `%LOCALAPPDATA%\Programs\Bebrow`. A new version is unpacked beside the old one and swapped in. If anything fails, the old one comes back.
