@@ -326,10 +326,12 @@ $tests['an update, found and installed by Bebrow itself'] = {
     Start-Process "$Prog\Bebrow.exe" | Out-Null
     $h = Window 'BebrowWindow'; Find $h 'Update and restart' 100 | Out-Null; Shot 'update-1-ready' $h
     $was = (Get-Process Bebrow)[0].Id
+    # Another Bebrow that shows nothing and does not listen must not hold up the update. This one waits for 15 seconds.
+    $idle = Start-Process "$Prog\Bebrow.exe" "--after=$PID" -PassThru
     Press $h 'Update and restart'
     $end = (Get-Date).AddSeconds(60)
-    while ((Get-Date) -lt $end) { $p = @(Get-Process Bebrow -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $was }); if ($p.Count) { break }; Start-Sleep -Milliseconds 300 }
-    Check ($p.Count -gt 0) 'Bebrow opens again by itself'
+    while ((Get-Date) -lt $end) { $p = @(Get-Process Bebrow -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $was, $idle.Id }); if ($p.Count) { break }; Start-Sleep -Milliseconds 300 }
+    Check ($p.Count -gt 0) 'Bebrow opens again by itself'; Check $idle.HasExited 'the one without a window was ended'
     $h = Window 'BebrowWindow'; Start-Sleep 5; Shot 'update-2-after' $h
     Check ((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion -eq $next) "the new version is there: $((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion)"
     Check (@(Names $h | Where-Object { $_ -like '*Example*' }).Count -gt 0) 'the tabs come back'

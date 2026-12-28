@@ -74,6 +74,8 @@ static class Program
         var programs = (string[])[Path.Combine(w.Folder, Footprint.Exe)];
         Running.AskToClose(Running.Find(programs, null, null));
         for (var i = 0; i < 100 && Running.Find(programs, null, null).Count > 0; i++) Thread.Sleep(100);
+        // One without any window has nothing to lose: it hangs, or it only passes on what another program asks.
+        if (Running.Find(programs, null, null) is { Count: > 0 } left && !Running.Open(left)) Running.End(left);
         if (Running.Find(programs, null, null).Count > 0) { said = "Bebrow is still running."; return 2; }
         try
         {

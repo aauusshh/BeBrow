@@ -80,6 +80,7 @@ $("saved").onclick = async () => {
   $("open").hidden = $("end").hidden = false;
   $("open").value = text;
   $("open").onfocus = () => $("open").select();
+  $("end").scrollIntoView({ block: "end" });
   $("done").textContent = ok ? "Copied. Send this line to the chat where your Bebrow is made." : "Copy this line, and send it to the chat where your Bebrow is made.";
   $("again").disabled = $("saved").disabled = true;
 };
