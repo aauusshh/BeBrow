@@ -141,8 +141,9 @@ sealed class ExtensionWindow : Flyout
 
     void Out(string url) => Later.Run(() => { Close(); W.NewTab(url); });
 
+    // Old pages without a doctype give the size of the window as that of their body, so only the body's own box counts there.
     // The page says how large it wants to be. One without a width of its own takes all there is, and gets an ordinary one.
-    const string Wish = "(()=>{const b=document.body,r=document.documentElement;if(!b)return null;const s=getComputedStyle(b),m=parseFloat(s.marginLeft)+parseFloat(s.marginRight),v=parseFloat(s.marginTop)+parseFloat(s.marginBottom),w=b.offsetWidth+m;return[Math.max(w,b.scrollWidth),Math.max(b.offsetHeight+v,b.scrollHeight),w>=innerWidth-1,parseFloat(s.minWidth)||0,parseFloat(getComputedStyle(r).minWidth)||0]})()";
+    const string Wish = "(()=>{const b=document.body,r=document.documentElement;if(!b)return null;const s=getComputedStyle(b),m=parseFloat(s.marginLeft)+parseFloat(s.marginRight),v=parseFloat(s.marginTop)+parseFloat(s.marginBottom),w=b.offsetWidth+m,q=document.compatMode==='BackCompat';return[q?w:Math.max(w,b.scrollWidth),q?b.offsetHeight+v:Math.max(b.offsetHeight+v,b.scrollHeight),w>=innerWidth-1,parseFloat(s.minWidth)||0,parseFloat(getComputedStyle(r).minWidth)||0]})()";
 
     void Measure() => _page?.Run(Wish, a =>
     {

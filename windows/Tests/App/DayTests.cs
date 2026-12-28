@@ -80,6 +80,7 @@ static class DayTests
         foreach (var k in KnownExtension.All)
             await Step(k.Name, async () =>
             {
+                t.W.Toast.Say("-");
                 t.B.Extensions.Do(t.W, new() { ["act"] = "known", ["key"] = k.Key });
                 await Until(() => Dialog.Front is { Title: "Add this extension?" } || t.W.Toast.Text.Contains("not added", StringComparison.Ordinal), "the question", 90);
                 Check(Dialog.Front is not null, t.W.Toast.Text);
