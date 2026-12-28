@@ -1,0 +1,44 @@
+name: Why
+on: { push: { branches: [version-0.3-why] } }
+permissions: { contents: read, actions: read }
+concurrency: { group: why, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy: { matrix: { include: [{ name: new, ref: "" }, { name: old, ref: main }] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref || github.sha }}" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: windows/tools/build.ps1 -Out build -Arch x64
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "${{ matrix.name }}"
+          path: |
+            build/x64/Bebrow.exe
+            build/payload/all/lists
+          retention-days: 1
+  why:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 50
+    strategy: { fail-fast: false, matrix: { page: ["https://open.spotify.com/", "player", "https://www.youtube.com/", "https://en.wikipedia.org/wiki/Moon"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: new, path: new }
+      - uses: actions/download-artifact@v4
+        with: { name: old, path: old }
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          foreach ($v in 'new', 'old') { New-Item -ItemType Directory "p\$v" | Out-Null; Copy-Item "$v\x64\Bebrow.exe" "p\$v"; Copy-Item "$v\payload\all\lists" "p\$v\lists" -Recurse }
+          $r = gh api repos/brave/brave-browser/releases/latest | ConvertFrom-Json
+          $a = $r.assets | Where-Object name -match '^brave-v[\d.]+-win32-x64\.zip$' | Select-Object -First 1
+          Invoke-WebRequest $a.browser_download_url -OutFile brave.zip; Expand-Archive brave.zip brave
+          $brave = (Get-ChildItem brave -Recurse -Filter brave.exe | Select-Object -First 1).FullName
+          python -m pip install -q psutil pillow
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          python windows/bench/why.py (Resolve-Path p\new\Bebrow.exe).Path (Resolve-Path p\old\Bebrow.exe).Path $brave "${{ matrix.page }}" 80
