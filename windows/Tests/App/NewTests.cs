@@ -31,6 +31,7 @@ static class NewTests
         Runner.Add(Sums_and_short_words_in_the_address_field);
         Runner.Add(Cookie_notices_are_told_no);
         Runner.Add(Nothing_but_a_cookie_notice_is_answered);
+        Runner.Add(Nothing_that_costs_is_answered);
     }
 
     static Task Page(string path, string html) => Site.Page(path, html, "text/html; charset=utf-8");
@@ -177,18 +178,27 @@ static class NewTests
     }
 
     /// <summary>Boxes that look like a notice and ask for something else, or offer no plain no. The version for Mac and Linux has the same.</summary>
-    static async Task Nothing_but_a_cookie_notice_is_answered(Tester t)
+    static Task Nothing_but_a_cookie_notice_is_answered(Tester t) => Traps(t, 0);
+    static Task Nothing_that_costs_is_answered(Tester t) => Traps(t, 1);
+
+    static async Task Traps(Tester t, int half)
     {
         await t.Start(s => { s["cookie_notices"] = "no"; s["live_tabs"] = "all"; });
-        var traps = ((JsonMap)Json.Parse(Built.Text("traps.json"))!).Map("traps")!;
-        var tabs = new Dictionary<string, Tab>();
-        foreach (var (name, trap) in traps)
+        var all = (JsonMap)Json.Parse(Built.Text("traps.json"))!;
+        var boxes = all.Map("walls")!.Select(w => (Name: w.Key, Box: (string)w.Value!)).ToList();
+        foreach (var (name, trap) in all.Map("traps")!)
         {
-            var row = string.Concat(((JsonList)((JsonList)trap!)[1]!).OfType<string>().Select(b => $"<button onclick=\"document.querySelector('p').textContent='pressed {b}'\">{b}</button>"));
-            await Page($"/trap{tabs.Count}", $"<!doctype html><title>t</title><p>words</p><div role=dialog style='position:fixed;bottom:0;left:0;width:100%;min-height:160px;background:#ccc;z-index:99'><span>{((JsonList)trap!)[0]}</span>{row}</div><footer>We use cookies. <a href='#c'>Cookie settings</a></footer>");
-            tabs[name] = await t.Open($"http://t{tabs.Count}.test/trap{tabs.Count}");
+            var row = string.Concat(((JsonList)((JsonList)trap!)[1]!).OfType<string>().Select(b => $"<button>{b}</button>"));
+            boxes.Add((name, $"<div role=dialog style='position:fixed;bottom:0;left:0;width:100%;min-height:160px;background:#ccc;z-index:99'><span>{((JsonList)trap!)[0]}</span>{row}</div>"));
+        }
+        const string told = "<script>addEventListener('click',e=>{document.querySelector('p').textContent='pressed '+e.target.textContent},true)</script>";
+        foreach (var (name, box) in boxes.Where((_, i) => i % 2 == half))
+        {
+            var path = "/trap-" + name.Replace(' ', '-');
+            await Page(path, $"<!doctype html><title>t</title><p>words</p>{told}{box}<footer>We use cookies. <a href='#c'>Cookie settings</a></footer>");
+            var tab = await t.Open($"http://a.test{path}");
             await Wait(4500);
-            Same(await Str(tabs[name], "document.querySelector('p').textContent"), "words");
+            if (await Str(tab, "document.querySelector('p').textContent") is not "words" and var said) throw new Wrong($"{name}: {said}");
         }
     }
 

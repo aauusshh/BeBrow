@@ -80,6 +80,8 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **Cookie notices are told no by rules that others keep up.** Each maker of notices has its own buttons and changes them, which is more than one project can follow. DuckDuckGo does that for its own browser and gives the rules away. Loading all of them into every page took 20 MB for each, so Bebrow first takes a small look at the names a page uses, and only the few rules that can be about it go in, with the engine for them. A page without a notice gets nothing. It is off at first, because pressing buttons for somebody should be their wish.
 
+**No answer is better than a wrong one.** 82 of the rules press a yes where a notice offers nothing else, and they were left out. A notice without a rule is answered only when its button plainly refuses, and only when the box is about cookies and asks for nothing else: a newsletter, a survey, an invitation, an order or new terms may mention cookies and have a "Decline" too. Fourteen such boxes are in `shared/rules/answers.json`, and a test makes sure that none is touched. A site that asks again after two noes is left alone.
+
 **Every key can be changed, and one table says what they do.** Both versions read it, menus and tips name the keys that really work, and a key with neither Ctrl nor Alt is refused, because it would type a letter.
 
 ## Installing, updating, removing

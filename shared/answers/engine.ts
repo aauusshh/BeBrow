@@ -4,6 +4,8 @@
 // box asks for nothing else: many a newsletter, survey or offer mentions cookies too, and has a "Decline" of its own.
 import AutoConsent from "autoconsent/lib/web";
 import { AutoConsentHeuristicCMP } from "autoconsent/lib/cmps/base";
+import { DomActions } from "autoconsent/lib/dom-actions";
+import { classifyButtonTextRegex } from "autoconsent/lib/heuristic-classify";
 declare const RULES: object[];
 const about = /cookie|クッキー|informasjonskaps|evästei|küpsis|kolačić|slapuk|sīkdat|çerez/i;
 const else_ = /newsletter|subscri|abonn|abonnier|sign.?up|register|registrier|account|konto|basket|\bcart\b|\border (?:now|them|it)\b|purchase|\bbuy\b|invit|friend|member|trial|terms of|terms and|nutzungsbeding|e-?mail|survey|umfrage|notification|benachrichtig|discount|rabatt|coupon|gutschein|\d ?%|years old|over 18|are you|download|install|delete|password|passwort/i;
@@ -12,6 +14,18 @@ own.detectCmp = async function (this: AutoConsentHeuristicCMP) {
   await look.call(this);
   this.popups = this.popups.filter((p) => about.test(p.text) && !else_.test(p.text) && !p.element.querySelector("input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=hidden]),textarea,select"));
   return this.popups.length > 0;
+};
+// The last word on every press, whatever a rule says: never a yes, and nothing that subscribes, pays or signs up.
+const costs = /subscri|abonn|abbona|suscr|assina|\babo\b|\bpur\b|premium|\bpay\b|payer|pagar|zahl|kauf|\bbuy\b|[€£]|\$ ?\d|sign.?up|register|registrier|log.?in|anmeld/i;
+const may = (e?: HTMLElement | null) => {
+  const says = e ? (e.innerText || (e as HTMLInputElement).value || e.getAttribute("aria-label") || "").trim() : "";
+  return !!e && classifyButtonTextRegex(says) !== "accept" && !costs.test(says);
+};
+const { click, clickElement } = DomActions.prototype;
+DomActions.prototype.clickElement = async function (e) { return may(e) && clickElement.call(this, e); };
+DomActions.prototype.click = async function (selector, all) {
+  const found = this.elementSelector(selector);
+  return (all ? found : found.slice(0, 1)).every(may) && click.call(this, selector, all);
 };
 const quiet = { lifecycle: false, rulesteps: false, detectionsteps: false, evals: false, errors: false, messages: false, waits: false };
 const config = { autoAction: "optOut", isMainWorld: true, heuristicMode: "reject", logs: quiet };

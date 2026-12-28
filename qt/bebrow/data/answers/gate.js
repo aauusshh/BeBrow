@@ -10,3 +10,6 @@ const holds = (steps) => steps.every((s) => {
   try { return (s.exists || what !== way ? there(what) : seen(what)) !== !!s.negated; } catch { return true; }
 });
 if (!(SURE || (ENGINE && seen(ENGINE)) || RULES.some((r) => (!r.runContext?.urlPattern || new RegExp(r.runContext.urlPattern).test(location.href)) && holds(r.detectCmp) && holds(r.detectPopup)))) return false;
+// "Accept, or take a subscription" is no notice with a no. What refuses there leads to the till, so it is left alone.
+const wall = (e) => ((text) => text.length < 8000 && /cookie|consent|tracking|einwillig|consenso/i.test(text) && /subscri|abonn|abbona|suscr|assine|\babo\b|pur-abo|ad.?free|werbefrei|[€£] ?\d|\d ?[€£]/i.test(text))(e.innerText || "");
+if (self !== top ? wall(document.body) : [...document.querySelectorAll("body *")].some((e) => (/fixed|sticky/.test(getComputedStyle(e).position) || e.matches("dialog,[role=dialog]")) && e.checkVisibility() && wall(e))) return false;

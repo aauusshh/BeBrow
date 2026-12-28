@@ -83,21 +83,22 @@ def test_the_choice_is_in_the_settings(browser):
 
 def test_nothing_else_is_ever_answered(browser):
     """Boxes that look like a notice and ask for something else, or offer no plain no."""
-    for i, (words, buttons) in enumerate(ALL["traps"].values()):
-        row = "".join(
-            f"<button onclick=\"document.querySelector('p').textContent='pressed {b}'\">{b}</button>" for b in buttons
-        )
-        style = "position:fixed;bottom:0;left:0;width:100%;min-height:160px;background:#ccc;z-index:99"
-        end = "<footer>We use cookies. <a href='#c'>Cookie settings</a></footer>"
-        SITE.pages[f"/trap{i}"] = (
-            "text/html; charset=utf-8",
-            f"<!doctype html><title>t</title><p>words</p><div role=dialog style='{style}'><span>{words}</span>{row}</div>{end}".encode(),
-        )
+    style = "position:fixed;bottom:0;left:0;width:100%;min-height:160px;background:#ccc;z-index:99"
+    boxes = {
+        name: f"<div role=dialog style='{style}'><span>{words}</span>{''.join(f'<button>{b}</button>' for b in buttons)}</div>"
+        for name, (words, buttons) in ALL["traps"].items()
+    } | ALL["walls"]
+    told = "<script>addEventListener('click',e=>{document.querySelector('p').textContent='pressed '+e.target.textContent},true)</script>"
+    end = "<footer>We use cookies. <a href='#c'>Cookie settings</a></footer>"
     browser.start()
     browser.context.settings["cookie_notices"] = "no"
     said = {}
-    for i, name in enumerate(ALL["traps"]):
+    for i, (name, box) in enumerate(boxes.items()):
+        SITE.pages[f"/trap{i}"] = (
+            "text/html; charset=utf-8",
+            f"<!doctype html><title>t</title><p>words</p>{told}{box}{end}".encode(),
+        )
         tab = browser.open(f"http://t{i}.test/trap{i}")
         spin(4500)
         said[name] = browser.js(tab, "document.querySelector('p').textContent")
-    assert said == dict.fromkeys(ALL["traps"], "words")
+    assert said == dict.fromkeys(boxes, "words")
