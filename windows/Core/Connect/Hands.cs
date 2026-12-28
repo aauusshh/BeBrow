@@ -81,7 +81,6 @@ public sealed class Hands(IPage page, string script, Rules rules)
     }
 
     /// <summary>Where a control can be pressed right now.</summary>
-    /// <param name="middle">Scroll it to the middle, away from bars at the top and bottom that lie over the page.</param>
     /// <summary>What lay over the last control that could not be reached: its first words, and the numbers of its buttons.</summary>
     public (string Name, List<int> Inside, string Frame) Over { get; private set; } = ("", [], "");
 
@@ -91,8 +90,9 @@ public sealed class Hands(IPage page, string script, Rules rules)
         return (m.ContainsKey("r") ? Control.From(m) : null, m.Number("x"), m.Number("y"), m.Text("why"));
     }
 
-    public async Task<(Control? Control, double X, double Y, string Why)> Aim(int r, bool middle = false) =>
-        await Ask($"eyes.aim({r}, {(middle ? "'always'" : "true")})") is JsonMap m
+    /// <param name="to">Where to scroll it: "" only into sight, "middle" away from bars at the top and bottom, "high" away from a notice in a lower corner.</param>
+    public async Task<(Control? Control, double X, double Y, string Why)> Aim(int r, string to = "") =>
+        await Ask($"eyes.aim({r}, {(to.Length > 0 ? $"'{to}'" : "true")})") is JsonMap m
             ? Note(m)
             : (null, 0, 0, "gone");
 
@@ -101,10 +101,11 @@ public sealed class Hands(IPage page, string script, Rules rules)
     public async Task<(Control? Control, double X, double Y, string Why)> Still(int r, int patience = 2500)
     {
         var last = await Aim(r);
+        var under = 0;
         for (var until = Environment.TickCount64 + patience; last.Control is not null && Environment.TickCount64 < until;)
         {
             await Task.Delay(90, stop);
-            var now = await Aim(r, last.Why == "covered");
+            var now = await Aim(r, last.Why != "covered" ? "" : ++under is > 5 and < 11 ? "high" : "middle");
             if (now.Control is null || (now.Why.Length == 0 && last.Why.Length == 0 && Math.Abs(now.X - last.X) < 1 && Math.Abs(now.Y - last.Y) < 1)) return now;
             last = now;
         }

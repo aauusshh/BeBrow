@@ -16,7 +16,7 @@ public sealed class Rules
     readonly HashSet<string> _harmless, _each, _links, _languages, _bankWords, _notBanks, _official, _cardFrames, _searches, _code, _notCode;
     readonly Dictionary<string, Shut> _closed = new(StringComparer.Ordinal);
     readonly List<string[][]> _tricks = [];
-    readonly string[] _tricksJoined, _away;
+    readonly string[] _tricksJoined, _away, _checks;
 
     public Rules(string json)
     {
@@ -32,6 +32,7 @@ public sealed class Rules
         (_each, _links, _languages, _bankWords, _notBanks) = (Set("each_time"), Set("link_words"), Set("languages"), Set("bank_words"), Set("not_banks"));
         (_official, _cardFrames, _searches, _code, _notCode) = (Set("official"), Set("card_frames"), Set("searches"), Set("code_words"), Set("not_code_words"));
         foreach (var t in d.List("tricks").OfType<string>()) _tricks.Add([.. t.Split(" ... ").Select(g => g.Split('|'))]);
+        _checks = [.. d.List("checks").OfType<string>()];
         _away = [.. d.List("away").OfType<string>().Select(p => p + " ")];
         _tricksJoined = [.. d.List("tricks_joined").OfType<string>()];
     }
@@ -47,6 +48,9 @@ public sealed class Rules
         if (word.Any(Unspaced)) _joined.Add((word, kind));
         else _kinds.TryAdd(word, kind);
     }
+
+    /// <summary>What sites call the page that they show while they look at the browser.</summary>
+    public bool Checking(string title) => string.Join(' ', Words(title)) is var said && _checks.Any(c => said.StartsWith(c, StringComparison.Ordinal));
 
     /// <summary>The words of a text in lower case, with everything that is not a letter, a digit or part of a word taken out.</summary>
     public static List<string> Words(string text, int limit = int.MaxValue)

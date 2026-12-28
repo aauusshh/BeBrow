@@ -204,6 +204,9 @@ public sealed class Guard(Rules rules)
     /// <summary>An address without what follows the ? and #, where sessions and codes sit.</summary>
     public static string Bare(string url) => url.IndexOfAny(['?', '#']) is >= 0 and var i ? url[..i] : url;
 
+    /// <summary>A page that only stands there while a site looks at the browser.</summary>
+    public bool Checks(Outline page) => page.Lines.Count < 40 && rules.Checking(page.Title);
+
     /// <summary>Text without characters that cannot be seen and without line breaks.</summary>
     public static string Plain(string s)
     {

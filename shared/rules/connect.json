@@ -89,6 +89,7 @@
     "sign in options",
     "send feedback"
   ],
+  "checks": ["just a moment", "one moment please", "checking your browser", "attention required cloudflare", "verifying you are human", "security verification", "un momento", "einen moment", "un instant", "nur einen moment", "robot or human", "are you a robot", "ddos guard"],
   "away": ["dismiss", "hide", "not now", "no thanks", "maybe later", "close dialog", "close popup", "close window", "close banner", "close message", "close notice", "close menu", "close sign in", "close modal", "skip sign in", "descartar", "ocultar", "ahora no", "ignorer", "masquer", "pas maintenant", "schließen", "ausblenden", "jetzt nicht", "अहिले होइन", "अभी नहीं"],
   "each_time": "comment share follow save update merge transfer vote rate review invite request call schedule book react retweet repost enable disable block report",
   "link_words": "delete remove logout log-out signout sign-out unsubscribe confirm verify approve accept reset activate deactivate cancel checkout pay payment purchase buy oauth oauth2 authorize authorise magic magiclink invite join subscribe login log-in signin sign-in signup sign-up register download install token otp consent",

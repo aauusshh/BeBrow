@@ -55,7 +55,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static Scene()
     {
-        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(NumbersInPieces); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
+        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(NumbersInPieces); Add(ProgramCode); Add(SecondRound); Add(ChecksFirst); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
@@ -306,6 +306,65 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Same(await s.Run("document.querySelector('[name=c1]').value+' '+document.querySelector('[name=c2]').value+' '+document.title"), "500000 5 large dark");
         Has(await s.Do(Type("Search the shop", "tea")), "There is no field called “Search the shop”", "Search the shop]", "field c1");
         Has(await s.Do(Click("Shop")), "[");
+    }
+
+    /// <summary>Program code keeps its lines and the blanks in front of them. So do messages with line breaks.</summary>
+    static async Task ProgramCode(Scene s)
+    {
+        var text = await s.Show("""
+            <p>Before</p><pre><code>def tea(cups):
+                for c in cups:
+            <span>        </span><b>pour</b>(c)  <i># hot</i>
+
+                <a href=/doc>return</a> <span>cups</span>
+            </code></pre><p>After it</p>
+            <pre>$ git add .
+            <b>$</b> git commit</pre><div style="white-space:pre-wrap">First line
+            Second <b>line</b>
+
+            - third</div><h2 style="white-space:pre-wrap">A heading
+            </h2><p>One
+            sentence</p><pre>one <code>a[0]</code> two</pre>
+            """.Replace("\n            ", "\n"));
+        Has(text, "Before\ndef tea(cups):\n    for c in cups:\n        pour(c) # hot\n    [return] cups\nAfter it\n$ git add .\n$ git commit\nFirst line\nSecond line\n- third\n## A heading\nOne sentence\none a[0] two\n");
+        Has(await s.Read("pour"), "\n        pour(c) # hot\n");
+    }
+
+    /// <summary>What the second round on real sites showed.</summary>
+    static async Task SecondRound(Scene s)
+    {
+        // “Go” is not in the logo, and nothing is pressed when no name fits.
+        await s.Show("<a href=/gone>OpenStreetMap logo</a> <a href=/gone>Google</a> <button onclick=\"document.title='went'\">Gold rings</button>");
+        Has(await s.Do(Click("Go")), "There is no control called “Go”");
+        Same((await s.Asked("/gone")).Count, 0);
+        Same(await s.Run("document.title"), "Scene");
+        // A sign can be looked for, and a list of sixty is said in short until it is asked for.
+        var many = string.Concat(Enumerable.Range(1, 40).Select(i => $"<option>Country {i}"));
+        var text = await s.Show($"<h1>Fee</h1><p>It costs £102.</p><p>By post</p><label>Land <select id=l>{many}</select></label><label>Size <select><option>Small<option>Large</select></label><button aria-label='Review: 4.7 out of 5 stars. Total reviews: 2194'><svg width=60 height=12></svg>(2,194)</button><button aria-label='Choose Tuesday, January 12'>12</button>");
+        Has(text, "[1 choice Land: Country 1 of Country 1/Country 2/Country 3/Country 4/Country 5/Country 6/Country 7/Country 8/Country 9/Country 10 and 30 more]", "choice Size: Small of Small/Large]", "button Review: 4.7 out of 5 stars. Total reviews: 2194]", "button 12]");
+        Has(await s.Read("£"), "It costs £102.");
+        Has(await s.Read("¥"), "Not found on this page");
+        Has(await s.Read("Country 33"), "Country 39/Country 40]");
+        await s.Do(new JsonMap { ["choose"] = "Country 33", ["in"] = "Land" });
+        Same(await s.Run("l.value"), "Country 33");
+        // A notice in a corner: the control is moved out from under it, as a person would.
+        await s.Show("<div style='height:900px'>Top</div><label><input type=radio onchange=\"document.title='low'\">Price: low to high</label><div style='height:1500px'></div><div style='position:fixed;left:0;bottom:0;width:100%;height:55%;background:#fff'>We use cookies <button>Accept</button></div>");
+        Has(await s.Do(Click("Price: low to high")), "Done.");
+        Same(await s.Run("document.title"), "low");
+        // Suggestions come late, and Enter is meant for them.
+        await s.Show("<label>Place <input id=p autocomplete=off></label><ul id=u></ul><script>let t;p.oninput=()=>{clearTimeout(t);u.innerHTML='';t=setTimeout(()=>u.innerHTML='<li>'+p.value+', Nepal</li>',450)};p.onkeydown=e=>{if(e.key==='Enter')document.title=u.textContent||'too early'}</script>");
+        await s.Do(Type("Place", "Pokhara"), new JsonMap { ["press"] = "Enter" });
+        Same(await s.Run("document.title"), "Pokhara, Nepal");
+    }
+
+    /// <summary>A site that looks at the browser first is waited for. When it goes on asking, that is the person's.</summary>
+    static async Task ChecksFirst(Scene s)
+    {
+        await s.Also("/checked", "<!doctype html><title>Just a moment...</title><h1>Performing security verification</h1><button onclick=\"document.title='pressed'\">Verify you are human</button><script>setTimeout(()=>{document.body.innerHTML='<h1>Green tea</h1>';document.title='Tea'},2500)</script>");
+        Has(await s.Open("http://shop.example/checked"), "# Green tea");
+        await s.Also("/checking", "<!doctype html><title>Just a moment...</title><h1>Performing security verification</h1>");
+        var text = await s.Open("http://shop.example/checking");
+        Has(text, "That is the person's to do, in Bebrow's window");
     }
 
     /// <summary>Numbers whose digits stand in several pieces: what a person reads there is what the app gets.</summary>

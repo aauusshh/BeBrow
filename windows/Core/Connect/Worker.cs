@@ -328,7 +328,19 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     /// <summary>What a page says is marked as such, and it cannot end the mark itself.</summary>
     static string Wrap(string text) => "<page>\n" + text.Replace("</page", "< /page", StringComparison.OrdinalIgnoreCase) + "</page>";
 
-    string Note(Outline page) => guard.ForPage(page) is (Access.Person, var why) ? why + "\n" : "";
+    string Note(Outline page) => guard.ForPage(page) is (Access.Person, var why) ? why + "\n" : guard.Checks(page) ? "This site first checks whether a person is there. That is the person's to do, in Bebrow's window. Do not try it yourself. Tell them, or use another site.\n" : "";
+
+    /// <summary>Many sites look at the browser for a few seconds before they show the page. That passes by itself, so it is waited for. Nothing is pressed.</summary>
+    async Task<Outline> Through(State s, Outline page)
+    {
+        for (var i = 0; i < 16 && guard.Checks(page); i++)
+        {
+            await Task.Delay(500, _stop);
+            await s.Hands.Settle();
+            page = await See(s);
+        }
+        return page;
+    }
 
     // -- the tools --------------------------------------------------------------------------------------------------------------
 
@@ -343,7 +355,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (!here.Tab.Turn(url)) return new($"There is no page to go {url} to.", Failed: true);
             await here.Hands.Settle();
             here.Tab.Acting = false;
-            here.Page = await See(here);
+            here.Page = await Through(here, await See(here));
             return new(Note(here.Page) + Wrap(with.Text("find") is { Length: > 0 } sought ? here.Page.Find(sought, here.Tab.Id, First) : here.Page.Say(here.Tab.Id, First)));
         }
         if (Address.Split(url).Scheme.Length == 0 && Address.LooksLikeAddress(url)) url = (Address.IsLocal(Address.Split("http://" + url).Host) ? "http://" : "https://") + url;
@@ -364,7 +376,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         tab.Go(url);
         await s.Hands.Settle();
         tab.Acting = false;
-        s.Page = await See(s);
+        s.Page = await Through(s, await See(s));
         return new(Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First)));
     }
 
@@ -474,8 +486,12 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         _typed.Clear();
         try
         {
+            JsonMap? before = null;
             foreach (var step in steps)
             {
+                // Suggestions come a moment after the words, and Enter or an arrow is meant for them.
+                if (before is not null && before.ContainsKey("type") && step.Text("press") is "Enter" or "ArrowDown") { await Task.Delay(600, _stop); await s.Hands.Settle(); }
+                before = step;
                 // After a new page, names still say what is meant, numbers do not.
                 if (s.Page!.Doc != doc && (Numbered(step, "click") || Numbered(step, "in") || Numbered(step, "hover"))) { trouble = "A new page came, and its numbers are different."; break; }
                 if (!step.ContainsKey("type")) await Retype(s);
@@ -562,7 +578,8 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (i > 0) s.Page = await See(s);
             var all = s.Page!.Controls.Values.Where(c => kind.Length == 0 || c.Kind == kind).ToList();
             foreach (var called in (Func<Control, string>[])[c => c.Name, c => c.Also, c => c.Before]) // what is written on it goes before what the code calls it, and that before the words in front of it
-            foreach (var f in (Func<string, bool>[])[x => x == want, x => x.StartsWith(want, StringComparison.Ordinal), x => x.Contains(want, StringComparison.Ordinal)])
+            // From word to word: “Go” is not in “Logo”, and not the beginning of “Google”.
+            foreach (var f in (Func<string, bool>[])[x => x == want, x => $"{x} ".StartsWith(want + " ", StringComparison.Ordinal), x => want.Length > 3 && x.StartsWith(want, StringComparison.Ordinal), x => $" {x} ".Contains($" {want} ", StringComparison.Ordinal), x => want.Length > 3 && $" {x}".Contains(" " + want, StringComparison.Ordinal)])
             {
                 var hits = all.Where(c => f(string.Join(' ', Rules.Words(called(c))))).ToList();
                 // Two links with the same name and address are one thing to a person.

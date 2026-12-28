@@ -205,7 +205,7 @@
   // What a picture is called.
   const pictured = n => {
     const t = tagOf(n);
-    if (t === 'IMG') return squeeze(attr(n, 'alt') || '').trim();
+    if (t === 'IMG') return squeeze(attr(n, 'alt') || '').trim().replace(/^(true|false|null|undefined|image|img)$/i, '');
     if (t === 'svg') { const own = [...kidsOf(n)].find(c => tagOf0(c) === 'title'); return squeeze(attr(n, 'aria-label') || (own && own.textContent) || '').trim(); }
     return attr(n, 'role') === 'img' ? squeeze(attr(n, 'aria-label') || '').trim() : '';
   };
@@ -214,7 +214,7 @@
   const byId = (e, ids) => (ids || '').split(/\s+/).map(i => i && e.getRootNode().getElementById && e.getRootNode().getElementById(i)).filter(Boolean).map(x => squeeze(x.textContent).trim()).join(' ');
 
   function named(e, kind, whole = true) {
-    const extra = [e.getAttribute('aria-label'), byId(e, e.getAttribute('aria-labelledby')), e.getAttribute('title')];
+    const digits = t => t.replace(/[^\p{L}\d]/gu, ''), extra = [e.getAttribute('aria-label'), byId(e, e.getAttribute('aria-labelledby')), e.getAttribute('title')];
     let text = '', made = false;
     if (kind === 'field' || kind === 'choice' || kind === 'check' || kind === 'file') {
       text = [...(e.labels || [])].map(l => seen(l)).join(' ').trim();
@@ -226,6 +226,8 @@
     const other = extra.find(x => x && x.trim());
     if (text && other && !/[\p{L}\p{N}]/u.test(text) && /[\p{L}\p{N}]/u.test(other)) text = ''; // a cross or an arrow that is called “Close” or “Next month”
     if (text && made && other) text = squeeze(other).trim(); // the page's own word for a control goes before that for the picture in it
+    // “(2,194)” beside five drawn stars is called “4.7 out of 5 stars, 2194 reviews”. A day of a calendar is clear enough.
+    if (text && other && !/\p{L}/u.test(text) && !/^\d{1,2}$/.test(text) && /\p{L}/u.test(other) && digits(other).includes(digits(text))) text = squeeze(other).trim();
     if (text) return { n: cut(text, 8000), pic: made, a: other && squeeze(other).trim().toLowerCase() !== text.toLowerCase() ? cut(squeeze(other).trim(), 200) : '' };
     return { n: other ? cut(squeeze(other).trim(), 160) : '', pic: true, a: '' };
   }
@@ -349,7 +351,7 @@
     round++;
     const told = new Set();
     const lines = [], frames = [], hidden = [], began = performance.now();
-    let line = [], row = null, size = 0, dark = 0, full = false, zone = '', cage = false, aside = null;
+    let line = [], pad = 0, broke = -1, row = null, size = 0, dark = 0, full = false, zone = '', cage = false, aside = null;
     const page = { password: false, card: false, secret: false, loose: false };
 
     const flush = kind => {
@@ -358,13 +360,23 @@
       // The days of a calendar and the pages of a list stand side by side, each in a box of its own.
       const tiny = !kind && line.length > 0 && line.every(x => typeof x === 'string' ? !x.trim() : (x.k === 'thing' || x.k === 'button') && x.n.length > 0 && x.n.length <= 3);
       if (tiny && row && row.length < 14) row.push(' ', ...line);
-      else if (line.length) { lines.push(kind || zone ? [{ is: kind || '', z: zone }, ...line] : line); row = tiny && !zone ? line : null; }
-      line = [];
+      else if (line.length) { lines.push(kind || zone || pad ? [{ is: kind || '', z: zone, pad: Math.min(pad, 60) }, ...line] : line); row = tiny && !zone ? line : null; }
+      [line, pad, broke] = [[], 0, -1];
     };
     const say = text => {
       size += text.length;
       if (typeof line.at(-1) === 'string') line[line.length - 1] = squeeze(line.at(-1) + text); else line.push(squeeze(text));
     };
+    // In program code, poems and many messages the line breaks of the text itself are shown, and in code the blanks in front count too.
+    const lined = s => /^(pre|break)/.test(s.whiteSpace) || /preserve|break/.test(s.whiteSpaceCollapse || '');
+    const wide = text => /^[ \t\u00a0]*/.exec(text)[0].replace(/\t/g, '    ').length;
+    const onward = () => { if (broke < 0) return; const p = broke; flush(); pad = p; last = null; }; // the break is made when something follows it
+    const sayLines = text => text.split(/\r?\n/).forEach((part, i) => {
+      if (i) broke = 0;
+      if (!part.trim()) { if (broke >= 0) broke += wide(part); else if (part && line.length) say(' '); return; }
+      if (broke >= 0) { broke += wide(part); onward(); } else if (!line.length) pad = wide(part);
+      say(part);
+    });
     const unseen = n => { // kept apart, only to notice text that was hidden for an AI to find
       if (dark > 20000) return;
       const t = squeeze(String(isForm(n) ? '' : n.textContent || '')).trim();
@@ -381,6 +393,7 @@
       if (c.k === 'thing' && !c.n && !small(n)) return;
       if (large) { c.large = true; c.n = cut(c.n, 160); }
       const block = !s.display.startsWith('inline') && c.k !== 'link';
+      onward();
       size += (c.n || '').length + 12;
       if (large || (block && !['flex', 'table-cell'].includes(s.display) && !/^(BUTTON|INPUT|LABEL)$/.test(tagOf(at)))) flush();
       line.push(c);
@@ -408,9 +421,9 @@
     function go(n, depth) {
       if (size > limit || depth > 400 || performance.now() - began > 15000) { full = true; return; }
       if (n.nodeType === 3) {
-        if (!n.data.trim()) { if (line.length) say(' '); return; }
-        const p = parent(n);
-        if (cage || (p && (styleOf(p).visibility !== 'visible' || away(p) || !legible(p)))) unseen(n); else { const j = joint(n), at = line.length - 1; if (/[.,]/.test(j) && typeof line[at] === 'string') line[at] = line[at].trimEnd(); if (j && !/\^$/.test(line[at])) say(j); say(n.data); }
+        const p = parent(n), rows = p && (broke >= 0 || /\n/.test(n.data) || !line.length) && lined(styleOf(p));
+        if (!n.data.trim()) { if (rows) sayLines(n.data); else if (line.length) say(' '); return; }
+        if (cage || (p && (styleOf(p).visibility !== 'visible' || away(p) || !legible(p)))) unseen(n); else { const j = joint(n), at = line.length - 1; if (/[.,]/.test(j) && typeof line[at] === 'string') line[at] = line[at].trimEnd(); if (j && !/\^$/.test(line[at])) say(j); if (rows) sayLines(n.data); else say(n.data); }
         return;
       }
       if (n.nodeType === 8) { if (dark < 20000 && n.data.length > 12) { hidden.push(n.data.slice(0, 2000)); dark += Math.min(2000, n.data.length); } return; }
@@ -550,7 +563,7 @@
     const e = find(r);
     if (!e) return { why: 'gone' };
     const t = standIn(e), s = styleOf(e), c = describe(e, kindOf(e, s) || 'thing', !e.querySelector(INSIDE));
-    if (move) { const b = boxOf(t), v = docOf(t).defaultView; if (move === 'always' || b.top < 0 || b.left < 0 || b.bottom > v.innerHeight || b.right > v.innerWidth || docOf(t) !== document) t.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); }
+    if (move) { const b = boxOf(t), v = docOf(t).defaultView; if (typeof move === 'string' || b.top < 0 || b.left < 0 || b.bottom > v.innerHeight || b.right > v.innerWidth || docOf(t) !== document) t.scrollIntoView({ block: move === 'high' ? 'start' : 'center', inline: 'nearest', behavior: 'instant' }); if (move === 'high' && boxOf(t).top < 140) docOf(t).defaultView.scrollBy({ top: -140, behavior: 'instant' }); }
     if (!isSeen(t) && !glass(t)) return { ...c, why: 'hidden' };
     const d = docOf(t), v = d.defaultView, [ox, oy] = corner(d);
     watch(d);

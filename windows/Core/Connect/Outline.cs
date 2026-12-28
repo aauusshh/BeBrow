@@ -68,6 +68,9 @@ public sealed record Control(int Ref, string Kind, string Name)
 
     /// <summary>As the app reads it: [Reviews] or [12 Reviews] is a link, [13 button Show more], [14 field City: Pokhara]. Every
     /// character here is paid for again and again, so there are few.</summary>
+    /// <summary>What a list has to choose from.</summary>
+    public string Offers(int n) => string.Join("/", Options.Take(n)) + (Options.Length + MoreOptions - n is > 0 and var more ? $" and {more} more" : "");
+
     public string Say(string site, bool number = true)
     {
         var s = new StringBuilder("[");
@@ -78,7 +81,7 @@ public sealed record Control(int Ref, string Kind, string Name)
         if (Kind == "field") s.Append(Type is "text" or "long" or "search" ? "" : $" ({Type})").Append(':').Append(State.Length > 0 ? " " + State : "");
         if (Hint.Length > 0) s.Append(" (hint: ").Append(Hint).Append(')');
         if (Kind is "check" or "button" or "thing" && State.Length > 0) s.Append(": ").Append(State);
-        if (Kind == "choice") s.Append($": {State} of {string.Join("/", Options)}{(MoreOptions > 0 ? $" and {MoreOptions} more" : "")}");
+        if (Kind == "choice") s.Append($": {State} of {Offers(Options.Length)}");
         if (Disabled) s.Append(", disabled");
         if (Open is { } o) s.Append(o ? ", open" : ", closed");
         if (Now) s.Append(", selected");
@@ -140,7 +143,7 @@ public sealed class Outline
         foreach (var l in lines)
         {
             StringBuilder s = new(), k = new();
-            string lead = "", zone = "", near = "";
+            string lead = "", zone = "", near = "", before = "";
             var words = false;
             var bareEnd = false; // what came last was a link said in plain words, and its sentence goes on right behind it
             // Names alone, as in a menu, need no brackets. In a sentence they show what can be pressed.
@@ -148,11 +151,12 @@ public sealed class Outline
             foreach (var part in l)
             {
                 if (part is string text) { all.Append(text); if (zone.Length > 0 && names) continue; text = Guard.Plain(text); if (bareEnd && text.Length > 0 && text[0] != ' ') { Glue(s); Glue(k); } bareEnd = false; if (text.Trim(' ', '|', ':', '*', '.').Length > 0) near = text; words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); if (text.Length > 0 && text[0] is ',' or '.' or ';' or ':' or '!' or '?' or ')') { Close(s); Close(k); } s.Append(text); k.Append(text); }
-                else if (part is JsonMap c && c.ContainsKey("is")) (lead, zone) = (c.Text("is") switch { "li" => "- ", ['h', var n] => new string('#', n - '0') + " ", _ => "" }, c.Text("z"));
+                else if (part is JsonMap c && c.ContainsKey("is")) (lead, zone, before) = (c.Text("is") switch { "li" => "- ", ['h', var n] => new string('#', n - '0') + " ", _ => "" }, c.Text("z"), new(' ', Math.Clamp((int)c.Number("pad"), 0, 60)));
                 else if (part is JsonMap f && f.ContainsKey("frame")) { words = true; var said = f.Text("frame") is { Length: > 0 } host ? $"(a part from {host} that was not read)" : "(a part that was not read)"; s.Append(said); k.Append(said); }
                 else if (part is JsonMap map)
                 {
                     var control = o.Controls[(int)map.Number("r")];
+                    if (control.Kind == "choice" && control.Options.Length + control.MoreOptions > 20) o._long.Add((control.Offers(control.Options.Length), control.Offers(10)));
                     all.Append(' ').Append(control.Name).Append(' ').Append(control.Also).Append(' ').AppendJoin(" . ", control.Options).Append(' ');
                     if (spare.Contains(control.Ref)) continue;
                     // A long name that was a link a moment ago already is said again in plain words, without number and brackets.
@@ -175,14 +179,14 @@ public sealed class Outline
             if (zone.Length > 0)
             {
                 // A menu and the foot of a page are all said, but close together.
-                if (o.Lines.Count > 0 && o.Lines[^1] is var before && before.Zone == zone && before.Text.Length + line.Length < 400) o.Lines[^1] = new(before.Text + " · " + line, before.Key + " " + key, zone);
+                if (o.Lines.Count > 0 && o.Lines[^1] is var above && above.Zone == zone && above.Text.Length + line.Length < 400) o.Lines[^1] = new(above.Text + " · " + line, above.Key + " " + key, zone);
                 else o.Lines.Add(new($"{zone}: {line}", key, zone));
                 row = false;
                 continue;
             }
             var plain = !words && lead == "- " && line.Length < 90;
             if (plain && row && o.Lines[^1] is var last && last.Zone == zone && last.Text.Length + line.Length < 260) o.Lines[^1] = new(last.Text + " " + line, last.Key + " " + key, zone);
-            else o.Lines.Add(new((plain ? "" : lead) + line, key, zone));
+            else o.Lines.Add(new(before + (plain ? "" : lead) + line, key, zone));
             row = plain;
         }
         // The picture beside a heading often has the same name. That is no text of the page, so once is enough.
@@ -239,8 +243,9 @@ public sealed class Outline
         if (first > 0) s.Append($"(from line {first})\n");
         for (; i < Lines.Count; i++)
         {
-            if (s.Length + Lines[i].Text.Length > limit && i > first) break;
-            s.Append(Lines[i].Text).Append('\n');
+            var text = Short(Lines[i].Text);
+            if (s.Length + text.Length > limit && i > first) break;
+            s.Append(text).Append('\n');
         }
         if (i < Lines.Count) s.Append($"(line {i} of {Lines.Count}; read with from={i} for more)\n");
         else if (Half) s.Append("(the page is still loading, so its end is missing here; read again for the rest)\n");
@@ -283,6 +288,14 @@ public sealed class Outline
         }
     }
 
+    /// <summary>A list with sixty countries in it, closed, is no text of the page. Its first choices say what it is about, and find shows them all.</summary>
+    string Short(string line)
+    {
+        foreach (var (whole, few) in _long) if (line.Contains(whole, StringComparison.Ordinal)) line = line.Replace(whole, few);
+        return line;
+    }
+    readonly List<(string Whole, string Few)> _long = [];
+
     /// <summary>How many lines are new against the page as it was.</summary>
     public int Fresh(Outline old) { var had = old.Lines.Select(l => l.Text).ToHashSet(StringComparer.Ordinal); return Lines.Count(l => !had.Contains(l.Text)); }
 
@@ -301,9 +314,13 @@ public sealed class Outline
     public string Find(string words, int tab, int limit)
     {
         var want = Rules.Words(words);
-        if (want.Count == 0) return "Say what to look for.";
         var phrase = string.Join(' ', want);
         var plain = Bare;
+        if (want.Count == 0) // a sign alone, such as £
+        {
+            if ((phrase = words.Trim()).Length == 0) return Say(tab, limit);
+            (want, plain) = ([phrase], [.. Lines.Select(l => l.Text)]);
+        }
         List<int> Hits(Func<string, bool> f) => [.. Enumerable.Range(0, plain.Count).Where(i => f(plain[i]))];
         // From the beginning of a word, so that “sort” is not found in “Resorts”.
         static bool Has(string line, string what) { for (var i = line.IndexOf(what, StringComparison.Ordinal); i >= 0; i = line.IndexOf(what, i + 1, StringComparison.Ordinal)) if (i == 0 || line[i - 1] == ' ') return true; return false; }
@@ -324,7 +341,7 @@ public sealed class Outline
         var found = hits.ToHashSet();
         foreach (var i in show)
         {
-            var text = found.Contains(i) ? Lines[i].Text : Guard.Shorten(Lines[i].Text, 120); // the neighbours only say where it is
+            var text = found.Contains(i) ? Lines[i].Text : Guard.Shorten(Short(Lines[i].Text), 120); // the neighbours only say where it is
             if (s.Length + text.Length > limit) { s.Append($"(more matches from line {i})\n"); break; }
             if (i > last + 1 && i > 0) s.Append($"… {i}\n");
             s.Append(text).Append('\n');

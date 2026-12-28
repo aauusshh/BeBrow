@@ -283,19 +283,19 @@ sealed unsafe class Page : IDisposable
 #if TESTS
     /// <summary>What happened last, for a test that fails.</summary>
     public static readonly List<string> Story = [];
-    public static void Jot(string what) { if (Story.Count > 400) Story.RemoveRange(0, 200); Story.Add($"{Environment.TickCount64 % 1000000} {what}"); }
 #endif
     [System.Diagnostics.Conditional("TESTS")]
-    static void Note(string what)
+    public static void Jot(string what)
     {
 #if TESTS
-        Jot(what);
+        if (Story.Count > 400) Story.RemoveRange(0, 200);
+        Story.Add($"{Environment.TickCount64 % 1000000} {what}");
 #endif
     }
 
     public void Focus(bool back = false, bool byTab = false)
     {
-        Note("page is given the keyboard");
+        Jot("page is given the keyboard");
         _c->MoveFocus(!byTab ? COREWEBVIEW2_MOVE_FOCUS_REASON.COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC : back ? COREWEBVIEW2_MOVE_FOCUS_REASON.COREWEBVIEW2_MOVE_FOCUS_REASON_PREVIOUS : COREWEBVIEW2_MOVE_FOCUS_REASON.COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT);
     }
 
@@ -576,7 +576,7 @@ sealed unsafe class Page : IDisposable
         long t;
         using (var h = Com.On<ICoreWebView2NavigationStartingEventHandler>((_, a) => OnStarting((ICoreWebView2NavigationStartingEventArgs*)a, false))) _w->add_NavigationStarting(h, &t);
         using (var h = Com.On<ICoreWebView2NavigationStartingEventHandler>((_, a) => OnStarting((ICoreWebView2NavigationStartingEventArgs*)a, true))) _w->add_FrameNavigationStarting(h, &t);
-        using (var h = Com.On<ICoreWebView2ContentLoadingEventHandler>((_, _) => { Note("content"); Trace.Mark("page arrives"); _arrived = true; Ground(White); Loading?.Invoke(); })) _w->add_ContentLoading(h, &t);
+        using (var h = Com.On<ICoreWebView2ContentLoadingEventHandler>((_, _) => { Jot("content"); Trace.Mark("page arrives"); _arrived = true; Ground(White); Loading?.Invoke(); })) _w->add_ContentLoading(h, &t);
         using (var h = Com.On<ICoreWebView2SourceChangedEventHandler>((_, _) => SourceChanged?.Invoke())) _w->add_SourceChanged(h, &t);
         using (var h = Com.On<ICoreWebView2HistoryChangedEventHandler>((_, _) => HistoryChanged?.Invoke())) _w->add_HistoryChanged(h, &t);
         using (var h = Com.On<ICoreWebView2DocumentTitleChangedEventHandler>((_, _) => TitleChanged?.Invoke())) _w->add_DocumentTitleChanged(h, &t);
@@ -591,7 +591,7 @@ sealed unsafe class Page : IDisposable
         using (var h = Com.On<ICoreWebView2WebResourceRequestedEventHandler>((_, a) => OnRequest((ICoreWebView2WebResourceRequestedEventArgs*)a))) _w->add_WebResourceRequested(h, &t);
 
         using (var h = Com.On<ICoreWebView2AcceleratorKeyPressedEventHandler>((_, a) => OnKey((ICoreWebView2AcceleratorKeyPressedEventArgs*)a))) _c->add_AcceleratorKeyPressed(h, &t);
-        using (var h = Com.On<ICoreWebView2FocusChangedEventHandler>((_, _) => { Note("page has the keyboard"); GotFocus?.Invoke(); })) _c->add_GotFocus(h, &t);
+        using (var h = Com.On<ICoreWebView2FocusChangedEventHandler>((_, _) => { Jot("page has the keyboard"); GotFocus?.Invoke(); })) _c->add_GotFocus(h, &t);
         using (var h = Com.On<ICoreWebView2MoveFocusRequestedEventHandler>((_, a) => OnFocusLeaves((ICoreWebView2MoveFocusRequestedEventArgs*)a))) _c->add_MoveFocusRequested(h, &t);
         using (var h = Com.On<ICoreWebView2ZoomFactorChangedEventHandler>((_, _) => ZoomChanged?.Invoke())) _c->add_ZoomFactorChanged(h, &t);
 
@@ -710,7 +710,7 @@ sealed unsafe class Page : IDisposable
         a->get_NavigationId(&id);
         _navigation = id;
         if (again == 0) _certificateError = false;
-        Note($"starting {id} {url} person {person} redirect {again}");
+        Jot($"starting {id} {url} person {person} redirect {again}");
         var form = false;
         ICoreWebView2HttpRequestHeaders* headers;
         if (a->get_RequestHeaders(&headers) >= 0 && headers is not null)
@@ -731,7 +731,7 @@ sealed unsafe class Page : IDisposable
         COREWEBVIEW2_WEB_ERROR_STATUS why;
         a->get_IsSuccess(&ok);
         a->get_WebErrorStatus(&why);
-        Note($"completed {id} of {_navigation}, ok {ok}, status {(int)why}");
+        Jot($"completed {id} of {_navigation}, ok {ok}, status {(int)why}");
         if (id != _navigation) return; // an older one, replaced since
         var a2 = Com.As<ICoreWebView2NavigationCompletedEventArgs2>(a);
         if (a2 is not null) a2->get_HttpStatusCode(&http);
@@ -946,7 +946,7 @@ sealed unsafe class Page : IDisposable
             char* u;
             o->get_Uri(&u);
             var from = Com.Take(u);
-            Note($"download {from}");
+            Jot($"download {from}");
             if (LeadsNowhere(from)) { a->put_Cancel(1); a->put_Handled(1); Com.Release(o); return; }
         }
         a->put_Handled(1); // Bebrow has its own list
