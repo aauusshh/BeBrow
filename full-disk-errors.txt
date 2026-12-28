@@ -1,0 +1,10 @@
+2026-12-28T16:16:47 Bebrow 0.4.90
+System.IO.IOException: There is not enough space on the disk. : 'Q:\Bebrow\session\session.json.5584-3.tmp'.
+   at System.IO.RandomAccess.WriteAtOffset(SafeFileHandle, ReadOnlySpan`1, Int64) + 0xc3
+   at System.IO.Strategies.OSFileStreamStrategy.Write(ReadOnlySpan`1) + 0x3d
+   at System.IO.Strategies.OSFileStreamStrategy.Write(Byte[], Int32, Int32) + 0x4c
+   at System.IO.Strategies.BufferedFileStreamStrategy.Dispose(Boolean) + 0x85
+   at Bebrow.Files.WriteSafely(String, ReadOnlySpan`1) + 0x4b0
+   at Bebrow.SessionStore.Save(JsonList) + 0x129
+   at Bebrow.Browser.Keep(Action) + 0x23
+

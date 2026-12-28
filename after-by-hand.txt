@@ -1,0 +1,60 @@
+file C:\Users\runneradmin\AppData\Local\Microsoft\PowerShell\StartupProfileData-NonInteractive
+file C:\Users\runneradmin\AppData\Local\Microsoft\Windows\Caches\{3DA71D5A-20CC-432F-A115-DFE92379E91F}.3.ver0x0000000000000006.db
+file C:\Users\runneradmin\AppData\Local\Programs
+file C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Recent\AutomaticDestinations\85e7e59bdf6a6df1.automaticDestinations-ms
+reg [HKEY_CURRENT_USER\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache]
+reg [HKEY_CURRENT_USER\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache] "LangID"=hex:09,04
+reg [HKEY_CURRENT_USER\SOFTWARE\Clients]
+reg [HKEY_CURRENT_USER\SOFTWARE\Clients\StartMenuInternet]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\AuthCookies\Live\Default\DIDC] "Data"="ct%3D1798474291%26hashalg%3DSHA256%26bver%3D55%26appid%3DDefault%26da%3D%253CEncryptedData%2520xmlns%253D%2522http://www.w3.org/2001/04/xmlenc%2523%2522%2520Id%253D%2522devicesoftware%2522%2520Type%253D%2522http://www.w3.org/2001/04/xmlenc%2523Element%2522%253E%253CEncryptionMethod%2520Algorithm%253D%2522http://www.w3.org/2001/04/xmlenc%2523tripledes-cbc%2522%253E%253C/EncryptionMethod%253E%253Cds:KeyInfo%2520xmlns:ds%253D%2522http://www.w3.org/2000/09/xmldsig%2523%2522%253E%253Cds:KeyName%253Ehttp://Passport.NET/STS%253C/ds:KeyName%253E%253C/ds:KeyInfo%253E%253CCipherData%253E%253CCipherValue%253EM.C542_BL2.0.D.MsaArtifacts.CuAbY3mmP6Tza4NtCZNXB7xw87pr064SYrLTHzq%252BX9Nd9GJ889zgCs3%252Bxs0xRDyFVd78wWCx00VMkFmpWmAQyHsRcQUGQT22lRj7igSSCGmNwgBL8ddPuUCcY3Lwn5x8/9OIHGEuj0g4RbW0cOafoLIcExagHhbSD4yY25DNj4Z///a9uUiqv2s6F4HEfhte8tHuzMyV%252BkmsSMRE06HXohE/i/TKBLO1PZlXWWaqcgnkpPMifMKvXrv4wynklzFVzrXCtiyZGwJ89u%252BCRP4H866afmQq%252Bj6xTmr1BAw2/8rpNJ77ebGgy%252Bff3nxoC6mNFA5hAK%252BOvKrhmaeSZ5IYfKw1ftw9K4MK95jtYnKapERSQTjI6aG%252BkWxkbd51TbtxAH6wEgrlqW7QaYPD9zC0p7oFwG/w4dHaZ02Eu5TIcTRevY2SYIWzM5/IwU5zBAkRXMTmh72jClfyqMB4qYfso3s0oM1mhJgJBOe4LO%252BK3pGa/qBr83hzmHMDYuMbObUQMrgvcISLVWcfWpfH2BosfRk%253D%253C/CipherValue%253E%253C/CipherData%253E%253C/EncryptedData%253E%26nonce%3DplnlqD7brM4mpEY0Kxx%252Fs8Ym4LEdqO55%26hash%3DnHcmWZliE%252Bu5CmKMl8LKR%252BxdnzTYvPnvdHs%252FoxjbXgg%253D%26dd%3D1; path=/; domain=login.live.com; secure; httponly"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] "dr"="1"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] "lastrun"="13442947891224972"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView] "UsageStatsInSample"=dword:00000001
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\BLBeacon]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\BLBeacon] "failed_count"=dword:00000000
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\BLBeacon] "state"=dword:00000001
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\BLBeacon] "version"="158.0.4370.61"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "browser.show_home_button"="F202CD51038F761245323A4C9F67D600FFEA05A8059F2962EF49E2DCAD4D9C79"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "default_search_provider_data.template_url_data"="EF0BD93B4B868C77F704BFE07817B556C56B02603B4DD7355DEDFEFCBDA9EC04"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "edge.services.account_id"="5374B1BC6D023EE9E80CE79A6A1BD3437606588F1ADF5FA476E7A9F08DFEB7E1"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "edge.services.last_username"="6E8CC77B890A3239D84010196BE23EC4FF3F4EC4380870770B6D302A3B5446D5"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "enterprise_signin.policy_recovery_token"="2DC27CE44CF8B22DAFE44AFAF92FF9B3DF058DFEB2833D838633597C30F3EC56"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "extensions.install.initiallist"="2B95C7EADE38387C20EC693F4BF3257A46E34CE14DDE4F77143563651E856A1A"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "extensions.install.initialprovidername"="DDFB19BC7DEBAE511DADD1EBB9F439C03861F5C6539133615C56D67BB0B74851"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "extensions.ui.developer_mode"="3EE21D3D104673B5BB6A4959E2C9636AE2E74C03250363E6FB5ADE5A361FD63A"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "google.services.last_signed_in_username"="83384C45AF647AD5972A8A5482A581EA438B0A4FC7D57174E446DA4C555BB833"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "homepage_is_newtabpage"="D700AEEBBFD23FDC495A8D5068A30EB7D86482FBBD423C5DBDB77539503556C1"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "homepage"="A724D2CFBAA45A9AE48FDC84E535FBBEA13EA2BDCDE1316A588B86206A9875D8"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "media.cdm.origin_data"="5EAC545A90998FF25E9415AEF23ADC5D5EAD61B373572A6B2948B17885D60118"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "media.storage_id_salt"="7C33455459B2E6E6C31106F45E3C35965FC038AEFDC8ACF4DEB2B37CD2A43347"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "pinned_tabs"="5E5E273366E9CF93476D1B72664630E0099462DBD3FB965AE3696E93C9B9CCD8"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "prefs.preference_reset_time"="F248482546CD180149C6967B60FE2E06E0A993F7DE28C2612198D6D74EED8E32"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "safebrowsing.incidents_sent"="6AD99F060C691BA0A0C6A51675A8F0D0AF9749634544C7B0F2A4D767803AD02B"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "schedule_to_flush_to_disk"="FB04D948CCA03683967C0F31DBAC169EF50BD7CCB07AFDBBFD8B4279EC4D077B"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "search_provider_overrides"="CBB90FF8F2EEE5F42AB7D48B68DABD15B765DEE9AC851044E29CA22E3F630801"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "session.restore_on_startup"="4C04A9F9BD7E0040FC5DB4AC4A7C8C3AE3CDD7B423B185F6C7A51769C78CE837"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "session.startup_urls"="0EB01718D61F07A57325B12D51A6CA698A21764DFBAEABF016CC3FCEE881D360"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "dgiklkfkllikcanfonkcabmbdfmgleag"="C1DBF7D9441BC0B2F1CA4942A147859B51E516F1CA6257B182E523EAF07659B1"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "mhjfbmdgcfjbbpaeojofohoefgiehjai"="AC767CCC20764484FDB73EC76F30E129D630E6D889C86530AE1FE98C25444B7D"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\StabilityMetrics]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\StabilityMetrics] "user_experience_metrics.stability.exited_cleanly"=dword:00000001
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\IdentityCRL\Immersive\production\Token\{C89E2069-AF13-46DB-9E39-216131494B87}]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\IdentityCRL\Immersive\production\Token\{C89E2069-AF13-46DB-9E39-216131494B87}] "ApplicationFlags"=dword:00000001
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\IdentityCRL\Immersive\production\Token\{C89E2069-AF13-46DB-9E39-216131494B87}] "DeviceId"="0018801A6BEDBC33"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\IdentityCRL\Immersive\production\Token\{C89E2069-AF13-46DB-9E39-216131494B87}] "DeviceTicket"=hex:01,00,00,00,01,00,00,00,d0,8c,9d,df,01,15,d1,11,8c,7a,00,c0,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\input\TypingInsights]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\input\TypingInsights] "Insights"=hex:02,00,00,00,07,1d,e8,c1,31,cc,83,60,a3,d6,d9,c1,33,0a,68,6b,16,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\CloudStore\Store\Cache\DefaultAccount\$de${8db802d9-4cf6-4119-b1d2-28ec2f7fa277}$$windows.data.unifiedtile.localstarttilepropertiesmap\Current] "Data"=hex:02,00,00,00,47,fc,6b,15,e6,96,dd,01,00,00,00,00,43,42,01,00,0d,12,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Taskband] "FavoritesRemovedChanges"=dword:00000001
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "HRZR_PGYFRFFVBA"=hex:00,00,00,00,0e,00,00,00,19,00,00,00,10,b4,06,00,0e,00,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Oroebj.Oroebj"=hex:00,00,00,00,00,00,00,00,02,00,00,00,c3,2b,00,00,00,00,80,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "P:\\Hfref\\ehaarenqzva\\NccQngn\\Ybpny\\Cebtenzf\\Oroebj\\Erzbir Oroebj pbzcyrgryl.rkr"=hex:00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Zvpebfbsg.JvaqbjfGrezvany_8jrxlo3q8oojr!Ncc"=hex:00,00,00,00,00,00,00,00,02,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Search] "InstalledWin32AppsRevision"="{0F3F7D89-358F-4C6D-B155-428C010CF93B}"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\UFH\SHC] "64"=hex(7):43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,72,00,75,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall]
