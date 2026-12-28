@@ -41,13 +41,14 @@ from bebrow.context import RIGHT_NAMES
 from bebrow.extensions import add_with_question
 from bebrow.links import clean
 from bebrow.settings import SEARCH_ENGINES, may_keep, site_key
+from bebrow.shortcuts import sequence
 from bebrow.sleep import Level
 from bebrow.storage import Entry
 from bebrow.tab import Tab
 from bebrow.ui import theme
 from bebrow.ui.addressbar import AddressBar
 from bebrow.ui.bookmarks import BookmarkBar, EditBookmark
-from bebrow.ui.extras import CommandSearch, Extras
+from bebrow.ui.extras import SPEEDS, CommandSearch, Extras
 from bebrow.ui.groups import Groups
 from bebrow.ui.panel import Panel
 from bebrow.ui.parts import FindBar, InfoBar, NewTab, Notice, TabSearch, Toast, label, tip, tool
@@ -295,69 +296,107 @@ class Window(QMainWindow, Groups, Split, Extras):
             self.toggle_panel(kind)
 
     def _actions(self) -> None:
-        S = QKeySequence.StandardKey
+        self._key_actions: dict[str, QAction] = {}
 
-        def on(keys: Any, action: Any) -> None:
+        def on(keys: list[QKeySequence], do: Any) -> QAction:
             a = QAction(self)
-            a.setShortcuts([QKeySequence(k) for k in (keys if isinstance(keys, list) else [keys])])
-            a.triggered.connect(lambda _=False: action())
+            a.setShortcuts(keys)
+            a.triggered.connect(lambda _=False: do())
             self.addAction(a)
+            return a
 
-        on("Ctrl+T", lambda: self.new_tab())
-        on("Ctrl+N", lambda: self.app().new_window())
-        on(["Ctrl+Shift+N", "Ctrl+Shift+P"], lambda: self.app().new_window(private=True))
-        on(["Ctrl+W", "Ctrl+F4"], lambda: self.current and self.ask_close(self.current))
-        on("Ctrl+Shift+W", self.close)
-        on("Ctrl+Shift+T", self.reopen)
-        on(["Ctrl+Tab", "Ctrl+PgDown"], lambda: self._step(1))
-        on(["Ctrl+Shift+Tab", "Ctrl+PgUp"], lambda: self._step(-1))
-        for n in range(1, 9):
-            on(f"Ctrl+{n}", lambda n=n: self._nth(n - 1))
-        on("Ctrl+9", lambda: self._nth(-1))
-        on(["Ctrl+L", "Alt+D", "F6"], self.focus_address)
-        on("Ctrl+K", self.focus_address)
-        on(["Ctrl+R", "F5"], lambda: self.current and self.current.reload())
-        on(["Ctrl+Shift+R", "Ctrl+F5"], lambda: self.current and self.current.reload(True))
-        on([QKeySequence(S.Back), "Alt+Left"], lambda: self._page(Action.Back))
-        on([QKeySequence(S.Forward), "Alt+Right"], lambda: self._page(Action.Forward))
-        on("Ctrl+F", self.findbar_open)
-        on(["Ctrl+G", "F3"], lambda: self.findbar.search(False))
-        on(["Ctrl+Shift+G", "Shift+F3"], lambda: self.findbar.search(True))
-        on(["Ctrl++", "Ctrl+="], lambda: self.zoom(1))
-        on("Ctrl+-", lambda: self.zoom(-1))
-        on("Ctrl+0", lambda: self.zoom(0))
-        on("Ctrl+D", self.toggle_bookmark)
-        # On a Mac, Cmd+H hides the program and Cmd+M minimises it.
-        on("Ctrl+Y" if MAC else "Ctrl+H", lambda: self.toggle_panel("history"))
-        on("Ctrl+Shift+D", self.bookmark_all)
-        on("Ctrl+Shift+B", lambda: self._toggle("bookmarks_bar"))
-        on(["Ctrl+Shift+O", "Ctrl+B"], lambda: self.toggle_panel("bookmarks"))
-        on("Ctrl+J", lambda: self.toggle_panel("downloads"))
-        on("Shift+Esc", lambda: self.toggle_panel("costs"))
-        on("Ctrl+Shift+A", lambda: self.search.open())
-        on("Ctrl+Shift+M" if MAC else "Ctrl+M", self.toggle_mute)
-        if MAC:
-            on("Ctrl+Q", self.ask_quit)
-        on("F9", self.toggle_reader)
-        on("F7", self.toggle_caret)
-        on("F1", lambda: self.command_search.open())
-        on("Ctrl+Shift+E", self.read_later)
-        on("Ctrl+\\", self.toggle_split)
-        on(["Ctrl+Shift+\\", "Ctrl+|"], self.swap_sides)
-        on("Alt+Shift+O", self.other_half)
-        on("Alt+Shift+G", lambda: self.current and self.edit_group(self.new_group([self.current])))
-        on("Ctrl+Shift+L", self.show_hints)
-        on("Ctrl+Shift+U", self.read_aloud)
-        on("Ctrl+Shift+H", self.headings)
-        on("F11", self.toggle_full_screen)
-        on("Esc", self._escape)
-        on("Ctrl+P", self.print_page)
-        on("Ctrl+S", self.save_page)
-        on("Ctrl+O", self.open_file)
-        on("Ctrl+,", self.open_settings)
-        on(["F12", "Ctrl+Shift+I", "Ctrl+Shift+J"], self.dev_tools)
-        on("Ctrl+U", self.view_source)
-        on("Ctrl+Shift+S", self.sleep_others)
+        for n in range(1, 10):
+            on([QKeySequence(f"Ctrl+{n}")], lambda n=n: self._nth(-1 if n == 9 else n - 1))
+        on([QKeySequence("Esc")], self._escape)
+        for ident, do in self.key_commands().items():
+            self._key_actions[ident] = on([], do)
+        self._set_keys()
+
+    def key_commands(self) -> dict[str, Any]:
+        """What the commands of shared/rules/keys.json do here."""
+
+        def tab(do: Any) -> Any:
+            return lambda: self.current and do(self.current)
+
+        def web(do: Any) -> Any:
+            return lambda: self.current and self.current.url.scheme() in WEB and do()
+
+        app = self.app()
+        return {
+            "new_tab": lambda: self.new_tab(),
+            "new_window": lambda: app.new_window(),
+            "private_window": lambda: app.new_window(private=True),
+            "close_tab": tab(self.ask_close),
+            "close_window": self.close,
+            "reopen_tab": self.reopen,
+            "next_tab": lambda: self._step(1),
+            "previous_tab": lambda: self._step(-1),
+            "search_tabs": lambda: self.search.open(),
+            "duplicate_tab": tab(self.duplicate),
+            "pin_tab": tab(self._pin),
+            "group_tab": tab(lambda t: self.edit_group(self.new_group([t]))),
+            "mute_tab": self.toggle_mute,
+            "sleep_others": self.sleep_others,
+            "costs": lambda: self.toggle_panel("costs"),
+            "address": self.focus_address,
+            "next_part": self.focus_address,
+            "back": lambda: self._page(Action.Back),
+            "forward": lambda: self._page(Action.Forward),
+            "home": lambda: self.new_tab(),
+            "reload": tab(lambda t: t.reload()),
+            "reload_all": tab(lambda t: t.reload(True)),
+            "find": self.findbar_open,
+            "find_next": lambda: self.findbar.search(False),
+            "find_previous": lambda: self.findbar.search(True),
+            "zoom_in": lambda: self.zoom(1),
+            "zoom_out": lambda: self.zoom(-1),
+            "zoom_usual": lambda: self.zoom(0),
+            "full_screen": self.toggle_full_screen,
+            "bookmark": self.toggle_bookmark,
+            "bookmark_all": self.bookmark_all,
+            "read_later": self.read_later,
+            "bookmarks": lambda: self.toggle_panel("bookmarks"),
+            "bookmarks_bar": lambda: self._toggle("bookmarks_bar"),
+            "history": lambda: self.toggle_panel("history"),
+            "downloads": lambda: self.toggle_panel("downloads"),
+            "split": self.toggle_split,
+            "swap_sides": self.swap_sides,
+            "other_side": self.other_half,
+            "reader": self.toggle_reader,
+            "read_aloud": self.read_aloud,
+            "headings": self.headings,
+            "hints": self.show_hints,
+            "caret": self.toggle_caret,
+            "dark_pages": lambda: self._toggle("dark_pages"),
+            "lite": lambda: self._toggle("lite_mode"),
+            "video_faster": lambda: self.video_speed(1),
+            "video_slower": lambda: self.video_speed(-1),
+            "translate": lambda: self.can_translate() and self.translate(),
+            "copy_clean": web(lambda: self.copy_clean(self.current.url.toString())),
+            "qr": web(self.show_qr),
+            "save": self.save_page,
+            "save_pdf": self.save_pdf,
+            "print": self.print_page,
+            "open_file": self.open_file,
+            "source": self.view_source,
+            "tools": self.dev_tools,
+            "clear": self.clear_data,
+            "settings": self.open_settings,
+            "find_command": lambda: self.command_search.open(),
+            "menu": self._main_menu,
+            "quit": self.ask_quit,
+        }
+
+    def _set_keys(self) -> None:
+        S = QKeySequence.StandardKey
+        for ident, a in self._key_actions.items():
+            keys = [sequence(k) for k in self.context.keys.every(ident)]
+            if ident in ("back", "forward") and not self.context.keys.changed(ident):
+                keys.append(QKeySequence(S.Back if ident == "back" else S.Forward))  # what this system uses for it
+            # The same key with and without Shift, and as Qt names the place of "+" on many keyboards.
+            keys += [QKeySequence("Ctrl+=")] if ident == "zoom_in" else []
+            keys += [QKeySequence("Ctrl+|")] if ident == "swap_sides" and not self.context.keys.changed(ident) else []
+            a.setShortcuts(list(dict.fromkeys(keys)))
 
     def view_source(self) -> None:
         tab = self.current
@@ -1636,12 +1675,7 @@ class Window(QMainWindow, Groups, Split, Extras):
         menu = QMenu(self)
         s = self.context.settings
         menu.addAction("Reload", tab.reload)
-        menu.addAction(
-            "Duplicate",
-            lambda: (
-                self.show_tab(self.restore_tab(tab.to_dict(), self.tabs.index(tab) + 1)) if tab in self.tabs else None
-            ),
-        )
+        menu.addAction("Duplicate", lambda: self.duplicate(tab))
         menu.addAction("Unpin" if tab.pinned else "Pin (stays awake)", lambda: self._pin(tab))
         if not tab.pinned:
             self.fill_group_menu(menu.addMenu("Group"), tab)
@@ -1676,6 +1710,10 @@ class Window(QMainWindow, Groups, Split, Extras):
             self.area.toast.say(f"This tab stays awake: {why}")
         else:
             self.context.manager.sleep_now(tab)
+
+    def duplicate(self, tab: Tab) -> None:
+        if tab in self.tabs:
+            self.show_tab(self.restore_tab(tab.to_dict(), self.tabs.index(tab) + 1))
 
     def _pin(self, tab: Tab) -> None:
         both = [t for t in self.tabs if t is tab or t is tab.partner]
@@ -1757,8 +1795,8 @@ class Window(QMainWindow, Groups, Split, Extras):
 
         def add(target: QMenu, text: str, keys: str, action: Any) -> QAction:
             a = target.addAction(text)
-            if keys:
-                a.setShortcut(QKeySequence(keys))
+            if keys := self.context.keys.shown(keys):
+                a.setShortcut(sequence(keys))
                 a.setShortcutVisibleInContextMenu(True)
                 a.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
             a.triggered.connect(lambda _=False: action())
@@ -1795,11 +1833,15 @@ class Window(QMainWindow, Groups, Split, Extras):
             self.fill_playing(playing)
         menu.addSeparator()
         add(menu, "Bookmarks", "Ctrl+B", lambda: self.toggle_panel("bookmarks", True))
-        add(menu, "History", "Ctrl+Y" if MAC else "Ctrl+H", lambda: self.toggle_panel("history", True))
+        add(menu, "History", "Ctrl+H", lambda: self.toggle_panel("history", True))
         add(menu, "Downloads", "Ctrl+J", lambda: self.toggle_panel("downloads", True))
         later = menu.addMenu("Read later")
         later.setProperty("changing", True)
         self.fill_later(later)
+        if self.context.sharing.on and not self.private:
+            others = menu.addMenu("Other computers")
+            others.setProperty("changing", True)
+            self.fill_computers(others)
         closed = menu.addMenu("Recently closed")
         closed.setProperty("changing", True)
         self.fill_closed(closed)
@@ -1823,6 +1865,9 @@ class Window(QMainWindow, Groups, Split, Extras):
             ("Make it a window of its own…", "", self.make_app, web and not self.private),
         ):
             add(page, text, keys, do).setEnabled(on)
+        speed = page.addMenu("Speed of the video")
+        for x in SPEEDS:
+            add(speed, "Normal" if x == 1 else f"{x:g} times", "", lambda x=x: self.set_speed(str(x)))
         add(page, "Zoom in", "Ctrl++", lambda: self.zoom(1))
         add(page, "Zoom out", "Ctrl+-", lambda: self.zoom(-1))
         add(page, "Actual size", "Ctrl+0", lambda: self.zoom(0))
@@ -1894,6 +1939,9 @@ class Window(QMainWindow, Groups, Split, Extras):
             )
         elif name == "bookmarks_bar":
             self.marks.refresh()
+        elif name == "own_keys":
+            self._set_keys()
+            QTimer.singleShot(0, self, self.apply_theme)  # the tips name the keys
         elif name == "show_tab_cost":
             self.strip.show_cost = self.context.settings[name]
             self.strip.refresh()

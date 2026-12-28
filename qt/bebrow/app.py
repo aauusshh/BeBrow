@@ -127,6 +127,7 @@ class BrowserApp:
         """A bookmark was added, changed, moved or removed."""
         for w in self.context.windows:
             w.marks_changed()
+        self.context.sharing.soon()
 
     def open_app(self, url: Any) -> Any:
         """A site in a window of its own, without tabs and address field."""
@@ -318,6 +319,7 @@ class BrowserApp:
                 [("Close message", w.infobar.hide, False)],
             )
         ctx.manager.nudge()
+        ctx.sharing.start()
 
     def quit(self) -> None:
         if self._quitting:
@@ -333,6 +335,7 @@ class BrowserApp:
         ctx = self.context
         self._save.stop()
         ctx.save_session()
+        ctx.sharing.end()
         for w in list(ctx.windows):
             w._closing = True
             w.hide()

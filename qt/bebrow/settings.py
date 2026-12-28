@@ -93,6 +93,11 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     # downloads
     "download_dir": ("", None),
     "ask_download_location": (False, None),
+    # several computers
+    "share_folder": ("", None),
+    "share_name": ("", None),
+    "share_tabs": (True, None),
+    "own_keys": ("", None),
     "hardware_acceleration": ("auto", ("auto", "on", "off")),
 }
 

@@ -96,6 +96,7 @@ static class NewTests
         Files.WriteJson(Path.Combine(folder, "Bebrow on Lap (0123456789ab).json"), new Computer { Id = "0123456789ab", Name = "Lap <b>", When = Library.Now, Marks = { ["https://one.example/"] = new("One", "", 5, 5, false) } }.ToJson());
         await t.Start(Shares(folder, "Desk"));
         t.W.OpenInternal("settings/computers");
+        await Loaded(t.W.Current!);
         await Until(async () => (await Str(t.W.Current!, "document.body.innerText")).Contains("Lap <b>"), "the other computer in the list", 15);
         Check((await Str(t.W.Current!, "document.body.innerText")).Contains("1 bookmark, 0 open tabs"));
         await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>b.textContent==='Remove').click()");
@@ -113,6 +114,7 @@ static class NewTests
         Check(!t.W.Shortcut(0x78), "F9 goes to the page now");
         Same(t.W.Commands().First(i => i.Text == "New tab").Keys, "F8");
         t.W.OpenInternal("settings/keyboard");
+        await Loaded(t.W.Current!);
         await Until(async () => await Num(t.W.Current!, "document.querySelectorAll('section .row').length") > 60, "the list of commands", 15);
         const string Button = "document.querySelector('[data-id=print]')";
         await Js(t.W.Current!, $"{Button}.focus(),{Button}.click()");

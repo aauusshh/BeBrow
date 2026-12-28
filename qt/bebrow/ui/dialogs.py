@@ -11,8 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import Qt, QTimer, qVersion
-from PySide6.QtGui import QGuiApplication, QKeyEvent
+from PySide6.QtCore import QEvent, Qt, QTimer, qVersion
+from PySide6.QtGui import QFocusEvent, QGuiApplication, QKeyEvent, QKeySequence
 from PySide6.QtWebEngineCore import qWebEngineChromiumSecurityPatchVersion, qWebEngineChromiumVersion
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -42,11 +43,48 @@ from bebrow.extensions import add_with_question
 from bebrow.makers import MAKERS
 from bebrow.reading import FONTS
 from bebrow.settings import SEARCH_ENGINES
+from bebrow.shortcuts import Shortcuts, pressed, sequence
 from bebrow.ui import theme
 from bebrow.ui.parts import Check, Combo, DoubleSpin, LiveTabs, Spin, clear, label, plain_buttons
 
 if TYPE_CHECKING:
     from bebrow.ui.window import Window
+
+
+class KeyButton(QPushButton):
+    """Shows the keys of a command. Pressed, it waits for others."""
+
+    def __init__(self, name: str, chosen: Callable[[str], None]) -> None:
+        super().__init__()
+        self._name, self._chosen, self._keys, self._waits = name, chosen, "", False
+        self.setMinimumWidth(150)
+        self.clicked.connect(lambda _=False: self._wait(not self._waits))
+
+    def show_keys(self, keys: str) -> None:
+        self._keys = keys
+        self._wait(False)
+
+    def _wait(self, on: bool) -> None:
+        self._waits = on
+        shown = sequence(self._keys).toString(QKeySequence.SequenceFormat.NativeText) if self._keys else "None"
+        self.setText("Press the keys…" if on else shown.replace("&", "&&"))
+        self.setAccessibleName("Press the keys" if on else f"{self._name}: {shown}. Change")
+
+    def event(self, event: QEvent) -> bool:
+        # Before the dialog takes keys such as Tab for itself.
+        if self._waits and event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
+            keys = pressed(event)
+            event.accept()
+            if event.type() == QEvent.Type.KeyPress and keys:
+                self._wait(False)
+                if keys not in ("Esc", "Tab", "Shift+Tab"):
+                    self._chosen(keys)
+            return True
+        return super().event(event)
+
+    def focusOutEvent(self, event: QFocusEvent) -> None:
+        self._wait(False)
+        super().focusOutEvent(event)
 
 
 class SettingsDialog(QDialog):
@@ -78,6 +116,8 @@ class SettingsDialog(QDialog):
             ("Blocking and privacy", self._privacy),
             ("Extensions", self._extensions),
             ("Sites", self._sites),
+            ("Several computers", self._computers),
+            ("Keyboard", self._keyboard),
             ("About", self._about),
         ):
             scroll = QScrollArea()
@@ -535,6 +575,128 @@ class SettingsDialog(QDialog):
         button.clicked.connect(forget)
         lay.addWidget(listing, 1)
         lay.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def _computers(self, lay: QVBoxLayout) -> None:
+        every = self._ctx.sharing
+        self._note(
+            lay,
+            "The same bookmarks and pages kept for later on all your computers, their open tabs in the menu, and a way to send a "
+            "page from one to the other. Without an account: you choose a folder that all of them see, such as one in Dropbox, "
+            "OneDrive or Syncthing, a network drive, or a USB stick.",
+        )
+        rows = QVBoxLayout()
+        lay.addLayout(rows)
+
+        def pick() -> None:
+            path = QFileDialog.getExistingDirectory(
+                self, "A folder that all your computers see", self._s["share_folder"]
+            )
+            if path:
+                self._s["share_folder"] = path
+
+        def fill() -> None:
+            clear(rows)
+            top = QWidget()
+            line = QHBoxLayout(top)
+            line.setContentsMargins(0, 0, 0, 0)
+            line.addWidget(label(every.folder or "No folder chosen, so nothing is shared.", "soft", True), 1)
+            choose = QPushButton("Change…" if every.on else "Choose a folder…")
+            choose.clicked.connect(pick)
+            line.addWidget(choose)
+            rows.addWidget(top)
+            if not every.on:
+                return
+            stop = QPushButton("Stop")
+            stop.clicked.connect(lambda: self._s.__setitem__("share_folder", ""))
+            line.addWidget(stop)
+            name = QLineEdit(self._s["share_name"])
+            name.setPlaceholderText(every.name)
+            name.setMaxLength(40)
+            name.editingFinished.connect(lambda: self._s.__setitem__("share_name", name.text().strip()))
+            self._form(rows).addRow("Name of this computer", name)
+            self._check(
+                rows, "share_tabs", "Show the tabs open here to your other computers", "Never those of private windows."
+            )
+            state = QWidget()
+            line = QHBoxLayout(state)
+            line.setContentsMargins(0, 0, 0, 8)
+            line.addWidget(label(every.status, "soft", True), 1)
+            look = QPushButton("Look now")
+            look.clicked.connect(every.look)
+            line.addWidget(look)
+            rows.addWidget(state)
+            rows.addWidget(label("Your other computers"))
+            if not every.others:
+                self._note(rows, "None yet. Choose the same folder in Bebrow on another computer.")
+            for o in every.others:
+                part = QWidget()
+                line = QHBoxLayout(part)
+                line.setContentsMargins(0, 0, 0, 4)
+                marks = sum(not m.gone for m in o.marks.values())
+                when = datetime.fromtimestamp(min(max(o.when, 0), 4e9)).strftime("%d %b %Y, %H:%M")
+                about = f"{o.name or 'A computer'}. Bookmarks: {marks}, open tabs: {len(o.tabs)}, last change {when}"
+                line.addWidget(label(about, "soft", True), 1)
+                gone = QPushButton("Remove")
+                gone.setAccessibleName(f"Remove {o.name}")
+                gone.setToolTip("Takes a computer you no longer use out of the list. Its bookmarks stay.")
+                gone.clicked.connect(lambda _=False, i=o.ident: every.forget(i))
+                line.addWidget(gone)
+                rows.addWidget(part)
+
+        def later() -> None:
+            # Not while somebody writes the name.
+            if not isinstance(self.focusWidget(), QLineEdit) or self.focusWidget() is self.find:
+                QTimer.singleShot(0, self, fill)
+
+        every.changed.connect(later)
+        self.finished.connect(lambda _r: every.changed.disconnect(later))
+        fill()
+        self._note(
+            lay,
+            "Bebrow writes one file for each computer into it. The files are not encrypted, so whoever can open the folder can "
+            "read your bookmarks and, if you leave that on, your open tabs. History, passwords, cookies and settings are never in it.",
+        )
+
+    def _keyboard(self, lay: QVBoxLayout) -> None:
+        keys, mine = self._ctx.keys, self._window.key_commands()
+        self._note(lay, "Press the button beside a command, then the keys you want for it. Esc leaves it as it was.")
+        said = label("", "strong", True)
+        lay.addWidget(said)
+        rows: dict[str, tuple[KeyButton, QPushButton]] = {}
+
+        def show() -> None:
+            for ident, (button, usual) in rows.items():
+                button.show_keys(keys.first(ident))
+                usual.setText("Usual" if keys.changed(ident) else "None")
+                usual.setVisible(keys.changed(ident) or bool(keys.first(ident)))
+
+        def chosen(ident: str, wanted: str | None) -> None:
+            had = keys.of(wanted) if wanted else None
+            trouble = Shortcuts.problem(wanted) if wanted else ""
+            if not trouble:
+                self._s["own_keys"] = keys.changed_to(ident, wanted)
+                name = next((c.name for c in keys.all if c.id == had), "")
+                trouble = f"{wanted} did “{name}” before." if had and had != ident else ""
+            said.setText(trouble)
+            show()
+
+        grid = QGridLayout()
+        grid.setColumnStretch(0, 1)
+        lay.addLayout(grid)
+        for n, c in enumerate(c for c in keys.all if c.id in mine):
+            button, usual = KeyButton(c.name, lambda k, i=c.id: chosen(i, k)), QPushButton()
+            usual.clicked.connect(lambda _=False, i=c.id: chosen(i, None if keys.changed(i) else ""))
+            usual.setAccessibleName(f"Usual keys or none for {c.name}")
+            rows[c.id] = button, usual
+            for at, w in enumerate((label(c.name), usual, button)):
+                grid.addWidget(w, n, at)
+        show()
+        every = QPushButton("All as they were")
+        every.clicked.connect(lambda: (self._s.__setitem__("own_keys", ""), said.setText(""), show()))
+        lay.addWidget(every, 0, Qt.AlignmentFlag.AlignLeft)
+        self._note(
+            lay, "Ctrl and a number from 1 to 9 goes to a tab. Keys that text needs, such as Ctrl+C, stay as they are."
+        )
 
     def _about(self, lay: QVBoxLayout) -> None:
         top = QHBoxLayout()
