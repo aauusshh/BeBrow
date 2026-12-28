@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, Qt, QTimer, QUrl
-from PySide6.QtWidgets import QFrame, QLabel, QMenu, QSplitter, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 from shiboken6 import isValid
 
 from bebrow.tab import Tab
@@ -158,8 +158,18 @@ class Split(Base):
 
     def _focus_moved(self, _old: QWidget | None, new: QWidget | None) -> None:
         other = self.beside
-        if new and other and other.view and (new is other.view or other.view.isAncestorOf(new)):
-            QTimer.singleShot(0, self, lambda: self._front(other) if self.beside is other else None)
+
+        def there(what: QWidget | None) -> bool:
+            view = other.view if other else None
+            return bool(what and view and (what is view or view.isAncestorOf(what)))
+
+        def then() -> None:
+            # While pages move, a Mac hands the keyboard to one of them for a moment. That is no wish to go there.
+            if other and self.beside is other and there(QApplication.focusWidget()):
+                self._front(other)
+
+        if there(new):
+            QTimer.singleShot(0, self, then)
 
     def _show_pair(self, front: QWidget) -> None:
         """Puts the two pages into the window. ``front`` is what the tab in front has to show."""

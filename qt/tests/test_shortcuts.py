@@ -101,11 +101,12 @@ def test_the_settings_wait_for_keys(browser):
     d = SettingsDialog(b.window, "Keyboard")
     d.show()
     one = next(x for x in d.findChildren(KeyButton) if x._name == "Print")
-    assert one.text() == "Ctrl+P"
+    usual = QKeySequence("Ctrl+P").toString(QKeySequence.SequenceFormat.NativeText)  # ⌘P on a Mac
+    assert one.text() == usual
     one.click()
     assert one.text() == "Press the keys…"
     QTest.keyClick(one, Qt.Key.Key_K)  # alone it would type a letter everywhere
-    assert one.text() == "Ctrl+P"
+    assert one.text() == usual
     one.click()
     QTest.keyClick(one, Qt.Key.Key_F7)
     assert (one.text(), b.context.keys.of("F7")) == ("F7", "print")
