@@ -35,7 +35,7 @@ What was chosen, and why. The decisions of version 0.1, which the Mac and Linux 
 - **Links from other programs** arrive as one address after `--open`. Nothing in them can be read as a switch.
 - **Bad certificates** cannot be passed. There is no button for it.
 - **Bebrow's own scripts in pages leave nothing behind** that a page could find or call. They run as if nobody had clicked: WebView2's ordinary way to run a script counts as a click by the person, which would let any page open windows and play sound.
-- **Permissions** such as camera and location are asked each time Bebrow runs and forgotten when it closes.
+- **Permissions** such as camera and location are asked, and the answer is forgotten when Bebrow closes, unless the person chose "Always allow" or "Always block". An answer is kept only for a site with encryption: on any other, everybody on the way could pose as the site.
 - **Cookies of other sites** are refused by the engine itself, with the switch Chromium has for testing exactly that. WebView2 has no call for it.
 - **The switches Bebrow gives the engine** are listed in one function, and a test fails when one of them takes a protection away.
 - **Edge's own tracking prevention** is off, so that there is one blocker and one switch per site, not two that hide each other's mistakes.
@@ -44,7 +44,30 @@ What was chosen, and why. The decisions of version 0.1, which the Mac and Linux 
 
 ### Extensions
 
-WebView2 loads extensions from a folder. It has no store, no toolbar button and no side panel. Bebrow keeps a copy of the folder, asks before adding, and opens what lies behind an extension's button in a tab. WebView2 has a call to switch an extension off, but version 158 leaves the extension running. So Bebrow takes it out and adds it again from its copy, and the extension forgets what it had stored. The settings say so. What works is tested with an extension made for that, see [the list](../README.md#extensions).
+WebView2 loads extensions from a folder. It has no toolbar button and no side panel. Bebrow keeps a copy of each, asks before adding, and has a toolbar button and a small window of its own for what lies behind an extension's button.
+
+**The Chrome Web Store is left as it is.** The engine can take what the store hands over, and Bebrow lets it. It does not pretend to be Chrome to the store, and it does not fetch files from Google past the store's own button.
+
+**Well-known extensions come from their makers.** Six free-software extensions have a button that fetches the finished file from the maker's own releases. No list of Bebrow's has to be kept up to date for that, and no server of Bebrow's is involved.
+
+**Extensions cost nothing until there are some.** The engine is told to be ready for them only when one is there, or when somebody opens the store, which needs one restart.
+ WebView2 has a call to switch an extension off, but version 158 leaves the extension running. So Bebrow takes it out and adds it again from its copy, and the extension forgets what it had stored. The settings say so. What works is tested with an extension made for that, see [the list](../README.md#extensions).
+
+### New in 0.3
+
+**A page with music that nobody looks at is asked to stay small.** Such a page may not be paused, so it used to count like the one in front, and its memory only grew. Now the engine gets the wish for low memory after ten seconds out of sight, and it is taken back when the tab comes to the front.
+
+**Bebrow shows two figures for memory.** Its own counts what the processes of a tab hold, shared parts included. Windows' Task Manager leaves shared parts out. The list of costs has both, because people compare with the Task Manager.
+
+**A profile is a data folder and a process of its own.** Nothing can get from one profile to another that way, and a crash takes only one with it. The price is an engine of its own for each profile that is open.
+
+**Dark pages, reading aloud and the like are off, and leave no trace while they are.** Pages get no style and no script for them until somebody switches one on.
+
+**Read later is a folder of the bookmarks.** So it is saved, searched and exported like them, and needs no store of its own.
+
+**The QR code is drawn here.** No service on the internet hears which address it is for.
+
+**Left out on purpose:** sync, because it needs an account and a server or encryption of Bebrow's own. A list of saved passwords, saved cards and notifications of closed sites, because the engine keeps them to itself. A news page, a shop assistant and rewards, because nobody asked for them.
 
 ## Installing, updating, removing
 

@@ -10,7 +10,7 @@
   <a href="https://github.com/aauusshh/BeBrow/raw/download/Bebrow-linux.tar.gz"><img src="docs/images/download-linux.png" height="46" alt="Download for Linux"></a>
 </p>
 
-<p align="center"><sub>Version 0.2.2 for Windows 10 and 11, 17 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
+<p align="center"><sub>Version 0.3.0 for Windows 10 and 11, 17 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
 
 <p align="center">
   <picture>
@@ -59,7 +59,10 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 | Engine | WebView2, updated by Windows | Qt WebEngine | Qt WebEngine |
 | H.264 and AAC video | Yes | With the Qt of Fedora, Arch and Ubuntu 26.04 | No |
 | Protected video, such as Netflix | Yes | No | No |
-| Extensions, saved passwords, SmartScreen | Yes | No | No |
+| Extensions | Yes | From a file or folder | From a file or folder |
+| Tab groups, two pages side by side, profiles, sites with a window of their own | Yes | No | No |
+| Saved passwords, SmartScreen | Yes | No | No |
+| Help with reading: size, font, dark pages, reading aloud, keyboard | Yes | Yes | Yes |
 | Spell check | Yes | Yes | American English |
 | Cost on every tab, sleeping, blocking, lite mode, reader view | Yes | Yes | Yes |
 
@@ -77,13 +80,26 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 - **Ad and tracker blocking** with EasyList and EasyPrivacy. The shield shows the count, and one click turns blocking off for a site.
 - **For each site**: JavaScript, blocking, lite mode, sleeping, zoom.
 - **Lite mode**: no autoplay, no web fonts, large pictures only when you click them.
-- **Asks** before a site gets your camera, microphone, location or notifications, and before a link opens another program. No sound before you click.
+- **Asks** before a site gets your camera, microphone, location or notifications, and before a link opens another program. **Always allow** keeps the answer for that site, and the lock beside the address takes it back. No sound before you click.
+- **Hide something on this page** for good, or write filter rules of your own. **Only with encryption** asks before it opens a site that has none. **Copy without tracking** leaves out the parts of an address that follow you.
 
 **Helps with many tabs**
 
 - **Tidy up tabs** puts the same sites side by side, closes duplicates, or bookmarks all tabs in a folder, each with a way back.
 - **Search open tabs** with `Ctrl+Shift+A`, and bring back any of the last closed ones.
+- **Tab groups** with a name and a colour, which open and close with a click. **Two pages side by side** in one window with `Ctrl+\`.
 - **Tabs down the side** when the row gets too full.
+- **Profiles** for work and home, or for several people. Each has its own tabs, bookmarks, cookies, extensions and settings.
+- **Read later** keeps a page until you have read it. **Make it a window of its own** puts a site into the Start menu, like a program.
+
+**Easier to read, see and use**
+
+- **Size** of all pages and of Bebrow itself, a smallest text size, a font of your choice, more space between letters and lines, underlined links.
+- **Dark pages everywhere**, also on sites without a dark look, with a switch for each site. **Less movement** stops animation.
+- **Read aloud** with the voices of your computer, sentence by sentence. **Subtitles** come on by themselves where a video has them.
+- **Without a mouse:** letters on every link, a text cursor on the page, a list of the headings, and `F1` finds any command.
+
+All of it is off at first and costs nothing until you use it.
 
 **The rest you expect**: bookmarks with folders, a bar for them if you want one, import and export, history, downloads, find, zoom, private windows, reader view, PDF, printing, translation with Google, a small window for videos and a page saved as a picture on Windows, opening a page in another browser when a site does not work, spell check, saved passwords if you want them, tabs along the top or down the side, light and dark. On Windows it follows the contrast themes and the text size you chose there.
 
@@ -107,6 +123,14 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 | `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+1` to `9` | Next, previous, or a certain tab |
 | `Ctrl+Shift+A` | Search open tabs |
 | `Ctrl+L` | Address field |
+| `F1` | Find a command and its shortcut |
+| `Ctrl+Shift+L` | Letters on links and buttons. With `Shift`, a link opens in a new tab |
+| `Ctrl+Shift+U` | Read aloud, or stop |
+| `Ctrl+Shift+H` | Headings of the page |
+| `F7` | Text cursor on the page |
+| `Ctrl+Shift+E` | Keep this page for later |
+| `Ctrl+\`, `Ctrl+Shift+\`, `Alt+Shift+O` | Two pages side by side, change sides, go to the other one |
+| `Alt+Shift+G` | New group with this tab |
 | `Shift+Esc` | What tabs cost |
 | `Ctrl+Shift+S` | Put all other tabs to sleep |
 | `Ctrl+F`, `F3` | Find in page, next match |
@@ -150,15 +174,24 @@ Measured on GitHub's Windows machines with Chrome 159, the same way for both. Al
 
 ## Extensions
 
-On Windows, Bebrow runs extensions from a folder on your computer: **Settings > Extensions > Add from folder**. The Chrome and Edge stores cannot install into Bebrow, and extensions do not update themselves.
+**Settings > Extensions** has four ways to add one:
+
+- **Straight from their makers**: uBlock Origin Lite, Bitwarden, KeePassXC-Browser, Dark Reader, SponsorBlock and Violentmonkey, with one click. Bebrow finds newer versions of these when you ask.
+- **From a file**, a `.crx` or `.zip`. Dropping it on the window works too.
+- **From a folder**, the way developers do it.
+- **From the Chrome Web Store**, on Windows. The store runs on Google's terms, and its button is made for Chrome. Whether it lets a browser add something is up to Google.
+
+Before it adds one, Bebrow shows in plain words what the extension will be able to do. Its button sits in the toolbar if you want it there, and what lies behind the button opens under it.
 
 An extension made for this test tried what extensions can ask for:
 
 | Works | Does not work |
 |---|---|
-| Scripts and styles in pages, blocking rules, watching requests, its own storage, cookies, timers, entries in the right-click menu, notifications, downloads, bookmarks, history, the list of tabs and windows, hidden pages, signing in through the browser, side panel settings | Opening a tab itself, tab groups, opening its own window |
+| Scripts and styles in pages, blocking rules, watching requests, its own storage, cookies, timers, entries in the right-click menu, notifications, downloads, bookmarks, history, the list of tabs and windows, hidden pages, signing in through the browser, side panel settings | Opening a tab itself, tab groups, opening its own window, a side panel |
 
-"Works" means that the engine did it. WebView2 has no toolbar button and no side panel, so there is nothing to click: **Open** in the settings shows what is behind an extension's button in a tab. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved.
+"Works" means that the engine did it. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved.
+
+On a Mac and Linux, extensions come from a file or folder, have to be of the current kind (Manifest V3), and what lies behind their button opens in a tab.
 
 ## Your data
 
@@ -170,7 +203,7 @@ Everything stays on your computer: settings, history, bookmarks and cookies.
 | Mac | `~/Library/Application Support/Bebrow` |
 | Linux | `~/.local/share/bebrow` |
 
-What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter and not while you type. Bookmarks and history of another browser are read from its files on your computer when you ask for it. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
+What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. Bookmarks and history of another browser are read from its files on your computer when you ask for it. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
 
 On Windows, the engine is Microsoft's. With SmartScreen on, which it is at first, it sends addresses you open to Microsoft to check them. **Settings > Privacy and protection** has the switch. The engine also asks Microsoft for settings of its own at the start, and fetches its own updates.
 
@@ -190,16 +223,17 @@ Files you downloaded, Python, the WebView2 Runtime and anything else that other 
 - **Bebrow does not look for updates by itself yet.** It can check a newer version's signature and install it, and that starts with the first release. Until then, download the new version here and open it.
 - **Services with an account:** signing in to Google, Netflix and Spotify worked when they were tried by hand, on one PC with one account each. YouTube has not been tried with an account, and it wanted GitHub's machine to sign in before it played anything.
 - **Films protected by the hardware of the computer** (the highest quality of some services) have not been tried.
-- **No toolbar buttons for extensions**, no stores, and three things that extensions cannot do. See [Extensions](#extensions).
+- **Extensions** have limits that come from the engine. See [Extensions](#extensions).
 - **Some sites ask for a proof of being human** more often than in Chrome when they do not know a browser. Bebrow does not hide what it is.
 - **Frames of other sites** inside a page are one line of their own in the list of costs. The engine does not say which tab they belong to.
 - **Screen readers**: the window answers the way Windows asks for it, and a test checks that. Nobody has used it with a screen reader yet.
 - **Tested on** GitHub's machines: Windows Server 2025, and the installer also on Windows 11 for ARM. They have no graphics card, no battery, no touch screen and no sound, so games, battery life and touch are untested. So is Windows 10.
 - **Saved passwords of other browsers do not come over.** The engine has no way to take them in.
+- **No notifications while a site is closed**, and no saved cards: the engine keeps both to itself. The same goes for a list of saved passwords.
 - **No sync** between computers, and the window speaks English only.
 - **Translation** is Google's page for it. It does not work for pages behind a sign-in, because Google fetches the page itself.
 
-**On a Mac and Linux**: older engine, no protected video, no extensions, no saved passwords, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.
+**On a Mac and Linux**: older engine, no protected video, no saved passwords, no tab groups, no two pages side by side, no profiles, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.
 
 ## For developers
 

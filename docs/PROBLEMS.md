@@ -12,7 +12,7 @@
 | No H.264, no AAC | **Fixed** | An H.264 film with AAC sound played on a real page, see [Do films play?](RESULTS.md#do-films-play) | Linux: fixed where the distribution's own Qt is used. Mac: not fixed |
 | No Netflix, Spotify and the like | **Fixed.** Netflix and Spotify work, and so does signing in to Google | Tried by hand on 28 December 2026, on one PC with one account each. A public Widevine test film also played on GitHub's machine, with its keys | Impossible: the module may not be passed on, and Bebrow does not copy it from other browsers |
 | No saved passwords | **Fixed** with the store of WebView2, off until you agree | Tests of the switch and of clearing. Saving on a real site was not tried | None |
-| No extensions | **Partly fixed.** From a folder only. [What works](../README.md#extensions) | Tests with an extension that tries 21 abilities, 18 work | Impossible with this engine |
+| No extensions | **Fixed** for most. From their makers, from a file or folder, or from the Chrome Web Store. [What works](../README.md#extensions) | Tests with an extension that tries 21 abilities, 18 work. The store was not tried yet | Fixed in 0.3, from a file or folder, with tests |
 | No spell check | **Fixed** | Test `Spelling_is_checked` | Fixed. American English comes with Bebrow, other languages from the system on Linux |
 | Tab key and screen readers did not reach the tabs | **Fixed** | Tests `Keyboard_reaches_everything_in_the_window`, `Screen_readers_see_the_tabs`. The second asks Windows the way a screen reader does. Nobody has tried it with one | Fixed, with tests |
 | Tested against made-up pages only | **Fixed** | 40 real sites beside Chrome | Not tested with real sites |
@@ -34,7 +34,7 @@ Researched on 27 December 2026, before version 0.1. It covers Chrome, Edge, Fire
 
 **Links marked † are Reddit threads.** The tool used for reading pages does not open Reddit, so for those only the title and the excerpt shown by a search engine were read, not the whole thread. All other links were opened and read, unless marked ‡, which were also seen only as a search result.
 
-**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where Bebrow 0.2 stands and why.
+**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where Bebrow 0.3 stands and why.
 
 ## The ranking
 

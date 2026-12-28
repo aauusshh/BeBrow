@@ -1,6 +1,39 @@
 # Changes
 
-What changed in version 0.2, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
+What changed, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
+
+## 0.3.0
+
+**Less memory with music playing**
+
+- A tab that plays music in the background was treated like the one in front, so its memory only grew. After ten seconds out of sight, Bebrow now asks the engine to keep such a page small. The music goes on.
+- A minimised window went on drawing its page. Now it rests.
+- The list of costs has a line with the figure that Windows' Task Manager shows. The two count differently: Bebrow's own figure includes memory that the engine's processes share.
+
+**Extensions**
+
+- They come from a file, from their makers with one click, from a folder, or from the Chrome Web Store. Before, there was only the folder.
+- Before adding, Bebrow says what the extension will be able to do. Each can have a button in the toolbar, and what is behind it opens under the button.
+- They work on a Mac and Linux too, from a file or a folder.
+
+**Easier to read, see and use**
+
+- New page **Reading and seeing** in the settings: size of pages and of Bebrow itself, smallest text, font, spacing, underlined links, dark pages everywhere, less movement, a clear mark for the keyboard, subtitles, and how long messages stay.
+- Reading aloud, letters on links, a text cursor, a list of headings, and `F1` to find any command.
+- The settings can be searched.
+
+**New on Windows**
+
+- Tab groups, two pages side by side, profiles, sites with a window of their own, read later, a QR code for the phone, copying an address without tracking, a list of what plays sound.
+- Hide something on a page for good, filter rules of your own, only sites with encryption, and suggestions from the search engine for those who switch them on.
+
+**On Windows, Mac and Linux**
+
+- **Always allow** or **Always block** keeps an answer about camera, microphone, location and notifications for a site. Only for sites with encryption, never in private windows, and it can be taken back.
+
+**What was not tested yet**
+
+The tests that need a real Windows, the installer, the button of the Chrome Web Store and the memory beside other browsers. The rules pass their 211 tests, and the version for Linux all of its 313. On Linux, five open pages take as much memory as with 0.2.1, and the window comes up as fast.
 
 ## 0.2.2
 

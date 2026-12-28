@@ -1,6 +1,6 @@
 # Security
 
-This page is about Bebrow 0.2 for Windows. The Mac and Linux version is built on another engine and has [a page of its own](qt/SECURITY.md).
+This page is about Bebrow 0.3 for Windows. The Mac and Linux version is built on another engine and has [a page of its own](qt/SECURITY.md).
 
 Bebrow is young, and nobody outside the project has checked its security. Please do not use it for banking, health records or anything else where a mistake would be costly.
 
@@ -12,7 +12,7 @@ Bebrow is young, and nobody outside the project has checked its security. Please
 | Windows keeps the engine up to date, as it does for Edge. When a newer one is ready, Bebrow offers a restart. | The offer is tested. The update itself is Microsoft's |
 | A bad certificate cannot be passed. There is no button for it. | Test with a certificate nobody signed |
 | SmartScreen warns about dangerous sites and downloads. | The switch is tested. Whether SmartScreen knows a certain site is up to Microsoft |
-| Camera, microphone, location, notifications, reading the clipboard and similar ask first. The answer lasts until you close Bebrow. | Tests for camera, location, notifications and clipboard |
+| Camera, microphone, location, notifications, reading the clipboard and similar ask first. The answer lasts until you close Bebrow, unless you choose **Always allow** or **Always block**. That is offered only for sites with encryption and never in private windows, and the lock beside the address takes it back. | Tests for camera, location, notifications, clipboard and kept answers |
 | Links that open other programs ask first. | Test |
 | Windows and sound need a click by you, not by a script. | Tests |
 | Cookies of other sites are refused. | Test with two sites |
@@ -41,7 +41,20 @@ Bebrow reads them only when you ask for it, from a copy that it deletes at once.
 
 ## Extensions
 
-An extension can read and change every page you visit. Bebrow adds only a folder you picked yourself, asks first, and keeps a copy. It does not check what an extension does, and extensions do not update themselves.
+An extension can read and change every page you visit. Bebrow asks before it adds one and says in plain words what the extension will be able to do. It does not check what the extension really does.
+
+- **From a file:** the signature inside a `.crx` file is checked, so a changed one is refused. A `.zip` has no signature. Nothing in either can land outside the folder of the extension.
+- **From their makers:** the file comes over an encrypted connection from the maker's own releases on GitHub. Nobody at Bebrow has looked at it.
+- **From the Chrome Web Store:** the engine itself fetches and checks these.
+- Others do not update themselves. **Look for updates** shows newer versions of those that came from their makers.
+
+## Profiles
+
+A profile keeps tabs, cookies and settings apart from the others. It is no protection against a person: whoever uses your Windows account can open every profile.
+
+## Suggestions while you type
+
+Off at first. When you switch them on, what you type in the address field goes to the search engine you chose before you press Enter. Not in private windows, and not what looks like an address.
 
 ## The installer
 
