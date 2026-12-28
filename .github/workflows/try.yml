@@ -1,0 +1,29 @@
+name: Try
+on: { push: { branches: [version-0.3-try] } }
+permissions: { contents: read }
+concurrency: { group: try, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory run\lists | Out-Null
+          dotnet run --project windows\tools\Lists -c Release -- qt\bebrow\data run\lists
+          dotnet publish windows/Tests/App -c Release -r win-x64 -o build/tests --nologo -v q
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item build\tests\BebrowTests.exe run
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+          $env:BEBROW_REAL = '1'
+          $ErrorActionPreference = 'Continue'
+          windows/Tests/browser.ps1 -Program run\BebrowTests.exe -Only "Day_noes" -Out results
+          Get-Content results\console*.txt, results\errors*.txt -ErrorAction SilentlyContinue | Select-Object -First 60
+          Get-Content results\day.txt -ErrorAction SilentlyContinue
+          python -m pip install -q pillow
+          python .github/pictures.py results
+          exit 0
