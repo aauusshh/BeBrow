@@ -8,10 +8,12 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 - The Claude app, ChatGPT's desktop app, Cursor, Visual Studio Code and others can open pages in Bebrow, read them, click, type and fill in forms, on the plan you have there. **Connect an AI app** in the menu shows the way. It is off until you switch it on. [The guide](docs/CONNECT.md) says how to set it up and what to watch for.
 - The app works in a window of its own, with a line above the page that says what it does, and a button that stops it at once. It does not see your other tabs.
-- Bebrow asks before anything is sent, posted or deleted. Paying, signing in, passwords, codes and choosing files stay with you. Banks and payment services are closed to it.
-- It is made to use little of your plan. In six test tasks the app read and wrote 13,112 tokens, against 57,484 with Playwright, a widely used way to connect an AI to a browser. Claude in Chrome could not be measured.
+- You choose for each app: ask for each site, read any site and ask before clicking and typing, or work on ordinary sites without asking. A question about a site also has **Always allow on this site**, and the settings list these sites with a button to remove each.
+- With every choice, Bebrow asks before anything is sent, posted, deleted, agreed to or downloaded. Paying, signing in, passwords, codes and choosing files stay with you. Banks and payment services are closed to it.
+- An app gets every word you can see, and every button and field with its name and state. On 48 real sites, 12 of 126,488 words counted as missing, [and the guide says which](docs/CONNECT.md#how-much-of-a-page-arrives).
+- It is made to use little of your plan. In six test tasks the app read and wrote 15,965 tokens, against 57,484 with Playwright, a widely used way to connect an AI to a browser. Claude in Chrome could not be measured.
 
-**What was tested:** 49 scenes with pages that try to trick the app, in Chromium and inside Bebrow on a real Windows, and the extension file with the checking tool of the Claude app's maker. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to.
+**What was tested:** 75 scenes with pages that try to trick the app or are hard to use, in Chromium and inside Bebrow on a real Windows, thirty everyday tasks on real websites, and the extension file with the checking tool of the Claude app's maker. The tasks were carried out by hand through the same extension, step by step. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to. The first version was tried with the real Claude app, and what went wrong there is fixed.
 
 ## 0.4.0
 

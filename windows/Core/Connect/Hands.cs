@@ -169,6 +169,9 @@ public sealed class Hands(IPage page, string script, Rules rules)
         return await Kept(c.Ref, text) ? ("", false) : ("The page did not keep what was typed.", true);
     }
 
+    /// <summary>The field that opened over this one when it was clicked, and has the keyboard now.</summary>
+    public async Task<Control?> Instead(int r) => await Ask($"eyes.instead({r})") is JsonMap m ? Control.From(m) : null;
+
     /// <summary>Whether what was typed still stands in the field.</summary>
     public async Task<bool> Kept(int r, string text) => await Ask($"eyes.kept({r}, {Json.Quote(text)})") is true;
 

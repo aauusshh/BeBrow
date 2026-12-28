@@ -745,13 +745,23 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             var now = await PressOn(s, c);
             var (bad, again) = await s.Hands.Type(now, text, add);
             if (bad.Length == 0) break;
+            if (again && await Instead(s, c, text, enter, ruling) is { } large) { c = large; break; }
             if (!again || tries > 0) throw new Ended(bad);
             await s.Hands.Settle();
+            if (await Instead(s, c, text, enter, ruling) is { } late) { c = late; break; }
         }
         if (!enter) { if (text.Length > 0) _typed.Add((c, text)); return; }
         if (await s.Hands.Focused() is not { Kind: "field" } on || on.Name != c.Name || on.Type != c.Type || on.Personal != c.Personal) throw new Ended("The words are typed, but the page took the keyboard away, so Enter was not pressed.");
         await s.Hands.Key("Enter");
         await After(s);
+    }
+
+    /// <summary>When a larger field opened over the one that was clicked, the words go there, as they would for a person who just
+    /// goes on typing. Not when that one is for something else, such as a password.</summary>
+    async Task<Control?> Instead(State s, Control c, string text, bool enter, Ruling given)
+    {
+        if (await s.Hands.Instead(c.Ref) is not { Personal: false } f || guard.Type(f, s.Page!, text, enter, _wary).Leave != given.Leave) return null;
+        return await s.Hands.Kept(f.Ref, text) || (await s.Hands.Type(f, text, false)).Bad.Length == 0 ? f : null;
     }
 
     /// <summary>A page that puts a new field in the place of the one that was just filled in leaves it empty. The same words go
@@ -762,6 +772,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         _typed.Clear();
         foreach (var (field, text) in all)
         {
+            if (await s.Hands.Instead(field.Ref) is { State.Length: 0 }) { await Instead(s, field, text, false, guard.Type(field, s.Page!, text, false, _wary)); continue; }
             if (await s.Hands.Kept(field.Ref, text)) continue;
             s.Page = await See(s);
             if (s.Page.Controls.Values.Where(o => o.Same(field)).ToList() is not [{ State.Length: 0, Disabled: false, ReadOnly: false } next]) continue;

@@ -70,7 +70,7 @@ You can take a yes back under **Settings > Connected apps > Allowed apps**, for 
 
 Everything an app reads counts toward the limits of your plan there. So Bebrow sends little:
 
-- six tools instead of twenty or more, about 720 tokens for all of them. An app pays for that list in every conversation
+- six tools instead of twenty or more, about 750 tokens for all of them. An app pays for that list in every conversation
 - pages as text in which every link and field has a short name or number. Nothing you can see is left out to save space: menus and the foot of a page are only written closer together, and a long page comes in parts
 - one fact out of a long page when the app asks for it, or a plain "Not found on this page"
 - after a step, only what is new on the page
@@ -80,21 +80,36 @@ Measured on 28 December 2026 with six tasks on a made-up website, by a script th
 
 | Task | Bebrow | Playwright |
 |---|---:|---:|
-| Find a fact in an article | 918 | 4,357 |
-| Fill in a form with 8 fields | 1,204 | 8,560 |
-| Find the cheapest lamp in stock and put it in the basket | 1,611 | 9,570 |
-| Copy a table with 12 rows | 1,079 | 7,757 |
-| Read three articles in three tabs | 6,586 | 19,162 |
-| Find a mail and write an answer without sending it | 1,714 | 8,078 |
-| **Together** | **13,112** | **57,484** |
+| Find a fact in an article | 949 | 4,357 |
+| Fill in a form with 8 fields | 1,503 | 8,560 |
+| Find the cheapest lamp in stock and put it in the basket | 2,300 | 9,570 |
+| Copy a table with 12 rows | 1,378 | 7,757 |
+| Read three articles in three tabs | 7,435 | 19,162 |
+| Find a mail and write an answer without sending it | 2,400 | 8,078 |
+| **Together** | **15,965** | **57,484** |
+
+An earlier version needed 13,112 for the same six. It left out links that stood on the page twice, and with them words of the text. Now every word is there.
 
 Both finished all six. The numbers are tokens of everything the AI reads and writes for one task, the list of tools included, counted with the public counter for OpenAI's models. Other models count a little differently. What the AI thinks to itself is not in it. `connect/bench` holds the script.
 
 **Not compared:** Claude in Chrome, the extension of the maker of the Claude app. It needs a Chrome that is signed in to an account, so it could not be measured here.
 
+## How much of a page arrives
+
+On 28 December 2026, 48 real sites were opened in Bebrow on Windows, and what an app got was compared with what the browser shows, word by word:
+
+- 12 of 126,488 words counted as missing. Seven stood in a clock and a row of offers on Amazon that moved while they were compared, two are Nepali endings written right behind a link, two are the name of a picture button, and one is white on white on Wikipedia's page about Pokhara.
+- 12 of 13,387 links, buttons and fields were not listed. Most are links for people who read with the keyboard, which show up only when that is used.
+
+What does not arrive: words inside pictures and videos, and parts of a page that come from another site, such as a video from YouTube in an article. The app is told that something is there. For pictures it can ask for a screenshot.
+
+Some sites first check whether a person is there. Bebrow waits a few seconds, because most of these pass by themselves. If not, the app is told that this is yours to do.
+
 ## If it does not work
 
 - **"Bebrow is not open, or connected apps are switched off"**: open Bebrow and look at the switch in the settings.
+- **A new version of Bebrow** can go in while the app is open. The connection stays.
+- **"Something typed in this page is not saved"**: the page would lose it, so Bebrow stayed there. Leave the page yourself, or let the app open the next one in a new tab.
 - **The app does not know Bebrow:** close the app completely, also beside the clock, and start it again.
 - **No question comes up:** you said **Not now** in the last ten minutes. Switch connected apps off and on again.
 - **You moved or removed Bebrow:** apps that use the command look for it at the old place. Add it again.

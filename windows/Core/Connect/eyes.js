@@ -230,7 +230,18 @@
     // “(2,194)” beside five drawn stars is called “4.7 out of 5 stars, 2194 reviews”. A day of a calendar is clear enough.
     if (text && other && !/\p{L}/u.test(text) && !/^\d{1,2}$/.test(text) && /\p{L}/u.test(other) && digits(other).includes(digits(text))) text = squeeze(other).trim();
     if (text) return { n: cut(text, 8000), pic: made, a: other && squeeze(other).trim().toLowerCase() !== text.toLowerCase() ? cut(squeeze(other).trim(), 200) : '' };
-    return { n: other ? cut(squeeze(other).trim(), 160) : '', pic: true, a: '' };
+    if (other) return { n: cut(squeeze(other).trim(), 160), pic: true, a: '' };
+    const sign = kind === 'button' || kind === 'thing' ? iconName(e) : '';
+    return { n: sign, pic: true, a: sign && 'a guess from its icon' };
+  }
+
+  // A cross, a loupe or three bars without a word: what the page's own code calls the icon, when that is plain.
+  const SIGNS = [['Close', /\b(close|dismiss|times|xmark)\b/], ['Search', /\b(search|magnif\w*|loupe)\b/], ['Menu', /\b(hamburger|burger|bars|toggler)\b/], ['Next', /\bnext\b/], ['Previous', /\bprev(ious)?\b/]];
+  function iconName(e) {
+    if (e.type === 'submit' && e.form) return '';
+    const about = [e, ...[...e.querySelectorAll('*')].slice(0, 6)].map(x => ['class', 'id', 'alt', 'data-icon', 'data-lucide', 'data-testid', 'href', 'xlink:href'].map(k => attr(x, k) || '').join(' ')).join(' ');
+    const words = about.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za-z]+/g, ' ').toLowerCase(), found = SIGNS.filter(([, r]) => r.test(words));
+    return found.length === 1 ? found[0][0] : '';
   }
 
   // What a set of round buttons is about: “Width” for Standard and Wide.
@@ -561,6 +572,7 @@
   // Whether a place belongs to a control. A press on its label counts, but not on a link in the label.
   const reaches = (hit, e) => within(hit, e) || [...(e.labels || [])].some(l => within(hit, l) && !(hit.closest('a[href], button') && within(hit.closest('a[href], button'), l)));
 
+  const aimed = new Map(); // where each control was last
   const siteOf = frame => { try { return new URL(frame.src).hostname; } catch { return ''; } };
   function aim(r, move) {
     round++;
@@ -576,14 +588,25 @@
       if (right - l < 2 || low - t < 2) continue;
       for (const [fx, fy] of [[.5, .5], [.25, .5], [.75, .5], [.5, .25], [.5, .75]]) {
         const x = l + (right - l) * fx, y = t + (low - t) * fy, hit = deepest(d, x, y);
-        if (hit && reaches(hit, e)) return { ...c, x: x + ox, y: y + oy };
+        if (hit && reaches(hit, e)) { aimed.set(r, [x + ox, y + oy]); return { ...c, x: x + ox, y: y + oy }; }
       }
     }
     // What lies over it, by its first words and its buttons.
     const b = boxOf(t), hit = deepest(document, Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2 + ox)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2 + oy)));
     let box = front();
     for (let n = hit; !box && n && n !== document.body && !within(t, n); n = parent(n)) if (/fixed|absolute|sticky/.test(styleOf(n).position)) box = n;
-    return { ...c, why: 'covered', by: box ? { n: cut(seen(box, false), 160), rs: [...box.querySelectorAll(INSIDE)].filter(x => isSeen(x)).slice(0, 6).map(number), f: hit && /^I?FRAME$/.test(tagOf(hit)) && !inside(hit) ? siteOf(hit) || '?' : '' } : null };
+    return { ...c, why: 'covered', by: box ? { n: cut(seen(box, false), 160), rs: pressable(box).slice(0, 6).map(number), f: hit && /^I?FRAME$/.test(tagOf(hit)) && !inside(hit) ? siteOf(hit) || '?' : '' } : null };
+  }
+
+  // The buttons in a notice, also those that are only a drawn cross.
+  const pressable = box => { const all = [...box.querySelectorAll('*')].slice(0, 600).filter(x => !isForm(x) && kindOf(x, styleOf(x)) && isSeen(x)); return all.filter(x => !all.some(y => y !== x && x.contains(y))); };
+
+  // Some fields open a larger one over themselves as soon as they are clicked. The keyboard is then there, and the words belong there.
+  function instead(r) {
+    const f = focused(), p = aimed.get(r);
+    if (!f || f.k !== 'field' || f.r === r || !p) return null;
+    const e = find(f.r), b = boxOf(e), [ox, oy] = corner(docOf(e));
+    return p[0] > b.left + ox - 24 && p[0] < b.right + ox + 24 && p[1] > b.top + oy - 24 && p[1] < b.bottom + oy + 24 ? f : null;
   }
 
   function at(x, y) { // what lies under a place on a picture of the page
@@ -729,5 +752,5 @@
 
   const has = e => numbers.has(e);
 
-  globalThis.eyes = { doc, has, look, aim, at, focused, arrived, ready, kept, clear, put, choose, point, unpoint, calm, scroll, view };
+  globalThis.eyes = { doc, has, look, aim, at, focused, instead, arrived, ready, kept, clear, put, choose, point, unpoint, calm, scroll, view };
 })();

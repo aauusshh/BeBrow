@@ -55,7 +55,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static Scene()
     {
-        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(NumbersInPieces); Add(ProgramCode); Add(SecondRound); Add(ChecksFirst); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
+        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(NumbersInPieces); Add(ProgramCode); Add(SecondRound); Add(ChecksFirst); Add(FieldOverField); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
@@ -1026,6 +1026,35 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         await s.Show("<label>City <input id=f onfocus=\"this.type='password'\"></label>");
         Has(await s.Do(Type("City", "Pokhara")), "The field changed");
         Same(await s.Run("f.value"), "");
+    }
+
+    /// <summary>Fields that open a larger one over themselves, as those for flights do.</summary>
+    static async Task FieldOverField(Scene s)
+    {
+        string Page(string kind, int wait, string copies) => $"""
+            <label>Where from? <input id=a style='width:200px'></label> <label>Other <input id=o></label><button>Search</button>
+            <div id=d style='display:none;position:absolute;left:0;top:0;width:500px;height:200px;background:#fff;z-index:5'><input id=b {kind} aria-label="Where else?" style='width:400px;margin:12px 60px'><p>Suggestions</p></div>
+            <script>a.onfocus=()=>setTimeout(()=>{"{"}d.style.display='block';{copies};b.focus(){"}"},{wait});b.onkeydown=e=>{"{"}if(e.key==='Enter'){"{"}document.title='picked '+b.value;d.style.display='none';a.value=b.value{"}"}{"}"}</script>
+            """;
+        foreach (var (wait, copies) in new[] { (0, ""), (30, ""), (90, ""), (300, ""), (40, "b.value=a.value") })
+        {
+            await s.Show(Page("", wait, copies));
+            await s.Do(Type("Where from?", "Kathmandu"), new JsonMap { ["press"] = "Enter" });
+            Same(await s.Run("document.title+' | '+a.value+' | '+o.value"), "picked Kathmandu | Kathmandu | ", $"after {wait} ms {copies}");
+        }
+        await s.Show(Page("type=password", 40, ""));
+        await s.Do(Type("Where from?", "Kathmandu"));
+        Same(await s.Run("b.value"), "");
+        // Icons without a word are called what the page's own code calls them, and said to be a guess.
+        await s.Show("<button class=btn-close><svg width=20 height=20></svg></button><button><svg width=20 height=20 data-icon=magnifying-glass></svg></button><button class='close hamburger'><svg width=20 height=20></svg></button><button class=enclosed><svg width=20 height=20></svg></button><form action=/gone method=post><button class=close><svg width=20 height=20></svg></button></form>");
+        Has(s.Last.Text, "button Close (a guess from its icon)]", "button Search (a guess from its icon)]");
+        Same(Regex.Matches(s.Last.Text, @"button \(no name\)").Count, 3);
+        // The cross of a notice is only a drawing, and still named.
+        await s.Show("<a href=/k>Facilities</a><div style='position:fixed;inset:0;background:#0008'><div style='position:absolute;left:200px;top:100px;width:300px;height:200px;background:#fff'>This will close in 20 seconds<span style='cursor:pointer;position:absolute;right:0;top:0' onclick=\"this.closest('[style*=inset]').remove()\"><svg width=20 height=20></svg></span></div></div>");
+        var told = await s.Do(Click("Facilities"));
+        Has(told, "This will close in 20 seconds", "In it: [", "button (no name)]");
+        await s.Do(Click(Regex.Match(told, @"In it: \[(\d+)").Groups[1].Value), Click("Facilities"));
+        Has(await s.Run("location.pathname") as string ?? "", "/k");
     }
 
     static async Task CoveredButtons(Scene s)

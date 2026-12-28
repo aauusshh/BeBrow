@@ -57,6 +57,9 @@ public sealed record Control(int Ref, string Kind, string Name)
     /// <summary>The same control as a moment ago, as far as anybody can tell from outside.</summary>
     public bool Same(Control c) => c.Name == Name && c.Also == Also && c.Href == Href && c.Kind == Kind && c.Submits == Submits && c.Type == Type;
 
+    /// <summary>What stands beside a name that eyes.js took from the page's code, because the button shows only an icon.</summary>
+    const string FromIcon = "a guess from its icon";
+
     /// <summary>A link without a text, such as an arrow, is known by where it leads.</summary>
     public string Named()
     {
@@ -76,7 +79,7 @@ public sealed record Control(int Ref, string Kind, string Name)
         var s = new StringBuilder("[");
         if (number && Numbered) s.Append(Ref).Append(' ');
         s.Append(Kind switch { "link" or "jump" => Large ? "link " : "", "thing" => "button ", "field" => Type == "search" ? "search " : "field ", "check" => Type == "radio" ? "radio " : "check ", _ => Kind + " " });
-        if (Large) s.Length--; else s.Append(Named());
+        if (Large) s.Length--; else s.Append(Named()).Append(Also == FromIcon ? $" ({FromIcon})" : "");
         if (Kind == "link" && Address.Host(Href) is { Length: > 0 } there && Blocker.Site(there) != site) s.Append(" > ").Append(there.StartsWith("www.", StringComparison.Ordinal) ? there[4..] : there);
         if (Kind == "field") s.Append(Type is "text" or "long" or "search" ? "" : $" ({Type})").Append(':').Append(State.Length > 0 ? " " + State : "");
         if (Hint.Length > 0) s.Append(" (hint: ").Append(Hint).Append(')');
