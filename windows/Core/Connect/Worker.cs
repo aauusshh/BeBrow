@@ -259,6 +259,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (s.Tab.Gone) throw new Ended("The tab was closed.");
             var url = s.Tab.Url;
             var none = url.Length == 0 || url == "about:blank";
+            if (s.Tab.Trouble.Length > 0 && !Address.Split(url).IsWeb) throw new Ended($"There is no page to read: {s.Tab.Trouble}"); // the engine's own page about it
             if (!none && guard.ForAddress(url) is { Access: Access.Closed or Access.Person } shut) throw new Ended(shut.Reason);
             if (s.Tab.Trouble.Length > 0) throw new Ended($"There is no page to read: {s.Tab.Trouble}");
             if (none) throw new Ended(s.Tab.Loading ? "The page has not begun to load yet. Call wait with some seconds, then read." : "This tab is empty. Use open.");

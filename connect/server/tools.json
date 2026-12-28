@@ -77,7 +77,7 @@
         "type": "object",
         "properties": { "show": { "type": "integer" }, "close": { "type": "integer" }, "take": { "type": "boolean" } }
       },
-      "annotations": { "readOnlyHint": true, "openWorldHint": false }
+      "annotations": { "readOnlyHint": false, "destructiveHint": false, "openWorldHint": false }
     },
     {
       "name": "wait",

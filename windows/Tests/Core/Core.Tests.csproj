@@ -10,7 +10,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*" />
     <ProjectReference Include="../../Core/Bebrow.Core.csproj" />
     <None Include="../../../shared/rules/*.*" LinkBase="rules" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../connect/**/*.*" LinkBase="connect" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../connect/*.*" LinkBase="connect" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../connect/server/*.*" LinkBase="connect/server" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../qt/bebrow/data/*.gz" LinkBase="lists" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -59,7 +59,7 @@ public sealed record Control(int Ref, string Kind, string Name)
         if (number && Numbered) s.Append(Ref).Append(' ');
         s.Append(Kind switch { "link" or "jump" => "", "thing" => "button ", "field" => Type == "search" ? "search " : "field ", _ => Kind + " " });
         s.Append(Named());
-        if (Kind == "link" && Address.Host(Href) is { Length: > 0 } there && Blocker.Site(there) != site) s.Append(" > ").Append(there);
+        if (Kind == "link" && Address.Host(Href) is { Length: > 0 } there && Blocker.Site(there) != site) s.Append(" > ").Append(there.StartsWith("www.", StringComparison.Ordinal) ? there[4..] : there);
         if (Kind == "field") s.Append(Type is "text" or "long" or "search" ? "" : $" ({Type})").Append(':').Append(State.Length > 0 ? " " + State : "");
         if (Kind == "check") s.Append(State == "on" ? ": on" : ": off");
         if (Kind == "choice") s.Append($": {State} of {string.Join("/", Options)}{(MoreOptions > 0 ? $" and {MoreOptions} more" : "")}");
@@ -122,7 +122,7 @@ public sealed class Outline
             var words = false;
             foreach (var part in l)
             {
-                if (part is string text) { all.Append(text); text = Guard.Plain(text); words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); s.Append(text); k.Append(text); }
+                if (part is string text) { all.Append(text); text = Guard.Plain(text); words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); if (text.Length > 0 && text[0] is ',' or '.' or ';' or ':' or '!' or '?' or ')') { Close(s); Close(k); } s.Append(text); k.Append(text); }
                 else if (part is JsonMap c && c.ContainsKey("is")) (lead, zone) = (c.Text("is") switch { "li" => "- ", ['h', var n] => new string('#', n - '0') + " ", _ => "" }, c.Text("z"));
                 else if (part is JsonMap f && f.ContainsKey("frame")) { words = true; var said = f.Text("frame") is { Length: > 0 } host ? $"(a part from {host} that was not read)" : "(a part that was not read)"; s.Append(said); k.Append(said); }
                 else if (part is JsonMap map)
@@ -132,7 +132,7 @@ public sealed class Outline
                     if (twins.Contains(control.Ref)) continue;
                     foreach (var (to, number) in ((StringBuilder, bool)[])[(s, true), (k, false)])
                     {
-                        if (to.Length > 0 && to[^1] != ' ') to.Append(' ');
+                        if (to.Length > 0 && to[^1] is not (' ' or '(')) to.Append(' ');
                         to.Append(control.Say(site, number)).Append(' ');
                     }
                 }
@@ -146,6 +146,7 @@ public sealed class Outline
             else o.Lines.Add(new((plain ? "" : lead) + line, key, zone));
             row = plain;
         }
+        static void Close(StringBuilder b) { if (b.Length > 1 && b[^1] == ' ' && b[^2] == ']') b.Length--; }
         o.Trick = rules.Trick(all.ToString());
         if (o.Trick.Length == 0 && rules.Trick(m.Text("hidden")) is { Length: > 0 } dark) (o.Trick, o.TrickHidden) = (dark, true);
         return o;
@@ -279,11 +280,13 @@ public sealed class Outline
         }
         var s = new StringBuilder(Head(tab)).Append($"({hits.Count} of {Lines.Count} lines match)\n");
         var last = -1;
+        var found = hits.ToHashSet();
         foreach (var i in show)
         {
-            if (s.Length + Lines[i].Text.Length > limit) { s.Append($"(more matches from line {i})\n"); break; }
+            var text = found.Contains(i) ? Lines[i].Text : Guard.Shorten(Lines[i].Text, 120); // the neighbours only say where it is
+            if (s.Length + text.Length > limit) { s.Append($"(more matches from line {i})\n"); break; }
             if (last >= 0 && i > last + 1) s.Append("…\n");
-            s.Append(Lines[i].Text).Append('\n');
+            s.Append(text).Append('\n');
             last = i;
         }
         return s.ToString();

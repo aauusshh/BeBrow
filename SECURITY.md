@@ -43,6 +43,18 @@ Bebrow reads them only when you ask for it, from a copy that it deletes at once.
 
 An extension can read and change every page you visit. Bebrow adds only a folder you picked yourself, asks first, and keeps a copy. It does not check what an extension does, and extensions do not update themselves.
 
+## Connected apps
+
+An AI app such as the Claude app can use Bebrow if you switch that on. [docs/CONNECT.md](docs/CONNECT.md) says what it can do and what stays yours. For somebody who wants to check it:
+
+- **Off by default.** Then nothing listens, and the file through which apps find Bebrow does not exist.
+- **No network.** Apps reach Bebrow through a named pipe that Windows opens only to programs of your own account on this computer. Its name and a 256-bit secret are new at each start and lie in your data folder. Web pages and extensions cannot open pipes.
+- **Each program needs your yes.** Bebrow asks Windows which program is at the other end and who signed it, and does not go by what it says about itself. The yes holds for that program with that signature. A script that somebody starts by hand is asked about each time.
+- **The app cannot answer for you.** Questions stand in Bebrow's own window above the page. Pages cannot cover that part, the app's clicks go only to the page, and the buttons work only after 0.6 seconds, so a click that was meant for something else does not count.
+- **What needs a question is decided by fixed rules** on the page, the button and the address, not by an AI. An address that the app made up itself and that carries words is shown to you whole, because words in an address leave your computer.
+- **While the app acts**, the page gets no download, no permission and no other program out of it.
+- **How it is tested:** 49 scenes with an app that obeys everything a page tells it. They run in a real Chromium and inside Bebrow on Windows: hidden orders, buttons that change while the question stands, buttons under other things, names that lie, addresses that carry words out, forms with cards and passwords, redirects to banks and to the router. The rules know the words of 18 languages. A button that says one thing and does another cannot be found out this way.
+
 ## The installer
 
 - It installs for your account only and never asks for administrator rights.

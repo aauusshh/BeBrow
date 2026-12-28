@@ -1,0 +1,87 @@
+# AI apps in Bebrow
+
+The Claude app, ChatGPT's desktop app, Cursor, Visual Studio Code and others can use Bebrow on your PC: open pages, read them, click, type and fill in forms, with your sign-ins. The app does the thinking, on the plan you have there. Bebrow needs no key and has no AI of its own.
+
+It is off until you switch it on. This page is about the Windows version. The Mac and Linux version does not have it.
+
+## Set it up
+
+1. In Bebrow, open **Settings > Connected apps** and switch on **Let AI apps on this computer use Bebrow**.
+2. Add Bebrow to your app:
+
+| App | How |
+|---|---|
+| **Claude** (desktop app, every plan) | Press **Add to Claude**. The app opens and asks whether to install the extension Bebrow. |
+| **ChatGPT** (desktop app) | There, open **Settings > MCP servers > Add server** and choose **STDIO**. Name it `Bebrow`, paste the command that **Copy the command** gives you, and put `--mcp` in the field for arguments. Then restart the app. |
+| **Cursor** | Press **Add to Cursor** and agree there. |
+| **Visual Studio Code** | Press **Add to VS Code** and agree there. The agent in its chat can use it. |
+| **Antigravity and others** | **Copy the entry** gives the lines for the app's list of MCP servers. In Antigravity that is `%USERPROFILE%\.gemini\config\mcp_config.json`. |
+
+3. Ask for something in that app, for example: *In Bebrow, look up Pokhara on Wikipedia and tell me how high it lies.*
+4. Bebrow asks whether the program may use it. After **Allow**, a window opens in which the app works.
+
+**What cannot connect:** the websites chatgpt.com and gemini.google.com, and phone apps. They only reach servers on the internet, and Bebrow does not open itself to the internet. For Microsoft's Copilot app no way was found. (Read on the makers' pages on 28 December 2026.)
+
+## While an app works
+
+- It has **a window of its own**. It does not see your other tabs, only how many there are. To hand one over, have it in front and say so in the app. Bebrow asks you once more.
+- **A line above the page** says which app it is and what it does. **Stop** ends it at once, and nothing goes on until you press **Go on**.
+- You can go on working in another window. The app takes neither your mouse nor your keyboard.
+- When you close the app's window, everything you allowed for single sites is forgotten.
+
+## What it asks, and what stays yours
+
+Bebrow decides this from the page itself. It does not ask the AI, because a page can talk an AI into anything.
+
+| | |
+|---|---|
+| Opening pages, scrolling, reading | Once for each site, or once for reading any site |
+| Clicking and typing on a site | Once for each site |
+| Sending, posting, deleting, agreeing, downloads, sending forms, single keys that may be shortcuts | Each time. You see every word before it goes out |
+| Paying, signing in, opening accounts, passwords, codes, choosing files | Yours. The place is marked on the page, and the app waits |
+| Banks, payment services, trading, betting, password managers, pages that ask for a card | Closed to it |
+| Government sites | Every button asks |
+| Your router and other addresses at home | Asks. A page from the internet cannot lead there |
+
+If a page holds text that gives orders to AI programs, also where you cannot see it, Bebrow shows it to you before the app reads it. If you let the app read it, every step after that asks.
+
+## What it does not protect you from
+
+- **What the app reads goes to the company behind it**, as if you had pasted it there. Do not let it read what they may not see.
+- **An AI can be wrong or be fooled.** The rules above know many words in 18 languages, not all of them. A button that says something harmless and does something else gets through, once you let the app use that site. Watch it on sites that matter, and leave the rest closed.
+- **Other programs of yours.** Only programs of your Windows account can reach Bebrow, and each needs your yes. A program that already runs on your computer with bad intentions has other ways to harm you.
+
+You can take a yes back under **Settings > Connected apps > Allowed apps**.
+
+## How much it uses
+
+Everything an app reads counts toward the limits of your plan there. So Bebrow sends little:
+
+- six tools instead of twenty or more, about 720 tokens for all of them. An app pays for that list in every conversation
+- pages as text in which every link and field has a short name or number, without the parts that stay the same from page to page
+- after a step, only what is new on the page
+- several steps in one go
+
+Measured on 28 December 2026 with six tasks on a made-up website, by a script that made the same decisions for both. The other column is Playwright's MCP server 0.0.88, a widely used way to connect an AI to a browser:
+
+| Task | Bebrow | Playwright |
+|---|---:|---:|
+| Find a fact in an article | 918 | 4,357 |
+| Fill in a form with 8 fields | 1,204 | 8,560 |
+| Find the cheapest lamp in stock and put it in the basket | 1,611 | 9,570 |
+| Copy a table with 12 rows | 1,079 | 7,757 |
+| Read three articles in three tabs | 6,586 | 19,162 |
+| Find a mail and write an answer without sending it | 1,714 | 8,078 |
+| **Together** | **13,112** | **57,484** |
+
+Both finished all six. The numbers are tokens of everything the AI reads and writes for one task, the list of tools included, counted with the public counter for OpenAI's models. Other models count a little differently. What the AI thinks to itself is not in it. `connect/bench` holds the script.
+
+**Not compared:** Claude in Chrome, the extension of the maker of the Claude app. It needs a Chrome that is signed in to an account, so it could not be measured here.
+
+## If it does not work
+
+- **"Bebrow is not open, or connected apps are switched off"**: open Bebrow and look at the switch in the settings.
+- **The app does not know Bebrow:** close the app completely, also beside the clock, and start it again.
+- **No question comes up:** you said **Not now** in the last ten minutes. Switch connected apps off and on again.
+- **You moved or removed Bebrow:** apps that use the command look for it at the old place. Add it again.
+- To take it out, remove the extension in the Claude app under **Settings > Extensions**, or the entry in the other app's list. Removing Bebrow removes nothing from other programs.
