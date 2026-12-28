@@ -156,7 +156,7 @@ Also not on our starting list, and raised often.
 
 - ["Cookies consent banners are basically useless"](https://www.reddit.com/r/TechNook/comments/1to3bu7/cookies_consent_banners_are_basically_useless_and/)†, ["Can we stop with the cookie acceptance pop-ups already?"](https://www.reddit.com/r/softwaredevelopment/comments/o49rhe/can_we_stop_with_the_cookie_acceptance_popups/)†
 
-**Now: mostly solved, off by default.** One setting has three choices: leave them, say no to them, or hide them. Saying no uses the rules that DuckDuckGo collects for the makers of notices and for more than a thousand sites, and a general rule for the rest that presses only a button which plainly refuses. Rules that press a yes were left out, and so is any box that asks for something else. Hiding uses EasyList's cookie list and answers nothing, so some sites stop scrolling. @@NOES@@
+**Now: mostly solved, off by default.** One setting has three choices: leave them, say no to them, or hide them. Saying no uses the rules that DuckDuckGo collects for the makers of notices and for more than a thousand sites, and a general rule for the rest that presses only a button which plainly refuses. Rules that press a yes were left out, and so is any box that asks for something else. Hiding uses EasyList's cookie list and answers nothing, so some sites stop scrolling. Of 26 well-known sites opened from GitHub's machine, 15 showed a notice. Eight were told no and did not ask again, and one (nos.nl) was only hidden and came back. Five offer nothing but "accept or pay" and stayed. bahn.de stayed although it has a button that refuses.
 
 ### 13. Interface changes nobody asked for
 

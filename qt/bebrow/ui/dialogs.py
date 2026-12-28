@@ -466,7 +466,8 @@ class SettingsDialog(QDialog):
         )
         self._note(
             lay,
-            "Saying no presses the button that refuses, or switches off all that can be, and leaves a notice alone that has only a yes. "
+            "Saying no presses the button that refuses, or switches off all that can be, and never a yes: a notice "
+            "without a choice is left alone, closed or hidden. "
             "Hiding downloads one more list, answers nothing, and a few sites stop scrolling with it.",
         )
         self._check(

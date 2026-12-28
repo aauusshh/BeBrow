@@ -11,7 +11,7 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 **Cookie notices**
 
-- They can be told no, by themselves. Bebrow presses the button that refuses, or switches off all that can be, and leaves a notice alone that offers only a yes. **Settings > Privacy and protection** has the choice between leaving them, saying no and hiding them.
+- They can be told no, by themselves. Bebrow presses the button that refuses, or switches off all that can be, and never a yes. A notice without a choice is left alone, closed or hidden. **Settings > Privacy and protection** has the choice between leaving them, saying no and hiding them.
 
 **Address field, keyboard and video**
 
@@ -24,7 +24,13 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 - Half a minute after a page has loaded, it gives back what was needed only for loading. Spotify's page went from 416 to 270 MB in Windows' Task Manager, YouTube from 319 to 225 and a long Wikipedia article from 282 to 192. Brave takes 325, 325 and 297. What the pages reserve does not change. [All figures](docs/RESULTS.md#front).
 
-@@TESTS@@
+**Tests**
+
+- All tests of the window, of installing, updating and removing pass on Windows, and so do the 328 of the rules. The version for Mac and Linux passes all of its own on Linux and, for the first time, on a Mac.
+- A test has four computers write their bookmarks into one folder at the same moment, with half-written and second copies about. None got lost or stood there twice. OneDrive, Dropbox and Syncthing themselves were not tried.
+- Cookie notices were tried on 26 real sites, see [problem 12](docs/PROBLEMS.md#12-cookie-notices). Boxes that only look like one, such as newsletters, orders and new terms, are not touched.
+- Not tried: Spotify with an account and a song playing beside Brave, and a screen reader used by a person.
+
 ## 0.3.0
 
 **Less memory with music playing**

@@ -81,7 +81,7 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 **Keeps pages in check**
 
 - **Ad and tracker blocking** with EasyList and EasyPrivacy. The shield shows the count, and one click turns blocking off for a site.
-- **Cookie notices** can be told no. Bebrow presses the button that refuses, or switches off all that can be, and leaves a notice alone that offers only a yes. Off at first, under **Settings > Privacy and protection**.
+- **Cookie notices** can be told no. Bebrow presses the button that refuses, or switches off all that can be, and never a yes. A notice without a choice is left alone, closed or hidden. Off at first, under **Settings > Privacy and protection**.
 - **For each site**: JavaScript, blocking, lite mode, sleeping, zoom.
 - **Lite mode**: no autoplay, no web fonts, large pictures only when you click them.
 - **Asks** before a site gets your camera, microphone, location or notifications, and before a link opens another program. **Always allow** keeps the answer for that site, and the lock beside the address takes it back. No sound before you click.

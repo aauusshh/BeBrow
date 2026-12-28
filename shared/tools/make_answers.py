@@ -177,6 +177,11 @@ LESS = re.compile(
 )
 
 
+# These answer or hide something that is no cookie notice: terms of use, a legal notice, an age question, a wish to notify.
+OTHER = """invision-guest-terms optum-legal-banner wbd-legal-terms bringatrailer givedirectly adultfriendfinder subaru-ca thecrag
+barstoolsports-vppa shopify-warehouse-cookie-bar""".split()
+
+
 def presses(steps: list[dict]) -> list[str]:
     """Everything that a rule may press."""
     out = []
@@ -197,7 +202,7 @@ def main(package: Path, esbuild: str) -> None:
     sites: dict[str, list[dict]] = defaultdict(list)
     general: list[tuple[str, dict]] = []
     rules = json.loads((package / "rules" / "rules.json").read_text(encoding="utf-8"))["autoconsent"]
-    left_out = [r["name"] for r in rules if says_yes(r)]
+    left_out = [r["name"] for r in rules if says_yes(r) or r["name"] in OTHER]
     for rule in rules:
         if rule["name"] in left_out:
             continue
@@ -231,7 +236,7 @@ def main(package: Path, esbuild: str) -> None:
     for name in ("probe.js", "gate.js"):
         shutil.copy(HERE / name, COPIES / name)
     always = sum(k == "*" for k, _ in general)
-    print(f"left out, because they would say yes: {', '.join(left_out)}")
+    print(f"left out, because they would say yes or answer something else: {', '.join(left_out)}")
     print(f"autoconsent {version}: {len(rules) - len(left_out)} rules, {len(sites) - 1} sites, {len(general)} general, {always} of them for any page")
 
 
