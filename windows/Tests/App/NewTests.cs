@@ -21,6 +21,7 @@ static class NewTests
         Runner.Add(Every_command_can_be_found);
         Runner.Add(Interface_grows);
         Runner.Add(Hidden_music_saves_memory);
+        Runner.Add(Page_in_front_gives_back_and_keeps_all);
         Runner.Add(Minimised_window_draws_nothing);
         Runner.Add(Clean_names_for_profiles);
         Runner.Add(Bookmarks_go_from_one_computer_to_the_other);
@@ -408,6 +409,37 @@ static class NewTests
         await Until(() => t.W.Area.Top > before * 1.5, "larger bars", 5);
         t.B.Settings["interface_size"] = 100.0;
         await Until(() => t.W.Area.Top == before, "the size from before", 5);
+    }
+
+    /// <summary>Half a minute after loading, a heavy page in front gives back what it no longer needs. What the person sees and wrote must stay.</summary>
+    static async Task Page_in_front_gives_back_and_keeps_all(Tester t)
+    {
+        await Page("/heavy", """
+            <title>heavy</title><textarea id=w></textarea><canvas id=c width=20 height=20></canvas><canvas id=g width=20 height=20></canvas><div id=ticks>0</div><script>
+            const d=c.getContext('2d');d.fillStyle='#f00';d.fillRect(0,0,20,20);
+            const gl=g.getContext('webgl',{preserveDrawingBuffer:true});let lost=0;g.addEventListener('webglcontextlost',()=>lost++);if(gl){gl.clearColor(0,1,0,1);gl.clear(gl.COLOR_BUFFER_BIT)}
+            let kept=[];for(let i=0;i<2e6;i++)kept.push({i,t:'x'+i});kept=kept.slice(0,1000);
+            setInterval(()=>ticks.textContent=+ticks.textContent+1,100);
+            const all=()=>{const p=new Uint8Array(4);gl?.readPixels(5,5,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);return [w.value,d.getImageData(5,5,1,1).data.join(),gl?p.join():'0,255,0,255',lost,kept[999].t,document.activeElement===w].join(' ')};
+            </script>
+            """);
+        await t.Start();
+        var tab = await t.Open("http://a.test/heavy");
+        t.ToFront();
+        await Js(tab, "w.focus();w.value='not sent yet'");
+        await Wait(4000);
+        const string wanted = "not sent yet 255,0,0,255 0,255,0,255 0 x999 true";
+        Same(await Str(tab, "all()"), wanted);
+        Task<long> Megabytes() { var got = new TaskCompletionSource<long>(); t.B.Manager.Measure(() => got.TrySetResult(tab.Cost.Memory >> 20)); return got.Task; }
+        var before = await Megabytes();
+        Check(before >= 120, $"the page is not heavy enough for this test: {before} MB");
+        await Wait(40_000);
+        Same(await Str(tab, "all()"), wanted);
+        var ticks = await Num(tab, "+ticks.textContent");
+        Check(ticks > 300, $"its clock stood still: {ticks}");
+        var after = await Megabytes();
+        Check(after < before, $"nothing was given back: {before} MB, then {after} MB");
+        Console.WriteLine($"a page in front: {before} MB, then {after} MB");
     }
 
     static async Task Hidden_music_saves_memory(Tester t)
