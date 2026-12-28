@@ -132,7 +132,35 @@ Thirty pages from [testsite.py](../shared/testsite.py) that play news sites, sho
 | Idle CPU, 10 tabs | **1.1%** | 3.1% |
 | Idle CPU, 30 tabs | **2.8%** | 5.8% |
 
+### While music plays
+<a name="music"></a>
+Version 0.3.0 beside 0.2.2, Chrome 159, Edge and Brave 1.101, on two of GitHub's Windows machines with 16 GB. One page plays a song over and over and keeps changing, as a music site does. It was made for this. The figure is the one that Windows' Task Manager shows, the private working set of all processes of the program, after 100 seconds in each state. Both machines are given.
+
+| | Bebrow 0.3.0 | Bebrow 0.2.2 | Brave | Edge | Chrome |
+|---|--:|--:|--:|--:|--:|
+| In front | 211, 217 MB | **210, 212 MB** | 258, 259 MB | 239, 239 MB | 244, 246 MB |
+| Another program is in use | **136, 126 MB** | 156, 159 MB | 185, 198 MB | 173, 175 MB | 213, 206 MB |
+| Behind another tab | **146, 143 MB** | 185, 188 MB | 187, 187 MB | 177, 177 MB | 213, 211 MB |
+| Window minimised | **83, 84 MB** | 124, 128 MB | 152, 154 MB | 136, 137 MB | 169, 165 MB |
+
+The song went on in all of them, all the time. What 0.3 saves is memory in use: the engine hands back what a page does not need at the moment, and Windows moves the rest out of the way. What the pages have reserved ("private bytes") stays the same between 0.2.2 and 0.3.0: 191 to 197 MB with the page behind another tab, 222 to 225 MB in Brave.
+
+**Spotify's own page**, signed out and playing nothing, the same way:
+
+| | Bebrow 0.3.0 | Bebrow 0.2.2 | Brave | Edge | Chrome |
+|---|--:|--:|--:|--:|--:|
+| In front | 426, 424 MB | 425, 421 MB | **335, 330 MB** | 393, 389 MB | 386, 392 MB |
+| Another program is in use | **30, 23 MB** | 224, 198 MB | 206, 196 MB | 227, 226 MB | 252, 243 MB |
+| Behind another tab | **132, 183 MB** | 190, 215 MB | 197, 227 MB | 228, 224 MB | 262, 257 MB |
+| Window minimised | **31, 32 MB** | 87, 85 MB | 199, 180 MB | 191, 169 MB | 224, 198 MB |
+
+In front, Brave is ahead by about 90 MB. 71 MB of that is Widevine, the copy protection without which Spotify plays nothing. Bebrow, Edge and Chrome start it as soon as the page asks. Brave asks the person first, and nobody answered here. The rest is the page itself, which takes more in WebView2 than in Chrome or Brave. No setting of Bebrow changed that: not blocking, lite mode, cookie notices or SmartScreen.
+
+**Not measured:** Spotify with an account and a song playing.
+
 ## Where Bebrow loses
+
+- **Memory of a heavy page in front**, such as Spotify's: 30 to 40 MB more than Chrome, and about 90 MB more than Brave, see [above](#music).
 
 - **A sleeping tab has to load again** when you come back to it. That takes as long as opening the page, and what you had typed into a search field is gone. (Tabs with unsent text do not sleep.) In Chrome, the tab is there at once.
 - **Chrome can sleep tabs too.** Its Memory Saver was left as it is after installing. Somebody who sets it to "maximum" gets a smaller difference.
@@ -154,4 +182,5 @@ python -m pip install psutil pillow
 python windows\bench\bench.py start --bebrow path\to\Bebrow.exe --out results
 python windows\bench\bench.py memory --bebrow path\to\Bebrow.exe --out results
 python windows\bench\bench.py real --bebrow path\to\Bebrow.exe --out results
+python windows\bench\bench.py music --bebrow path\to\Bebrow.exe --older path\to\an\older\Bebrow.exe --out results
 ```

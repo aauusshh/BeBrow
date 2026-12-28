@@ -113,6 +113,10 @@ All of it is off at first and costs nothing until you use it.
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/images/beside.png" alt="Two pages side by side, and tab groups"><br><sub>Two pages side by side, and two tab groups</sub></td>
+    <td width="50%"><img src="docs/images/reading.png" alt="Settings for reading and seeing"><br><sub>Help with reading and seeing</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/side-dark.png" alt="Tabs down the side in the dark look"><br><sub>Tabs down the side, in the dark look</sub></td>
     <td width="50%"><img src="docs/images/settings.png" alt="Settings for tabs and memory"><br><sub>How many tabs stay live, and when they sleep</sub></td>
   </tr>
@@ -198,7 +202,7 @@ An extension made for this test tried what extensions can ask for:
 |---|---|
 | Scripts and styles in pages, blocking rules, watching requests, its own storage, cookies, timers, entries in the right-click menu, notifications, downloads, bookmarks, history, the list of tabs and windows, hidden pages, signing in through the browser, side panel settings | Opening a tab itself, tab groups, opening its own window, a side panel |
 
-"Works" means that the engine did it. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved. An extension that asks from its hidden part which tab is in front gets a wrong answer, so Dark Reader's switch for a single site does not work. Its switch for all sites does.
+"Works" means that the engine did it. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved. An extension that asks from its hidden part which tab is in front gets a wrong answer, so Dark Reader's switch for a single site and Violentmonkey's list of scripts for a page do not work there. The rest of them does.
 
 On a Mac and Linux, extensions come from their makers, a file or a folder, have to be of the current kind (Manifest V3), and what lies behind their button opens in a tab.
 

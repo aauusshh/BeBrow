@@ -40,9 +40,12 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - Hide something on a page for good, filter rules of your own, only sites with encryption, and suggestions from the search engine for those who switch them on.
 - **Always allow** or **Always block** keeps an answer about camera, microphone, location and notifications for a site. Only for sites with encryption, never in private windows, and it can be taken back.
 
-**What was not tested yet**
+**Tests**
 
-The tests that need a real Windows, the installer, the button of the Chrome Web Store and the memory beside other browsers. The rules pass their 211 tests, and the version for Linux its 357. One more needs a Mac. Nothing of 0.3 was run on a Mac. The six extensions with one click have not been fetched from their makers yet, on any system. On Linux, five open pages take as much memory as with 0.2.1, and the window comes up as fast.
+- All tests of the window, of installing, updating and removing pass on Windows, and so do the 211 of the rules. On Linux 357 pass. One more needs a Mac, and nothing of 0.3 was run on a Mac.
+- A page with music behind another tab takes 143 to 146 MB in Windows' Task Manager. It was 185 to 188 MB with 0.2.2, and it is 187 MB in Brave. With the window minimised, 84 MB instead of 126, and 153 MB in Brave. Spotify's own page in front still takes more than in Brave. [All figures](docs/RESULTS.md#music)
+- All six extensions with one click were added and opened on a real Windows. On Linux they were not tried with the makers' files.
+- Not tried: Spotify with an account beside Brave, reading aloud with a sound card, and a screen reader used by a person.
 
 ## 0.2.2
 
