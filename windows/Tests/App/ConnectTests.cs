@@ -673,7 +673,7 @@ static class ConnectTests
             await Keys(key);
             await Until(() => Now() == trust, $"the choice {trust}, it is {Now()}");
         }
-        await Click(tab, "[...document.querySelectorAll('button')].find(b=>b.textContent=='Ask again')");
+        await Click(tab, "[...document.querySelectorAll('.row.under button')].find(b=>b.textContent=='Remove')");
         await Until(() => t.B.Connections.Allowed.Single().Sites is ["shop.example"], "the site to be taken back");
         await Until(async () => !(await Str(tab, "document.body.innerText")).Contains("hotels.example"), "the list without it");
         Same(await Str(tab, "document.querySelector('.row.under select').value"), "read");

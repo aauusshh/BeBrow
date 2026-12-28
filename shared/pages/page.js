@@ -233,7 +233,7 @@ function connect() {
     return [
       row(a.name, [a.maker ? `Signed by ${a.maker}` : "Not signed", a.here ? "connected now" : ""].filter(Boolean).join(", "), button("Remove", () => ask("forgetApp", { key: a.key }))),
       el("div", { className: "row under" }, el("div", { className: "text" }, may)),
-      ...a.sites.map((site) => el("div", { className: "row under" }, el("div", { className: "text" }, el("span", {}, site), el("small", {}, "Always allowed: reading, clicking and typing")), button("Ask again", () => ask("forgetAppSite", { key: a.key, site })))),
+      ...a.sites.map((site) => el("div", { className: "row under" }, el("div", { className: "text" }, el("span", {}, site), el("small", {}, "Always allowed: reading, clicking and typing")), button("Remove", () => ask("forgetAppSite", { key: a.key, site })))),
     ];
   };
   pushed.connect = fill;

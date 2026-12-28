@@ -27,25 +27,36 @@ It is off until you switch it on. This page is about the Windows version. The Ma
 - It has **a window of its own**. It does not see your other tabs, only how many there are. To hand one over, have it in front and say so in the app. Bebrow asks you once more.
 - **A line above the page** says which app it is and what it does. **Stop** ends it at once, and nothing goes on until you press **Go on**.
 - You can go on working in another window. The app takes neither your mouse nor your keyboard.
-- When you close the app's window, everything you allowed for single sites is forgotten.
+- When you close the app's window, what you allowed with **Allow** is forgotten. What you chose in the settings stays, and so do the sites you always allow.
 - **Two pages side by side:** the app uses only the one you gave it, and the line says when that is the one beside yours.
 - **Profiles** have a switch each. When several are open with it on, the app gets the one you opened last.
 
 ## What it asks, and what stays yours
 
-Bebrow decides this from the page itself. It does not ask the AI, because a page can talk an AI into anything.
+Under **Settings > Connected apps** you choose for each app how much it may do on its own:
+
+| | Reading | Clicking and typing |
+|---|---|---|
+| **Ask for each site** (at first) | asks once per site | asks once per site |
+| **Read any site, ask before clicking and typing** | without asking | asks once per site |
+| **Read, click and type on ordinary sites without asking** | without asking | without asking |
+
+The question about a site also has **Always allow on this site**. The sites you said that for are listed under the app, each with a button to remove it. Both are kept after Bebrow closes. Only you can change them: the page with the settings is closed to apps and to web pages.
+
+With the last choice you see less of what happens: an app can then type words into an ordinary site without showing them to you first. Choose it for an app whose work you watch.
+
+**The rest is the same with every choice.** Bebrow decides it from the page itself. It does not ask the AI, because a page can talk an AI into anything.
 
 | | |
 |---|---|
-| Opening pages, scrolling, reading | Once for each site, or once for reading any site |
-| Clicking and typing on a site | Once for each site |
 | Sending, posting, deleting, agreeing, downloads, sending forms, single keys that may be shortcuts | Each time. You see every word before it goes out |
 | Paying, signing in, opening accounts, passwords, codes, choosing files | Yours. The place is marked on the page, and the app waits |
 | Banks, payment services, trading, betting, password managers, pages that ask for a card | Closed to it |
 | Government sites | Every button asks |
-| Your router and other addresses at home | Asks. A page from the internet cannot lead there |
+| Your router and other addresses at home | Asks for each. A page from the internet cannot lead there |
+| Addresses the app put together that could carry something out, such as a mail address or a long code | You see the whole address first |
 
-If a page holds text that gives orders to AI programs, also where you cannot see it, Bebrow shows it to you before the app reads it. If you let the app read it, every step after that asks.
+If a page holds text that gives orders to AI programs, also where you cannot see it, Bebrow shows it to you before the app reads it. If you let the app read it, every step after that asks, also on sites you always allow.
 
 ## What it does not protect you from
 
@@ -53,14 +64,15 @@ If a page holds text that gives orders to AI programs, also where you cannot see
 - **An AI can be wrong or be fooled.** The rules above know many words in 18 languages, not all of them. A button that says something harmless and does something else gets through, once you let the app use that site. Watch it on sites that matter, and leave the rest closed.
 - **Other programs of yours.** Only programs of your Windows account can reach Bebrow, and each needs your yes. A program that already runs on your computer with bad intentions has other ways to harm you.
 
-You can take a yes back under **Settings > Connected apps > Allowed apps**.
+You can take a yes back under **Settings > Connected apps > Allowed apps**, for the whole app or for one site.
 
 ## How much it uses
 
 Everything an app reads counts toward the limits of your plan there. So Bebrow sends little:
 
 - six tools instead of twenty or more, about 720 tokens for all of them. An app pays for that list in every conversation
-- pages as text in which every link and field has a short name or number, without the parts that stay the same from page to page
+- pages as text in which every link and field has a short name or number. Nothing you can see is left out to save space: menus and the foot of a page are only written closer together, and a long page comes in parts
+- one fact out of a long page when the app asks for it, or a plain "Not found on this page"
 - after a step, only what is new on the page
 - several steps in one go
 

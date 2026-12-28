@@ -80,9 +80,15 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **The mark of the maker counts, not the name.** An app may call itself anything. Bebrow looks at the program at the other end of the pipe and goes up past Node and command lines to the one that started it.
 
-**Few tools and short text.** An AI pays for the list of tools in every conversation and for every page it reads. So there are six tools, a page is text and not a tree or a picture, a site's frame is said once, and after a step only what changed is said. Links are clicked by their name and get no number when the name is clear.
+**Few tools and short text.** An AI pays for the list of tools in every conversation and for every page it reads. So there are six tools, a page is text and not a tree or a picture, and after a step only what changed is said. Links are clicked by their name and get no number when the name is clear.
+
+**Nothing visible is left out to save tokens.** At first a link that stood just above was not repeated, and the menus of a site were said only once. On a Wikipedia page that made "the second largest city after Kathmandu" into "after ,", which is worse than a long answer. Now every word that a person can see is in the text, checked against what the engine shows on real sites (`windows/Tests/Connect/RealSites.cs`). Space is saved only by writing menus closer together, by parts for long pages and by looking for one fact.
 
 **Everyday steps ask once per site, others each time, some never.** If everything asked, people would stop reading the questions. If nothing asked, one page with hidden orders could send your mail. The line is drawn where something leaves your hands. Ads and shops do not get the last press either: paying is marked on the page and done by you.
+
+**How often the everyday steps ask is the person's choice, for each app.** Asking for each site stays the first setting. Whoever finds that too much can let an app read everywhere, or also click and type on ordinary sites, or always allow single sites. None of it touches the questions about sending and deleting, government sites, the network at home and pages with hidden orders. The choices lie in the settings, and only Bebrow's own page can change them.
+
+**A click is never repeated.** Bebrow waits until a button stands still and the mouse is really on it, and only then presses, once. If the page moved it away before, it looks for it once more. If something was pressed and the page did not answer, the app is told so instead of a second press, because that could send a form twice.
 
 **Its own window, without the keyboard.** A shared tab strip would show the app what else you have open. The window comes up behind your work and never takes the keyboard.
 
