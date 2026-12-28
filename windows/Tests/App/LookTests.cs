@@ -42,6 +42,9 @@ static class LookTests
             Check(t.W.Strip.AllButton.Showing == hidden > 0 && (hidden == 0 || t.W.Strip.AllButton.Box.Right < t.W.Client.Width - t.W.S(130)), $"{hidden} tabs out of view, button at {t.W.Strip.AllButton.Box}");
             t.Shot($"strip-{count}");
         }
+        // A page that has just been made asks for the keyboard, which would close the list.
+        await Loaded(t.W.Current!);
+        await Wait(300);
         t.W.Strip.AllButton.Click();
         await Wait(300);
         t.Shot("all-tabs");

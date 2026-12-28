@@ -378,18 +378,29 @@ $tests['a full disk'] = {
   $vhd = "$env:TEMP\small-disk.vhdx"
   "create vdisk file=""$vhd"" maximum=400 type=expandable`nselect vdisk file=""$vhd""`nattach vdisk`ncreate partition primary`nformat fs=ntfs quick`nassign letter=Q" | diskpart | Out-Null
   if (-not (Test-Path Q:\)) { Say '   (skipped: no small disk could be made)'; return }
-  function Fill { 1..6 | ForEach-Object { $free = (Get-PSDrive Q).Free; if ($free -gt 4096) { fsutil file createnew "Q:\full$_.bin" ($free - ($free % 4096)) | Out-Null } }; Say "   left on the disk: $((Get-PSDrive Q).Free) bytes" }
+  function Fill { 1..6 | ForEach-Object { $free = (Get-PSDrive Q).Free; if ($free -ge 4096) { fsutil file createnew "Q:\full-$(New-Guid).bin" ($free - ($free % 4096)) | Out-Null } }; Say "   left on the disk: $((Get-PSDrive Q).Free) bytes" }
   function Go($url) { Start-Process "$Prog\Bebrow.exe" @('--data-dir', 'Q:\Bebrow', $url) }
   Install
   try {
     Go 'https://example.com/'; $h = Window 'BebrowWindow'; Start-Sleep 8
     Fill; Go 'https://example.org/'; Start-Sleep 5
-    # Windows finds room for a very small file inside its own tables, even on a full disk. Then all is saved, and there is nothing to say.
+    # Room can turn up on a full disk: Windows keeps very small files inside its own tables, and the engine deletes some of its files
+    # now and then. Then all is saved, and there is nothing to say. So each round has to end in one or the other, and one with the message.
     $t = Get-Content Q:\Bebrow\session\session.json -Raw; Say "   the list of tabs has $($t.Length) letters, example.org in it: $($t -match 'example.org'), said: $(@(Names $h | Where-Object { $_ -like '*cannot save*' }).Count)"
-    Go ('https://example.org/?' + ('long' * 800))
-    Find $h '*cannot save your tabs*' 20 | Out-Null; Shot 'full-disk' $h
+    $said = $false
+    foreach ($round in 1..8) {
+      Fill; Go ("https://example.org/?$round" + ('long' * 800)); $end = (Get-Date).AddSeconds(25); $kept = $false
+      while ((Get-Date) -lt $end -and -not $said -and -not $kept) {
+        Start-Sleep -Milliseconds 500; $said = @(Names $h | Where-Object { $_ -like '*cannot save your tabs*' }).Count -gt 0
+        $kept = (Get-Content Q:\Bebrow\session\session.json -Raw) -match "\?${round}long"
+      }
+      Say "   round ${round}: message $said, saved $kept"
+      Check ($said -or $kept) 'tabs that cannot be saved are mentioned'
+      if ($said) { break }
+    }
+    Check $said 'a full disk is mentioned'; Shot 'full-disk' $h
     Remove-Item Q:\full*.bin; Press $h 'Try again'; Start-Sleep 2
-    Check ((Get-Content Q:\Bebrow\session\session.json -Raw) -match 'longlong') 'what waited is written once there is room'
+    Check ((Get-Content Q:\Bebrow\session\session.json -Raw) -match "\?${round}long") 'what waited is written once there is room'
     Check (@(Names $h | Where-Object { $_ -like '*cannot save*' }).Count -eq 0) 'the message goes away'
     Fill; Go 'https://example.net/'; Start-Sleep 4
     $clock = [Diagnostics.Stopwatch]::StartNew(); [U.W]::PostMessageW($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; Quit; Say ("   closed on a full disk in {0:F1} s" -f $clock.Elapsed.TotalSeconds)
