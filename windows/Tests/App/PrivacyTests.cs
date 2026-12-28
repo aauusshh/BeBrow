@@ -31,6 +31,7 @@ static class PrivacyTests
         Runner.Add(Links_to_other_programs_ask_first);
         Runner.Add(Copy_buttons_work_but_reading_the_clipboard_asks);
         Runner.Add(Server_that_asks_for_a_name_and_password);
+        Runner.Add(Password_is_hidden_while_it_is_typed);
         Runner.Add(Popups_need_a_click);
         Runner.Add(Web_pages_cannot_open_or_read_Bebrows_own_pages);
         Runner.Add(Clearing_data_clears_it);
@@ -305,6 +306,46 @@ static class PrivacyTests
         await t.Stop();
         foreach (var f in Directory.GetFiles(t.Folder, "*", SearchOption.TopDirectoryOnly).Concat(Directory.GetFiles(Path.Combine(t.Folder, "session"))))
             Check(!Encoding.Latin1.GetString(File.ReadAllBytes(f)).Contains("tea time"), f);
+    }
+
+    /// <summary>Two passwords of the same length look the same, two names do not, and copying gives nothing away.</summary>
+    static async Task Password_is_hidden_while_it_is_typed(Tester t)
+    {
+        await Site.Page("/shed", "<title>shed</title>welcome", login: "ann:tea time");
+        await t.Start();
+        await t.Open(t.Local + "/shed", false);
+        await Until(() => t.W.Asking is not null, "the question", 8);
+        var boxes = t.W.Asking!.Root.All.OfType<TextBox>().ToList();
+        async Task<byte[]> Looks(TextBox box, string text)
+        {
+            box.Text = "";
+            box.TakeFocus();
+            foreach (var c in text) Win.SendMessageW(box.Edit, 0x102, c, 0);
+            Same(box.Text, text);
+            box.SelectAll();
+            Win.SendMessageW(box.Edit, 0x301, 0, 0); // copy
+            Win.SetFocus(t.W.Asking!.Hwnd); // no caret and nothing marked in the picture
+            await Wait(300);
+            var file = Path.Combine(Runner.Out, $"{box.Name}-{text}.png");
+            Tester.Picture(Place(box.Edit), file);
+            return File.ReadAllBytes(file);
+        }
+        static unsafe Rect Place(nint h) { Rect r; Win.GetWindowRect(h, &r); return r; }
+        static unsafe string Copied()
+        {
+            if (Win.OpenClipboard(0) == 0) return "busy";
+            var h = Win.GetClipboardData(13);
+            var text = h == 0 ? "" : new string((char*)Win.GlobalLock(h));
+            if (h != 0) Win.GlobalUnlock(h);
+            Win.CloseClipboard();
+            return text;
+        }
+        Win.Copy(t.W.Hwnd, "before");
+        var (narrow, wide) = (await Looks(boxes[1], "iiiiiiii"), await Looks(boxes[1], "WWWWWWWW"));
+        Same(Copied(), "before");
+        Check(Enumerable.SequenceEqual(narrow, wide), "the letters of a password can be told apart on the screen");
+        Check(!Enumerable.SequenceEqual(await Looks(boxes[0], "iiiiiiii"), await Looks(boxes[0], "WWWWWWWW")), "the pictures show what is typed");
+        Press(t.W.Asking.Root, "Cancel");
     }
 
     static async Task Popups_need_a_click(Tester t)

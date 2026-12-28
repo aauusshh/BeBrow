@@ -2,4 +2,4 @@
 
 APP_NAME = "Bebrow"
 TAGLINE = "The browser that shows and limits what each tab costs you."
-__version__ = "0.2.1"
+__version__ = "0.2.2"

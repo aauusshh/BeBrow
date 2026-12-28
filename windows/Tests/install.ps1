@@ -327,7 +327,7 @@ if len(sys.argv) > 2:
 print(d.execute("select url, title, folder from bookmarks").fetchall(), [r[0] for r in d.execute("select url from history order by url")])
 '@
   python $py "$Data\library.db" add | Out-Null
-  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; $s.theme = 'dark'; $s.live_tab_limit = 9; $s | ConvertTo-Json -Depth 9 | Set-Content "$Data\settings.json"
+  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; $s.theme = 'dark'; $s.live_tab_limit = 9; if ($s.PSObject.Properties['live_tabs']) { $s.live_tabs = 'number' }; $s | ConvertTo-Json -Depth 9 | Set-Content "$Data\settings.json"
   function Kept { python $py "$Data\library.db" }
   $had = Kept; Check ($had -match 'Keep me' -and $had -match 'example.com') "before: $had"
   Start-Process "$Prog\Bebrow.exe" | Out-Null; Window 'BebrowWindow' 30 | Out-Null; Start-Sleep 4

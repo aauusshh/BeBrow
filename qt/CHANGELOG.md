@@ -2,6 +2,10 @@
 
 Each round went the same way: use the browser as a critical newcomer, write down the five worst problems, fix them, run all tests and the benchmark again.
 
+## 0.2.2
+
+Nothing new on Mac and Linux. The fault that [the common list](../CHANGELOG.md) describes was on Windows only.
+
 ## 0.2.1
 
 The space above the tabs, and beside them when they are down the side, belongs to the tabs. You choose how many tabs stay live. [The common list](../CHANGELOG.md) has the details.

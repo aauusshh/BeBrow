@@ -1,11 +1,18 @@
-# Builds Bebrow for Windows and tests it on a real one: the rules, the browser with its engine, and installing and removing.
+# Builds Bebrow for Windows and tests it on a real one: the rules, the browser with its engine, and installing, updating and
+# removing. When all of that passed on main and the version is a new one, its files go where the download buttons point.
 name: Windows
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["windows/**", "shared/**", "qt/bebrow/__init__.py", ".github/workflows/windows.yml"]
   pull_request:
     paths: ["windows/**", "shared/**"]
 permissions:
   contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
@@ -47,16 +54,50 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "browser-${{ matrix.part }}", path: results, retention-days: 7 }
+  # The same program under a lower and a higher number, to install this version over one and then the other over it.
+  others:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      matrix: { include: [{ name: before, version: 0.0.1 }, { name: after, version: 99.0.0 }] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: windows/tools/build.ps1 -Out build -Arch x64 -Version ${{ matrix.version }}
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with: { name: "setup-${{ matrix.name }}", path: build/BebrowSetup.exe, retention-days: 1 }
   install:
-    needs: build
+    needs: [build, others]
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: installer }
+      - uses: actions/download-artifact@v4
+        with: { name: setup-before, path: before }
+      - uses: actions/download-artifact@v4
+        with: { name: setup-after, path: after }
       - shell: pwsh
-        run: windows/Tests/install.ps1 -Setup BebrowSetup.exe -Out results
+        run: windows/Tests/install.ps1 -Setup BebrowSetup.exe -Before before/BebrowSetup.exe -NewSetup after/BebrowSetup.exe -Out results
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: install, path: results, retention-days: 7 }
+  publish:
+    needs: [build, browser, install]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installer, path: files }
+      - run: |
+          qt/packaging/linux/pack.sh files/Bebrow-linux.tar.gz
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          tools/publish.sh files/BebrowSetup.exe files/Bebrow-linux.tar.gz

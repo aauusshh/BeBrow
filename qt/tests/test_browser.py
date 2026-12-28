@@ -1036,6 +1036,7 @@ def test_server_that_asks_for_a_name_and_password(browser, monkeypatch):
         asked.append(dialog)
         dialog.name.setText("ann")
         dialog.password.setText("tea time")
+        assert "tea" not in dialog.password.displayText(), "a password is hidden while it is typed"
         return len(asked) > 1  # cancel the first time
 
     monkeypatch.setattr(dialogs.SignInDialog, "exec", answer)

@@ -49,8 +49,9 @@ public unsafe class TextBox : Element
     void Make()
     {
         var s = Surface!;
-        const uint style = Win.WsChild | Win.WsVisible | Win.WsClipSiblings | 0x80 | 0x4; // scrolls sideways, tells about changes
-        Edit = Win.CreateWindowExW(0, "EDIT", _early, style | (Password ? 0x20u : 0), 0, 0, 10, 10, s.Hwnd, 0, Win.Instance, 0);
+        // 0x80 scrolls sideways. 0x4 is the kind for several lines, in which Windows does not hide what is typed: never for a password.
+        var style = Win.WsChild | Win.WsVisible | Win.WsClipSiblings | 0x80 | (Password ? 0x20u : 0x4);
+        Edit = Win.CreateWindowExW(0, "EDIT", _early, style, 0, 0, 10, 10, s.Hwnd, 0, Win.Instance, 0);
         Fields[Edit] = this;
         _was = Win.SetWindowLongPtrW(Edit, -4, (nint)Proc);
         Win.SendMessageW(Edit, 0xC5, 0x7FFF, 0); // room for long addresses
@@ -215,7 +216,7 @@ public unsafe class TextBox : Element
         Win.SendMessageW(Edit, 0xB0, (nuint)(&a), (nint)(&b));
         if (a == b)
         {
-            var t = Text;
+            var t = Password ? new string('x', a) : Text; // where a password has its words is nobody's business
             while (a > 0 && !char.IsLetterOrDigit(t[a - 1])) a--;
             while (a > 0 && char.IsLetterOrDigit(t[a - 1])) a--;
             Win.SendMessageW(Edit, 0xB1, (nuint)a, b);

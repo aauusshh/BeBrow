@@ -6,9 +6,10 @@ The front page has a download button, and it must always lead to the newest vers
 
 1. Raise `<Version>` in `windows/Directory.Build.props`, `__version__` in `qt/bebrow/__init__.py` and the version under the buttons in `README.md`. Write what changed into `CHANGELOG.md`, and what people need to know into `docs/notes/<version>.md`.
 2. Run the tests. The installer has tests of its own, `windows/Tests/install.ps1`. Give it the last version with `-Before`, so that it is installed over that one.
-3. Build `BebrowSetup.exe` with `windows/tools/build.ps1` on Windows, and `Bebrow-linux.tar.gz` with `qt/packaging/linux/pack.sh Bebrow-linux.tar.gz`.
-4. Push `main`, then run `tools/publish.sh BebrowSetup.exe Bebrow-linux.tar.gz`. It puts both files with their checksums on the branch `download`, where the buttons point.
-5. Press the button on the front page and compare the checksum of the file.
+3. Push `main`. The workflow **Windows** builds the installer, runs all Windows tests, installs the new version over a lower one and a higher one over it, and then puts the installer and the package for Linux on the branch `download`, where the buttons point. When a test fails, or the version was not raised, the old files stay.
+4. Press the button on the front page and compare the checksum of the file.
+
+By hand it goes like this: build `BebrowSetup.exe` with `windows/tools/build.ps1` on Windows and `Bebrow-linux.tar.gz` with `qt/packaging/linux/pack.sh Bebrow-linux.tar.gz`, then run `tools/publish.sh BebrowSetup.exe Bebrow-linux.tar.gz`.
 
 The links are `https://github.com/aauusshh/BeBrow/raw/download/<file>`. The branch has one commit that each version replaces, so the project does not grow by every old installer.
 
@@ -36,8 +37,8 @@ Without these steps the installer still works. It is built without an address fo
 ### Each time
 
 1. Do the steps for every update above.
-2. To have the release under your own name and not that of GitHub's robot, make the draft yourself first, under **Releases > Draft a new release**, with a new tag such as `v0.2.1`. The text comes from `docs/notes/0.2.1.md`.
-3. Tag it: `git tag v0.2.1 && git push origin v0.2.1`
+2. To have the release under your own name and not that of GitHub's robot, make the draft yourself first, under **Releases > Draft a new release**, with a new tag such as `v0.2.2`. The text comes from `docs/notes/0.2.2.md`.
+3. Tag it: `git tag v0.2.2 && git push origin v0.2.2`
 4. The workflow **Release** tests everything, builds the installers and puts all files into the draft. Look at it and press **Publish**. People get the update from then on.
 
 ## Test runs on GitHub's machines

@@ -2,6 +2,15 @@
 
 What changed in version 0.2, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
 
+## 0.2.2
+
+- **On Windows, the password is hidden while you type it into the box "Log in".** Some servers, such as routers, ask for a name and password themselves instead of showing a page. Bebrow then opens a box of its own, and in 0.2.0 and 0.2.1 the password could be read there. Windows hides letters only in fields for a single line, and this one was made as a field for several. Passwords typed into web pages were never affected, and neither was the version for Mac and Linux.
+- A test types two passwords of the same length into that box and compares the pictures. They have to be the same. It also tries to copy the password, which must not work.
+
+**The project**
+
+- Each new version is built and tested on Windows by GitHub when it reaches `main`, and only then put behind the download button.
+
 ## 0.2.1
 
 **On Windows, Mac and Linux**
