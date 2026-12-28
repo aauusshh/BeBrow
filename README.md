@@ -220,7 +220,7 @@ Everything stays on your computer: settings, history, bookmarks and cookies.
 | Mac | `~/Library/Application Support/Bebrow` |
 | Linux | `~/.local/share/bebrow` |
 
-What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. Bookmarks and history of another browser are read from its files on your computer when you ask for it. If you choose a folder for several computers, Bebrow writes your bookmarks and, unless you switch that off, your open tabs into it, and whoever runs that folder can read them. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
+What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. On Windows, versions that update themselves also ask this page on GitHub once a day for a newer one, and download it when there is one. **Settings > About** has the switch. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. Bookmarks and history of another browser are read from its files on your computer when you ask for it. If you choose a folder for several computers, Bebrow writes your bookmarks and, unless you switch that off, your open tabs into it, and whoever runs that folder can read them. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
 
 On Windows, the engine is Microsoft's. With SmartScreen on, which it is at first, it sends addresses you open to Microsoft to check them. **Settings > Privacy and protection** has the switch. The engine also asks Microsoft for settings of its own at the start, and fetches its own updates.
 
@@ -237,7 +237,7 @@ Files you downloaded, Python, the WebView2 Runtime and anything else that other 
 **On Windows**
 
 - **The file is not signed.** Windows warns when you open `BebrowSetup.exe`. [docs/RELEASING.md](docs/RELEASING.md) says what signing would take.
-- **Bebrow does not look for updates by itself yet.** It can check a newer version's signature and install it, and that starts with the first release. Until then, download the new version here and open it.
+- **Bebrow does not offer new versions by itself yet.** That part is ready and starts with the first version that is signed. Until then, download the new version here and open it over the old one. Your tabs, bookmarks and settings stay.
 - **Services with an account:** signing in to Google, Netflix and Spotify worked when they were tried by hand, on one PC with one account each. YouTube has not been tried with an account, and it wanted GitHub's machine to sign in before it played anything.
 - **Films protected by the hardware of the computer** (the highest quality of some services) have not been tried.
 - **Extensions** have limits that come from the engine. See [Extensions](#extensions).
