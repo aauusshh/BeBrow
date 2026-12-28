@@ -63,8 +63,8 @@ class Maker:
 
 
 MAKERS = (
-    Maker("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. Bebrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.mv3.zip"),
-    Maker("bitwarden", "Bitwarden", "Password manager. Needs a Bitwarden account.", "bitwarden/clients", "browser-v", "dist-chrome-*.zip"),
+    Maker("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. Bebrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.zip"),
+    Maker("bitwarden", "Bitwarden", "Password manager. Needs a Bitwarden account.", "bitwarden/clients", "browser-v", "oss-dist-chrome-*.zip"),
     Maker("keepassxc", "KeePassXC-Browser", "Passwords from the KeePassXC program on this computer.", "keepassxreboot/keepassxc-browser", "", "_chromium.zip"),
     Maker("darkreader", "Dark Reader", "Dark pages, with settings for each site.", "darkreader/darkreader", "v", "darkreader-chrome-mv3.zip"),
     Maker("sponsorblock", "SponsorBlock", "Skips advertising inside YouTube videos.", "ajayyy/SponsorBlock", "", "ChromeExtension.zip"),

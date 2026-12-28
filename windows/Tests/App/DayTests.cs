@@ -93,7 +93,13 @@ static class DayTests
                     await t.Stop();
                     await t.Start();
                 }
-                await Until(() => t.B.Extensions.All.Any(x => x.About?.Name.StartsWith(k.Name.Split(' ', '-')[0], StringComparison.OrdinalIgnoreCase) == true), $"{k.Name} to be there ({t.W.Toast.Text})", 25);
+                var said = "";
+                for (var i = 0; i < 200 && !t.B.Extensions.All.Any(x => x.About?.Name.StartsWith(k.Name.Split(' ', '-')[0], StringComparison.OrdinalIgnoreCase) == true); i++)
+                {
+                    if (t.W.Toast.Text != said) Note($"   after {i * 0.2:F1} s: {said = t.W.Toast.Text}");
+                    await Wait(200);
+                }
+                Check(t.B.Extensions.All.Any(x => x.About?.Name.StartsWith(k.Name.Split(' ', '-')[0], StringComparison.OrdinalIgnoreCase) == true), "it is there");
             });
         t.W.OpenUrl("https://en.wikipedia.org/wiki/Web_browser");
         await Until(() => t.W.Current is { Loading: false, Title.Length: > 0 }, "a page", 25);
@@ -112,13 +118,14 @@ static class DayTests
             });
     }
 
-    /// <summary>What the Chrome Web Store shows to Bebrow, and what its button does.</summary>
+    /// <summary>The Chrome Web Store: Bebrow says that it cannot add anything, before and after its button is pressed.</summary>
     static async Task Day_store(Tester t)
     {
-        await t.Start(s => s["use_extensions"] = true);
+        await t.Start();
         await Go(t, "https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh");
         await Look(t, "store", 5000);
-        Note("   buttons: " + await Str(t.W.Current!, "[...document.querySelectorAll('button')].map(b=>b.innerText.trim()+(b.disabled?' (off)':'')).filter(Boolean).slice(0,25).join(' | ')"));
+        Check(t.W.Info.Visible, "the store cannot be used, and Bebrow says so");
+        t.W.Info.Hide();
         await Step("add", async () =>
         {
             await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>/no thanks/i.test(b.innerText))?.click();1");
@@ -127,12 +134,9 @@ static class DayTests
             await MouseClick(x, y);
             await Look(t, "store-pressed", 6000, true);
             await Keys("Tab");
-            await Look(t, "store-question", 500, true);
             await Keys("Enter");
-            await Look(t, "store-answered", 15000, true);
-            Note("   " + string.Join(" / ", Page.Story.Where(l => l.Contains("download", StringComparison.Ordinal))));
-            Note($"   host {t.W.Current!.Host}, engine ready for extensions: {t.B.Engine.Extensions}");
-            Note($"   extensions: {string.Join(", ", t.B.Extensions.All.Select(e => $"{e.Name} {e.About?.Version} on {e.On}"))}, says: {t.W.Toast.Text}");
+            await Look(t, "store-answered", 6000, true);
+            Note("   says: " + t.W.Toast.Text);
         });
     }
 
@@ -492,6 +496,20 @@ static class DayTests
             w.ShowTab(moon);
         }
         t.B.Settings["theme"] = "light";
+        w.OpenInternal("settings/reading");
+        await Until(() => w.Current is { Loading: false, Title: "Settings" }, "the settings", 10);
+        await Wait(1000);
+        t.Shot("front-reading");
+        w.CloseTab(w.Current!);
+        w.NewGroup([w.Tabs[0], w.Tabs[3]], "Space");
+        w.NewGroup([w.Tabs[4], w.Tabs[5]], "Reading");
+        w.ShowTab(moon);
+        w.ShowBeside(bread);
+        await Js(moon, "document.querySelectorAll('#siteNotice,#centralNotice,.vector-sitenotice-container').forEach(e=>e.remove());scrollTo(0,0);1");
+        await Until(() => bread is { Loading: false, Title.Length: > 0 }, "the page beside it", 20);
+        await Js(bread, "document.querySelectorAll('#siteNotice,#centralNotice,.vector-sitenotice-container').forEach(e=>e.remove());scrollTo(0,0);1");
+        await Wait(1500);
+        t.Shot("front-beside");
         t.B.NewWindow(true, []);
         await Wait(1500);
         unsafe { Win.SetWindowPos(t.B.Windows[^1].Hwnd, 0, 60, 12, 1716, 1000, 0x14); }

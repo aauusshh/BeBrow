@@ -36,34 +36,25 @@ sealed class Extensions(Browser b)
     /// <summary>What the toolbar shows. Empty until the engine was asked.</summary>
     public IReadOnlyList<Extension> All { get; private set; } = [];
 
-    /// <summary>The engine needs time for extensions at the start, so it is only told of them when there are some, or when
-    /// somebody wants to get one from the store.</summary>
-    public bool Wanted => b.Settings.On("use_extensions") || (Directory.Exists(Folder) && Directory.EnumerateDirectories(Folder).Any(d => !Path.GetFileName(d).StartsWith(Coming, StringComparison.Ordinal)));
+    /// <summary>The engine needs time for extensions at the start, so it is only told of them when there are some.</summary>
+    public bool Wanted => Directory.Exists(Folder) && Directory.EnumerateDirectories(Folder).Any(d => !Path.GetFileName(d).StartsWith(Coming, StringComparison.Ordinal));
 
     // -- what is known about each ---------------------------------------------------------------------------------------------
 
-    // Which folder belongs to which extension. The engine does not tell. One from the store has no folder of Bebrow's.
+    // Which folder belongs to which extension. The engine does not tell.
     string Places => Path.Combine(Folder, "places.json");
-    const string FromStore = "*";
 
-    string? PlaceOf(string id)
-    {
-        if ((Files.ReadJson(Places) as JsonMap)?.Text(id) is not { Length: > 0 } name) return null;
-        if (name != FromStore) return Path.Combine(Folder, name) is var at && Directory.Exists(at) ? at : null;
-        var home = Path.Combine(b.Folder, "engine", "EBWebView", "Default", "Extensions", id);
-        return Directory.Exists(home) ? Directory.EnumerateDirectories(home).Where(d => File.Exists(Path.Combine(d, "manifest.json"))).MaxBy(Directory.GetLastWriteTimeUtc) ?? home : home;
-    }
-
-    bool IsFromStore(string id) => (Files.ReadJson(Places) as JsonMap)?.Text(id) == FromStore;
+    string? PlaceOf(string id) =>
+        (Files.ReadJson(Places) as JsonMap)?.Text(id) is { Length: > 0 } name && Path.Combine(Folder, name) is var at && Directory.Exists(at) ? at : null;
 
     void Keep(string id, string? folder)
     {
         b.ExtensionsMoved();
         var all = Files.ReadJson(Places) as JsonMap ?? [];
         var was = all.Text(id);
-        if (folder is null) all.Remove(id); else all[id] = folder == FromStore ? folder : Path.GetFileName(folder);
+        if (folder is null) all.Remove(id); else all[id] = Path.GetFileName(folder);
         Files.WriteJson(Places, all);
-        if (folder is not null && was.Length > 0 && was != FromStore && was != all.Text(id)) Drop(Path.Combine(Folder, was)); // the version before
+        if (folder is not null && was.Length > 0 && was != all.Text(id)) Drop(Path.Combine(Folder, was)); // the version before
     }
 
     // Extensions that are switched off: id and name. WebView2 158 answers that it switched one off and leaves it running, so
@@ -120,7 +111,7 @@ sealed class Extensions(Browser b)
             items.Add(new JsonMap
             {
                 ["id"] = x.Id, ["name"] = x.Name, ["on"] = x.On, ["version"] = x.About?.Version ?? "", ["about"] = x.About?.About ?? "", ["rights"] = rights, ["pinned"] = x.Pinned,
-                ["popup"] = x.Opens, ["options"] = x.On && x.About is { Options.Length: > 0 }, ["from"] = IsFromStore(x.Id) ? "Chrome Web Store" : from is not null ? "its maker" : "a file or folder",
+                ["popup"] = x.Opens, ["options"] = x.On && x.About is { Options.Length: > 0 }, ["from"] = from is not null ? "its maker" : "a file or folder",
                 ["key"] = from?.Text("key") ?? "",
                 ["update"] = from is not null && _newer.TryGetValue(from.Text("key"), out var v) && v != from.Text("version") ? v : "",
             });
@@ -138,7 +129,6 @@ sealed class Extensions(Browser b)
         {
             case "file": AddFile(w); break;
             case "folder": AddFolder(w); break;
-            case "store": OpenStore(w); break;
             case "known": if (KnownExtension.All.FirstOrDefault(k => k.Key == ask.Text("key")) is { } k) Get(w, k); break;
             case "check": Check(w); break;
             case "switch": Switch(id, ask.Text("name"), ask.Flag("on"), Changed); break;
@@ -305,7 +295,7 @@ sealed class Extensions(Browser b)
         }, source, () => { _getting.Remove(k.Key); b.Pages.Push("extensions"); });
     }
 
-    /// <summary>Looks for newer versions of those that came from their makers. Those from the store are the engine's business.</summary>
+    /// <summary>Looks for newer versions of those that came from their makers.</summary>
     void Check(MainWindow? w)
     {
         var have = Sources.Values.OfType<JsonMap>().Select(s => (Key: s.Text("key"), Version: s.Text("version"))).ToList();
@@ -328,48 +318,24 @@ sealed class Extensions(Browser b)
 
     // -- the store ------------------------------------------------------------------------------------------------------------------------
 
-    void OpenStore(MainWindow w) => w.NewTab($"https://{Store}/");
-
-    /// <summary>The page of a tab is there. In the store the person needs an engine that was started for extensions.</summary>
+    /// <summary>The page of a tab is there. The button of the Chrome Web Store leads nowhere in WebView2: Microsoft took the
+    /// address behind it out of the engine. So say it before somebody presses it.</summary>
     public void Arrived(Tab t)
     {
-        if (t.Host != Store || b.Engine.Extensions || t.Private || t != t.Window.Current || t.Window.Info.Visible) return;
+        if (t.Host != Store || _told || t != t.Window.Current || t.Window.Info.Visible) return;
+        _told = true;
         var w = t.Window;
-        w.Info.Ask("To add extensions here, Bebrow has to start once with extensions switched on. Your tabs come back.", [("Not now", w.Info.Hide), ("Restart now", () => { b.Settings["use_extensions"] = true; b.Quit(true); })], w.Info.Hide);
+        w.Info.Ask("This store cannot add anything to Bebrow. The engine has no way for it. The settings have other ways.", [("OK", w.Info.Hide), ("Open the settings", () => { w.Info.Hide(); w.OpenInternal("settings/extensions"); })], w.Info.Hide);
     }
 
-    /// <summary>The store's own Add button works in WebView2: the engine asks, checks and installs by itself. All that Bebrow
-    /// has to do is to leave the file alone, and to see afterwards what came.</summary>
-    public bool TakenByEngine(Tab t, string url)
+    bool _told;
+
+    /// <summary>What the engine asks for when the button was pressed all the same: an address that cannot exist.</summary>
+    public bool FromStore(Tab t, string url)
     {
-        if (t.Private || !b.Engine.Extensions || t.Host != Store || !url.Split('?')[0].EndsWith(".crx", StringComparison.OrdinalIgnoreCase) && !Address.Host(url).EndsWith(".google.com", StringComparison.Ordinal)) return false;
-        Watch(t.Window);
+        if (!Address.Host(url).EndsWith(".invalid", StringComparison.Ordinal)) return false;
+        t.Window.Toast.Say("The Chrome Web Store cannot add extensions to Bebrow. Settings > Extensions has other ways.", seconds: 8);
         return true;
-    }
-
-    Later.Timer? _watch;
-    void Watch(MainWindow w)
-    {
-        _watch?.Dispose();
-        b.WithAnyPage(p => p.Extensions(before =>
-        {
-            var had = before.Select(x => x.Id).ToHashSet();
-            var until = Clock.Now + 180;
-            _watch = Later.Every(1500, () =>
-            {
-                if (Clock.Now > until || b.Quitting) { _watch?.Dispose(); return; }
-                b.WithAnyPage(q => q.Extensions(now =>
-                {
-                    foreach (var (id, name, _) in now.Where(x => had.Add(x.Id)))
-                    {
-                        Keep(id, FromStore);
-                        until = 0;
-                        Changed();
-                        w.Toast.Say($"{name} was added. Its button is in the toolbar.", seconds: 8);
-                    }
-                }));
-            });
-        }));
     }
 
     // -- switching and removing ---------------------------------------------------------------------------------------------------------
@@ -389,14 +355,6 @@ sealed class Extensions(Browser b)
             }));
             return;
         }
-        if (IsFromStore(id) && PlaceOf(id) is { } theirs)
-        {
-            // Out of the engine means gone from its folder, so keep a copy to put back.
-            var to = Path.Combine(Folder, $"store {id}");
-            try { Drop(to); Package.Copy(theirs, to); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { b.Front?.Toast.Say("The extension could not be switched off: its files could not be copied", seconds: 8); done?.Invoke(); return; }
-            Keep(id, to);
-        }
         off[id] = name;
         Files.WriteJson(OffFile, off);
         b.WithAnyPage(p => p.RemoveExtension(id, () => { b.ExtensionsMoved(); done?.Invoke(); }));
@@ -414,7 +372,7 @@ sealed class Extensions(Browser b)
     {
         b.WithAnyPage(p => p.RemoveExtension(id, () =>
         {
-            if (!IsFromStore(id) && PlaceOf(id) is { } at) Drop(at);
+            if (PlaceOf(id) is { } at) Drop(at);
             Keep(id, null);
             foreach (var (file, map) in ((string, JsonMap)[])[(OffFile, Off), (PinsFile, Pins)])
                 if (map.Remove(id)) Files.WriteJson(file, map);

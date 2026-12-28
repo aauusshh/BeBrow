@@ -211,10 +211,8 @@ function extensions() {
   return [
     list,
     el("div", { className: "buttons" }, button("Add from a file…", () => act("file")), button("Add from a folder…", () => act("folder")), look),
-    data.info.store ? heading("Chrome Web Store") : null,
-    data.info.store ? row("Get one from the store", "Google's store runs on Google's own terms. Its button for adding is made for Chrome and may say so.", button("Open the store", () => act("store"))) : null,
     heading("Straight from their makers"), known,
-    el("p", { className: "soft" }, "An extension can see what its rights allow, often every page you visit, so add only ones you trust. Bebrow asks before each and shows what it will be able to do. Switching one off also clears what it saved. The engine has no side panels and does not tell extensions about tab groups or windows, so those that live from that do not work."),
+    el("p", { className: "soft" }, "An extension can see what its rights allow, often every page you visit, so add only ones you trust. Bebrow asks before each and shows what it will be able to do. Switching one off also clears what it saved. The engine has no side panels and does not tell extensions about tab groups or windows, so those that live from that do not work. The Chrome Web Store cannot install into Bebrow, because Microsoft left that out of the engine."),
   ];
 }
 

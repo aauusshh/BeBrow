@@ -56,8 +56,8 @@ sealed unsafe class Page : IDisposable
     public Action<string>? Hovered, Message;
     public Action<NewWindow, Action<Page?>>? WindowAsked;
     public Action<Transfer, Action<string?>>? Download;
-    /// <summary>(address) True: this file is the engine's own business, such as an extension that its store installs.</summary>
-    public Func<string, bool>? EngineTakes;
+    /// <summary>(address) True: there is no such file, so nothing is to be fetched.</summary>
+    public Func<string, bool>? LeadsNowhere;
     public Action<MenuRequest>? MenuAsked;
     public Func<int, bool>? KeyFirst;
     public Action<bool>? FocusLeaves; // back
@@ -941,13 +941,13 @@ sealed unsafe class Page : IDisposable
     {
         ICoreWebView2DownloadOperation* o;
         a->get_DownloadOperation(&o);
-        if (EngineTakes is not null)
+        if (LeadsNowhere is not null)
         {
             char* u;
             o->get_Uri(&u);
             var from = Com.Take(u);
             Note($"download {from}");
-            if (EngineTakes(from)) { Com.Release(o); return; }
+            if (LeadsNowhere(from)) { a->put_Cancel(1); a->put_Handled(1); Com.Release(o); return; }
         }
         a->put_Handled(1); // Bebrow has its own list
         char* p;

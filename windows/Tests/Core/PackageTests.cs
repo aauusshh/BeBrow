@@ -123,8 +123,8 @@ public class PackageTests
     }
 
     [Theory]
-    [InlineData("ubol", "uBOLite_2025.711.1256", "uBOLite_2025.711.1256.edge.mv3.zip", "uBOLite_2025.711.1256.chromium.mv3.zip")]
-    [InlineData("bitwarden", "browser-v2026.9.2", "browser-source-2026.9.2.zip", "dist-chrome-2026.9.2.zip")]
+    [InlineData("ubol", "uBOLite_2026.1223.54", "uBOLite_2026.1223.54.edge.zip", "uBOLite_2026.1223.54.chromium.zip")]
+    [InlineData("bitwarden", "browser-v2026.11.2", "bit-dist-chrome-2026.11.2.zip", "oss-dist-chrome-2026.11.2.zip")]
     [InlineData("keepassxc", "1.10.5.1", "keepassxc-browser_1.10.5.1_firefox.zip", "keepassxc-browser_1.10.5.1_chromium.zip")]
     [InlineData("darkreader", "v4.9.138", "darkreader-chrome.zip", "darkreader-chrome-mv3.zip")]
     [InlineData("sponsorblock", "6.1.7", "ChromeExtensionBeta.zip", "ChromeExtension.zip")]

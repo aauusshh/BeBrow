@@ -319,8 +319,8 @@ public sealed record KnownExtension(string Key, string Name, string About, strin
 {
     public static readonly KnownExtension[] All =
     [
-        new("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. Bebrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.mv3.zip"),
-        new("bitwarden", "Bitwarden", "Password manager. Needs a Bitwarden account.", "bitwarden/clients", "browser-v", "dist-chrome-*.zip"),
+        new("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. Bebrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.zip"),
+        new("bitwarden", "Bitwarden", "Password manager. Needs a Bitwarden account.", "bitwarden/clients", "browser-v", "oss-dist-chrome-*.zip"),
         new("keepassxc", "KeePassXC-Browser", "Passwords from the KeePassXC program on this computer.", "keepassxreboot/keepassxc-browser", "", "_chromium.zip"),
         new("darkreader", "Dark Reader", "Dark pages, with settings for each site.", "darkreader/darkreader", "v", "darkreader-chrome-mv3.zip"),
         new("sponsorblock", "SponsorBlock", "Skips advertising inside YouTube videos.", "ajayyy/SponsorBlock", "", "ChromeExtension.zip"),

@@ -79,7 +79,6 @@ public sealed class Settings
         ["save_addresses"] = new(false),
         ["asked_passwords"] = new(false),
         ["spellcheck"] = new(true),
-        ["use_extensions"] = new(false), // start the engine ready for them, though there are none yet
         // downloads
         ["download_dir"] = new(""),
         ["ask_download_location"] = new(false),

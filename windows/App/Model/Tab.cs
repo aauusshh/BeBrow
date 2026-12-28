@@ -206,7 +206,7 @@ sealed class Tab
             if (_becameFile) return;
             if (p.Source is "" or "about:blank") Window.OnlyDownloaded(this); else StayHere(p);
         };
-        p.EngineTakes = url => _b.Extensions.TakenByEngine(this, url);
+        p.LeadsNowhere = url => _b.Extensions.FromStore(this, url);
         p.MenuAsked = m => Window.PageMenu(this, m);
         p.CloseAsked = () => Window.CloseTab(this);
         p.FullScreenChanged = () => Window.PageFullScreen(this, p.FullScreen);
