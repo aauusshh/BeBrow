@@ -3,6 +3,7 @@
     python bench.py start  --bebrow Bebrow.exe --out results    # cold and warm starts, 10 of each
     python bench.py memory --bebrow Bebrow.exe --out results    # memory and idle processor time with 10 and 30 tabs
     python bench.py real   --bebrow Bebrow.exe --out results    # the same with real sites from sites.txt
+    python bench.py left   --bebrow Bebrow.exe --out results    # the same sites, left alone for two and a half hours
     python bench.py music  --bebrow Bebrow.exe --older 0.2.1/Bebrow.exe --out results    # a page that plays music for a while
 
 How each number is made:
@@ -19,6 +20,10 @@ How each number is made:
              another program that is in use, then behind a new tab, then with the window minimised, each after two minutes. "Task Manager" is the private working set, the
              figure Windows shows there. Chrome, Edge and Brave take part when they are there. It is a page made for this.
              With --page it is the start page of a site instead, such as https://open.spotify.com, which plays nothing.
+
+* left       real sites, looked at after the last one was opened and again and again over the next hours, with nobody touching anything.
+             Chrome's Memory Saver is on its strongest setting, Maximum, and Brave and Edge are as they come. These three free a
+             tab only after a long time, so the figure of the first minutes says little about them. --only names the ones to run.
 
 Both programs get a folder of their own that has been used once before, so the first start with its one-time work is not counted.
 Test sites: names ending in .test lead to this computer through the hosts file (needs an administrator, so a throw-away machine).
@@ -356,6 +361,44 @@ def real(args) -> dict:
     return got
 
 
+def left(args) -> dict:
+    urls = [u for u in (HERE / "sites.txt").read_text().split() if u.startswith("http")]
+    all_ = programs(args)
+    for p in all_:
+        if p.name == "chrome":  # what the settings page writes: Memory Saver on, and Maximum
+            (p.folder / "Default").mkdir()
+            (p.folder / "Default" / "Preferences").write_text("{}")
+            (p.folder / "Local State").write_text(json.dumps({"performance_tuning": {"high_efficiency_mode": {"state": 2, "aggressiveness": 2}}}))
+    for name, places in (("brave", [args.brave, *BRAVE]), ("edge", EDGE)):
+        if found := next((b for b in places if b and Path(b).exists()), None):
+            all_.append(Program(name, found, ["--user-data-dir={folder}", "--no-first-run", "--no-default-browser-check"], "Chrome_WidgetWin_1"))
+    got: dict = {}
+    for count in args.tabs:
+        for p in [p for p in all_ if not args.only or p.name in args.only]:
+            p.run(urls[0])
+            time.sleep(8)
+            for u in urls[1:count]:
+                p.run(u)
+                time.sleep(3)
+            began, looks = time.monotonic(), got.setdefault(p.name, {}).setdefault(str(count), {})
+            for minute in args.minutes:
+                time.sleep(max(0, minute * 60 - (time.monotonic() - began)))
+                private = shown = busy = pages = 0
+                for x in p.processes():
+                    with contextlib.suppress(psutil.Error):
+                        m = x.memory_full_info()
+                        private, shown, pages = private + m.private, shown + m.uss, pages + ("--type=renderer" in x.cmdline())
+                        busy += sum(x.cpu_times()[:2])
+                looks[str(minute)] = {"private_mb": private >> 20, "task_manager_mb": shown >> 20, "page_processes": pages}
+                print(f"{p.name:8} {count} tabs, {minute:4g} min: {private >> 20:6} MB private, {shown >> 20:6} MB in Task Manager, {pages} page processes, {busy:.0f} s of processor time so far", flush=True)
+            if p.name == "chrome":
+                with contextlib.suppress(OSError, ValueError, KeyError):
+                    print("  Memory Saver as Chrome keeps it:", json.loads((p.folder / "Local State").read_text())["performance_tuning"]["high_efficiency_mode"], flush=True)
+            p.quit()
+            shutil.rmtree(p.folder, ignore_errors=True)
+    return got
+
+
 def song(seconds: int = 20) -> bytes:
     """Two quiet tones as a WAV file, 8,000 samples a second."""
     n = 8000 * seconds
@@ -448,7 +491,7 @@ def music(args) -> dict:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("start", "memory", "real", "music"))
+    ap.add_argument("what", choices=("start", "memory", "real", "left", "music"))
     ap.add_argument("--bebrow", required=True)
     ap.add_argument("--out", default=".")
     ap.add_argument("--runs", type=int, default=10, help="warm starts of each program")
@@ -456,11 +499,13 @@ if __name__ == "__main__":
     ap.add_argument("--settle", type=float, default=30, help="how long each program runs once before anything counts")
     ap.add_argument("--tabs", type=int, nargs="+", default=[10, 30])
     ap.add_argument("--older", default="", help="music: an older Bebrow.exe to put beside it")
-    ap.add_argument("--brave", default="", help="music: where brave.exe is, if it is not installed")
+    ap.add_argument("--brave", default="", help="left and music: where brave.exe is, if it is not installed")
+    ap.add_argument("--only", nargs="*", default=[], help="left: only these programs")
+    ap.add_argument("--minutes", type=float, nargs="+", default=[1, 15, 60, 130, 150], help="left: when to look")
     ap.add_argument("--page", default="", help="music: the address of a site in place of the page made for this")
     ap.add_argument("--stay", type=float, default=120, help="music: seconds before each look")
     a = ap.parse_args()
     args_picture = a.out
     Path(a.out).mkdir(parents=True, exist_ok=True)
-    result = {"start": start, "memory": memory, "real": real, "music": music}[a.what](a)
+    result = {"start": start, "memory": memory, "real": real, "left": left, "music": music}[a.what](a)
     (Path(a.out) / f"bench-{a.what}.json").write_text(json.dumps(result, indent=1))
