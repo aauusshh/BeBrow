@@ -3,8 +3,10 @@ from pathlib import Path
 
 import pytest
 from conftest import SITE, spin, wait_until
+from PySide6.QtWidgets import QComboBox
 
 from bebrow.answers import Answers
+from bebrow.ui.dialogs import SettingsDialog
 
 ROOT = Path(__file__).resolve().parents[2]
 ALL = json.loads((ROOT / "shared" / "rules" / "answers.json").read_text("utf-8"))
@@ -68,3 +70,12 @@ def test_a_site_that_keeps_asking_is_left_alone(browser):
     tab = browser.open("http://a.test/again")
     spin(12000)
     assert browser.js(tab, "sessionStorage.n") == "3", "two noes, then it stays"
+
+
+def test_the_choice_is_in_the_settings(browser):
+    browser.start()
+    dialog = SettingsDialog(browser.window, "Blocking and privacy")
+    box = next(b for b in dialog.findChildren(QComboBox) if b.findData("hide") >= 0)
+    box.setCurrentIndex(box.findData("no"))
+    assert browser.context.settings["cookie_notices"] == "no"
+    dialog.close()

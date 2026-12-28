@@ -459,12 +459,11 @@ class SettingsDialog(QDialog):
 
     def _privacy(self, lay: QVBoxLayout) -> None:
         self._check(lay, "blocking", "Block ads and trackers", f"{self._ctx.blocker.rules:,} rules in use.")
-        f = form()
+        f = self._form(lay)
         f.addRow(
             "Cookie notices",
             self._choice("cookie_notices", [("", "Leave them"), ("no", "Say no to them"), ("hide", "Hide them")]),
         )
-        lay.addLayout(f)
         self._note(
             lay,
             "Saying no presses the button that refuses, or switches off all that can be, and leaves a notice alone that has only a yes. "

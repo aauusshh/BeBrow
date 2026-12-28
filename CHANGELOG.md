@@ -11,7 +11,7 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 **Cookie notices**
 
-- They can be told no, by themselves. Bebrow presses the button that refuses, or switches off all that can be, and leaves a notice alone that offers only a yes. **Settings > Privacy** has the choice between leaving them, saying no and hiding them.
+- They can be told no, by themselves. Bebrow presses the button that refuses, or switches off all that can be, and leaves a notice alone that offers only a yes. **Settings > Privacy and protection** has the choice between leaving them, saying no and hiding them.
 
 **Address field, keyboard and video**
 
