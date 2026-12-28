@@ -27,7 +27,11 @@ static class DayTests
         Runner.Add(Memory_by_live_tabs);
         Runner.Add(Day_extensions);
         Runner.Add(Day_store);
-        Runner.Add(Day_noes);
+        Runner.Add(Day_noes_1);
+        Runner.Add(Day_noes_2);
+        Runner.Add(Day_noes_3);
+        Runner.Add(Day_noes_4);
+        Runner.Add(Day_noes_5);
     }
 
     static void Note(string what)
@@ -74,7 +78,13 @@ static class DayTests
     }
 
     /// <summary>Real sites with cookie notices: as they come, then with "Say no to them", then as they come again, which shows whether the no was kept.</summary>
-    static async Task Day_noes(Tester t)
+    static Task Day_noes_1(Tester t) => Noes(t, 1);
+    static Task Day_noes_2(Tester t) => Noes(t, 2);
+    static Task Day_noes_3(Tester t) => Noes(t, 3);
+    static Task Day_noes_4(Tester t) => Noes(t, 4);
+    static Task Day_noes_5(Tester t) => Noes(t, 5);
+
+    static async Task Noes(Tester t, int part)
     {
         const string notice = """
             (()=>{for(const f of document.querySelectorAll('iframe'))if(/sp_message|consent|cookie|trustarc/i.test(f.id+f.title+f.src)&&f.checkVisibility()&&f.getBoundingClientRect().height>60)return 'frame '+(f.title||f.id);
@@ -86,14 +96,14 @@ static class DayTests
             "https://www.dw.com/en/", "https://www.ikea.com/de/de/", "https://www.booking.com/", "https://www.trustpilot.com/", "https://www.gov.uk/", "https://european-union.europa.eu/index_en", "https://www.elpais.com/", "https://www.repubblica.it/",
             "https://www.nos.nl/", "https://www.cookiebot.com/en/", "https://usercentrics.com/", "https://www.onetrust.com/", "https://www.bahn.de/", "https://www.lufthansa.com/de/en/homepage", "https://www.nature.com/", "https://www.reuters.com/", "https://www.ft.com/", "https://www.unity.com/", "https://www.docker.com/"];
         await t.Start(s => { s["block_third_party_cookies"] = false; });
-        foreach (var site in sites) await Step(site, async () =>
+        foreach (var site in sites.Chunk(6).ElementAt(part - 1)) await Step(site, async () =>
         {
             var said = new List<string>();
             foreach (var way in new[] { "", "no", "" })
             {
                 t.B.Settings["cookie_notices"] = way;
-                await Go(t, site, 20);
-                await Wait(way == "no" ? 13500 : 7000);
+                await Go(t, site, 9);
+                await Wait(way == "no" ? 13000 : 4500);
                 said.Add(await Str(t.W.Current!, notice));
                 if (way == "no") t.Shot("day-no-" + Address.Host(site));
                 t.W.CloseTab(t.W.Current!);
