@@ -137,6 +137,8 @@ if len(sys.argv) > 2:
 print(d.execute("select url, title, folder from bookmarks").fetchall(), [r[0] for r in d.execute("select url from history order by url")])
 '@
 function Stock {
+  # On a slow line the page is not there yet when Browse closes Bebrow, and then it is not in the history either.
+  foreach ($again in 1..3) { if ((python $Library "$Data\library.db") -match 'example.com') { break }; Browse }
   python $Library "$Data\library.db" add | Out-Null
   $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; $s.theme = 'dark'; $s.live_tab_limit = 9; if ($s.PSObject.Properties['live_tabs']) { $s.live_tabs = 'number' }; $s | ConvertTo-Json -Depth 9 | Set-Content "$Data\settings.json"
   $had = python $Library "$Data\library.db"; Check ($had -match 'Keep me' -and $had -match 'example.com') "before: $had"
