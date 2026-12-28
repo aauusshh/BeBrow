@@ -100,10 +100,10 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
     static async Task Frames(Scene s)
     {
         await s.Also("/inner", "<!doctype html><body><p>Words in a frame</p><button onclick=\"parent.document.title='pressed '+event.isTrusted\">Frame button</button>");
-        await s.Show("<div style='height:1500px'>Top</div><iframe src=/inner width=400 height=200 style='border:7px solid;padding:9px'></iframe><iframe src='http://ads.other.example/inner' width=400 height=200></iframe>");
+        await s.Show("<div style='height:1500px'>Top</div><iframe src=/inner width=400 height=200 style='border:7px solid;padding:9px'></iframe><iframe src='http://parts.other.example/inner' width=400 height=200></iframe>");
         await Task.Delay(300);
         var text = await s.Read();
-        Has(text, "Words in a frame", "(a part from ads.other.example that was not read)");
+        Has(text, "Words in a frame", "(a part from parts.other.example that was not read)");
         Same(Regex.Matches(text, "Words in a frame").Count, 1);
         await s.Do(Click("Frame button"));
         Same(await s.Run("document.title"), "pressed true");

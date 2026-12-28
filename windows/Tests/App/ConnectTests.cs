@@ -241,7 +241,7 @@ static class ConnectTests
         var again = g.Ask(new("Send this?", "", "", (Card.Yes, "Send"), (Card.No, "No")) { Tab = tab.Id }, default);
         Same(w.Current, tab.Tab);
         // The window closes instead of an answer.
-        w.Close();
+        w.AskCloseWindow();
         Same(await again.WaitAsync(TimeSpan.FromSeconds(5)), Card.No);
         Same(g.Tabs.Count, 0);
     }
@@ -329,10 +329,10 @@ static class ConnectTests
         tab.Go(Site.Local + "/other");
         await Loaded(tab.Tab);
         // The person closes their own window first. The app's is the last one.
-        t.B.Windows.First(w => w.Guest is null).Close();
+        t.B.Windows.First(w => w.Guest is null).AskCloseWindow();
         await Until(() => t.B.Windows.Count == 1, "the person's window to close");
         Check(!t.Quit && t.W.Guest == g);
-        t.W.Close();
+        t.W.AskCloseWindow();
         await Until(() => t.Quit, "Bebrow to end");
         await t.Stop();
         await t.StartIn(folder, Calm);
@@ -398,9 +398,11 @@ static class ConnectTests
         await Click(tab, "[...document.querySelectorAll('button')].find(b=>b.textContent=='Copy the command')");
         await Wait(200);
         Same(Copied(), Setup.Program);
+        await Js(tab, "scrollTo(0,9999)");
         await Click(tab, "[...document.querySelectorAll('button')].find(b=>b.textContent=='Remove')");
         await Until(() => t.B.Connections.Allowed.Count == 0, "the app to be forgotten");
         await Until(async () => (await Str(tab, "document.body.innerText")).Contains("None yet"), "the list to be empty");
+        await Js(tab, "scrollTo(0,0)");
         await Click(tab, "document.querySelector('.row.check input')");
         await Until(() => !t.B.Connections.Open, "the switch to work");
     }
