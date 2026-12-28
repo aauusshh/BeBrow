@@ -17,6 +17,12 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 - Cookie notices that sit in a part of the page of its own, such as the one of bahn.de, are found and told no too.
 
+**Tests**
+
+- On a real Windows, Bebrow found a higher version by itself, on this computer and on GitHub, installed it with one press, and had the same tabs, bookmarks, history and settings afterwards. Two open profiles came back too.
+- Refused, and nothing changed: another key, a changed description, a changed, shorter or longer file, an address without encryption, an older version, and a file that was changed on the disk before it was opened.
+- The page that makes the key was used in Edge on a real Windows, and an update signed with that key was accepted.
+
 ## 0.4.0
 
 **Several computers**

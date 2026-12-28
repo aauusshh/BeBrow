@@ -15,7 +15,7 @@ static class Updates
     static Browser _b = null!;
     static string _url = "", _key = "";
     static UpdateFile? _found;
-    static bool _busy, _ready;
+    static bool _busy, _ready, _waits;
     static JsonMap _kept = [];
     static int _round; // counts the starts, so that an answer which comes late does not reach the next Bebrow in the same process
 
@@ -38,7 +38,7 @@ static class Updates
 
     public static void Start(Browser b)
     {
-        (_b, _url, _key, _found, _busy, _ready) = (b, "", "", null, false, false);
+        (_b, _url, _key, _found, _busy, _ready, _waits) = (b, "", "", null, false, false, false);
         var round = ++_round;
         if (Files.ReadJson(Path.Combine(Place, "update.json")) is JsonMap m && UpdateFile.Allowed(m.Text("url")) && m.Text("key").Length > 0) (_url, _key) = (m.Text("url"), m.Text("key"));
         _kept = Files.ReadJson(Notes) as JsonMap ?? [];
@@ -171,7 +171,14 @@ static class Updates
     static void Offer()
     {
         if (!_ready || _b.Quitting || Library.Now - _kept.Number("offered") is >= 0 and < Day) return;
-        if (_b.Front is not { Minimised: false, IsFull: false } w || w.Info.Visible) { var round = _round; Later.After(30_000, () => { if (round == _round) Offer(); }); return; }
+        if (_b.Front is not { Minimised: false, IsFull: false } w || w.Info.Visible)
+        {
+            if (_waits) return;
+            _waits = true;
+            var round = _round;
+            Later.After(30_000, () => { if (round == _round) { _waits = false; Offer(); } });
+            return;
+        }
         _kept["offered"] = (double)Library.Now;
         Keep();
         w.Info.Ask($"Bebrow {_found!.Version} is ready. Your tabs come back after the restart.", [("What is new", () => w.NewTab(News)), ("Later", w.Info.Hide), ("Update and restart", () => Install(w))], w.Info.Hide);
