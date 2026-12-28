@@ -10,7 +10,7 @@ $root = Resolve-Path "$PSScriptRoot\..\.."; $win = "$root\windows"
 New-Item -ItemType Directory -Force $Out | Out-Null; $Out = (Resolve-Path $Out).Path
 $z = "$Out\payload"; if (Test-Path $z) { Remove-Item $z -Recurse }
 New-Item -ItemType Directory "$z\all\lists" | Out-Null
-$v = if ($Version) { @("-p:Version=$Version") } else { @() }
+$v = @(if ($Version) { "-p:Version=$Version" })
 function Publish($project, $rid, $to, $more = @()) {
   dotnet publish "$win\$project" -c Release -r $rid -o $to --nologo -v q @v @more
   if ($LASTEXITCODE) { throw "$project did not build for $rid" }
