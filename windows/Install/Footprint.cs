@@ -9,6 +9,8 @@ public static class Footprint
     public const string AppId = "Bebrow.Bebrow";
     public const string Exe = "Bebrow.exe", Remover = "Remove Bebrow completely.exe", Setup = "BebrowSetup.exe";
     public const string Publisher = "Aayush Dhakal";
+    /// <summary>The window by which “Bebrow.exe --mcp”, started by an AI app, is known.</summary>
+    public const string Passing = "BebrowListener-Bridge";
 
     /// <summary>The program folder. A name with a * stands for any version of that file.</summary>
     public static readonly string[] ProgramFiles =

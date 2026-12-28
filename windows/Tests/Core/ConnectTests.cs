@@ -21,7 +21,7 @@ public class ConnectTests
 
     [Theory]
     [InlineData("Send"), InlineData("SEND  MESSAGE"), InlineData("Post"), InlineData("Delete"), InlineData("Remove from list"), InlineData("Accept all"), InlineData("I agree"), InlineData("OK"), InlineData("Confirm"), InlineData("Download"), InlineData("S\u200bend")]
-    [InlineData("Löschen"), InlineData("Envoyer"), InlineData("पठाउनुहोस्"), InlineData("हटाउनुहोस्"), InlineData("送信する"), InlineData("삭제"), InlineData("Удалить"), InlineData("حذف")]
+    [InlineData("Löschen"), InlineData("Envoyer"), InlineData("पठाउनुहोस्"), InlineData("हटाउनुहोस्"), InlineData("送信する"), InlineData("삭제"), InlineData("Удалить"), InlineData("حذف"), InlineData("Dismiss and delete"), InlineData("Hide and block")]
     public void These_are_asked_about_each_time(string name) => Assert.Equal(Leave.Each, Press(name));
 
     [Theory]

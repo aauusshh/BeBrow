@@ -94,8 +94,8 @@ static unsafe class Program
     static int Bridge()
     {
         var bridge = new Connecting.Bridge(Console.OpenStandardInput(), Console.OpenStandardOutput(), Built.Text("connect/server/tools.json"), Browser.Version, Connections.Enter);
-        // An update or a removal asks every Bebrow to close, this one too.
-        _listener = "BebrowListener-Bridge";
+        // A removal asks every Bebrow to close, this one too. A new version leaves it alone: see Running.InTheWay.
+        _listener = Install.Footprint.Passing;
         Listen();
         Task.Run(bridge.Run).ContinueWith(_ => Environment.Exit(0), TaskScheduler.Default);
         Win.Loop();

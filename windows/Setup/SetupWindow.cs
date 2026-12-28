@@ -70,7 +70,7 @@ sealed class SetupWindow : Dialog
 
     // -- 2: Bebrow must not be open ------------------------------------------------------------------------------------------
 
-    List<int> Open() => Running.Find([Path.Combine(_folder, Footprint.Exe)], null, null);
+    List<int> Open() => Running.InTheWay(Path.Combine(_folder, Footprint.Exe));
 
     void Begin()
     {

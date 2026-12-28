@@ -54,7 +54,7 @@ public sealed class Installer(Stream payload, string version, Places at)
         using var zip = new ZipArchive(payload, ZipArchiveMode.Read, true);
         var parts = zip.Entries.Where(e => e.Name.Length > 0 && (e.FullName.StartsWith("all/", StringComparison.Ordinal) || e.FullName.StartsWith(Kind + "/", StringComparison.Ordinal))).ToList();
         if (!parts.Any(p => p.Name == Footprint.Exe)) throw new Failed("This installer holds no Bebrow for this kind of computer.");
-        var done = new List<(string Real, bool HadOld)>();
+        var done = new List<(string Real, string Old)>();
         var fresh = new List<string>();
         long total = 0;
         try
@@ -75,23 +75,35 @@ public sealed class Installer(Stream payload, string version, Places at)
             }
             foreach (var real in fresh)
             {
-                var had = File.Exists(real);
-                if (had) Move(real, real + ".bebrow-old");
-                done.Add((real, had));
+                var old = File.Exists(real) ? Aside(real) : "";
+                if (old.Length > 0) Move(real, old);
+                done.Add((real, old));
                 Move(real + ".bebrow-new", real);
             }
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException or InvalidDataException or Failed)
         {
             // Back to how it was.
-            foreach (var (real, had) in Enumerable.Reverse(done))
-                try { if (had) { File.Delete(real); File.Move(real + ".bebrow-old", real); } else File.Delete(real); }
+            foreach (var (real, old) in Enumerable.Reverse(done))
+                try { File.Delete(real); if (old.Length > 0) File.Move(old, real); }
                 catch (Exception y) when (y is IOException or UnauthorizedAccessException) { }
             foreach (var real in fresh) Drop(real + ".bebrow-new");
             throw x is Failed ? x : new Failed(x is UnauthorizedAccessException ? "Windows does not let Bebrow write to this folder." : x is InvalidDataException ? "The installer is damaged. Please download it again." : x.Message);
         }
-        foreach (var real in fresh) Drop(real + ".bebrow-old");
+        foreach (var (_, old) in done) if (old.Length > 0) Drop(old);
         return total;
+    }
+
+    /// <summary>Where the old file goes. One that is still running, for an AI app, can change its name but not be deleted, so the
+    /// next version finds it there. The remover knows all these names.</summary>
+    static string Aside(string real)
+    {
+        for (var i = 1; ; i++)
+        {
+            var old = i == 1 ? real + ".bebrow-old" : $"{real}.{i}.bebrow-old";
+            Drop(old);
+            if (!File.Exists(old) || i == 50) return old;
+        }
     }
 
     static void Move(string from, string to)

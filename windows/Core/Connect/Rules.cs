@@ -87,8 +87,13 @@ public sealed class Rules
         // “Dismiss sign-in info” puts something away. It signs nobody in.
         var away = _away.Any(p => $"{text} ".StartsWith(p, StringComparison.Ordinal));
         text = $" {text} ";
-        foreach (var (p, k) in _phrases) if (text.Contains($" {p} ", StringComparison.Ordinal) && !(away && k == Does.Account)) return k;
-        foreach (var w in words) if (_kinds.TryGetValue(w, out var k) && !(away && k == Does.Account)) return k;
+        if (away)
+        {
+            foreach (var (p, k) in _phrases) if (k == Does.Account) text = text.Replace($" {p} ", " ", StringComparison.Ordinal);
+            words = [.. Split(text).Where(w => _kinds.GetValueOrDefault(w) != Does.Account)];
+        }
+        foreach (var (p, k) in _phrases) if (text.Contains($" {p} ", StringComparison.Ordinal)) return k;
+        foreach (var w in words) if (_kinds.TryGetValue(w, out var k)) return k;
         foreach (var (w, k) in _joined) if (label.Contains(w, StringComparison.Ordinal)) return k;
         return Does.Nothing;
     }
