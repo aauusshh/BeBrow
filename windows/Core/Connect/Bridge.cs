@@ -118,7 +118,12 @@ public sealed class Bridge
 
     async Task<Lines> Connect()
     {
-        var (pipe, secret) = await _open();
+        Stream? pipe = null;
+        var secret = "";
+        // Bebrow may be starting just now, or a new version is being put in, so it gets a few seconds.
+        for (var until = Environment.TickCount64 + 4000; pipe is null; )
+            try { (pipe, secret) = await _open(); }
+            catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException && Environment.TickCount64 < until) { await Task.Delay(250); }
         var line = new Lines(pipe, pipe);
         await line.Say(new() { ["hello"] = 1, ["secret"] = secret, ["client"] = _client });
         if (Json.TryParse(await line.Next()) is not JsonMap m || !m.Flag("ok")) throw new IOException("not let in");

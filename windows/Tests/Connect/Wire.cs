@@ -33,7 +33,7 @@ sealed class Gate : IDisposable
     {
         if (Door.Read(await System.IO.File.ReadAllTextAsync(file)) is not { } door) throw new IOException("no door");
         var pipe = new NamedPipeClientStream(".", door.Pipe.Replace(@"\\.\pipe\", ""), PipeDirection.InOut, PipeOptions.Asynchronous);
-        await pipe.ConnectAsync(3000);
+        await pipe.ConnectAsync(1000);
         return (pipe, door.Secret);
     }
 
@@ -84,6 +84,24 @@ partial class Scene
                 Same((await app.Ask("tools/list")).Map("result")!.List("tools").Count, 6);
                 var closed = (await app.Ask("tools/call", new() { ["name"] = "read", ["arguments"] = new JsonMap() })).Map("result")!;
                 Check(closed.Flag("isError") && ((JsonMap)closed.List("content")[0]!).Text("text").Contains("Ask the person to open Bebrow"));
+                Same(await app.End(), 0);
+            }
+            // Bebrow is starting, or has just closed and opens again: the step waits a little, and the connection stays the same.
+            using (var app = new McpApp(program, args, Path.Combine(folder, "connect.json")))
+            {
+                await app.Ask("initialize", new() { ["protocolVersion"] = "2025-06-18", ["clientInfo"] = new JsonMap { ["name"] = "early", ["version"] = "1" } });
+                for (var i = 0; i < 2; i++)
+                {
+                    var asked = app.Ask("tools/call", new() { ["name"] = "tabs", ["arguments"] = new JsonMap() });
+                    await Task.Delay(1500);
+                    Check(!asked.IsCompleted);
+                    using (new Gate(folder, n => s.Worker.Call))
+                    {
+                        var r = (await asked).Map("result")!;
+                        Check(!r.Flag("isError"), Json.Write(r));
+                    }
+                    await Task.Delay(300);
+                }
                 Same(await app.End(), 0);
             }
             using var gate = new Gate(folder, n => { names.Add(n); return s.Worker.Call; });

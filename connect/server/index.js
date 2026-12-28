@@ -15,21 +15,31 @@ let client = '', line = null, next = 1;
 const waiting = new Map(), calls = new Map();
 
 const send = m => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
+process.stdout.on('error', () => process.exit(0)); // the app is gone
 const words = (text, isError) => ({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) });
 
 // -- Bebrow -----------------------------------------------------------------------------------------------------------
 
-// Opened with the first step, not with the app: an app that only starts leaves Bebrow in peace.
+// Opened with the first step, not with the app: an app that only starts leaves Bebrow in peace. Bebrow may be starting just now,
+// or a new version is being put in, so it gets a few seconds.
 function connect() {
-  return line ??= new Promise((done, fail) => {
-    let door;
+  return line ??= (async () => {
+    for (const until = Date.now() + 4000; ; await new Promise(on => setTimeout(on, 250)))
+      try { return await enter(); } catch (e) { if (e.message !== CLOSED || Date.now() > until) throw e; }
+  })().catch(e => { line = null; throw e; });
+}
+
+function enter() {
+  return new Promise((done, fail) => {
+    let door, open = false;
     try { door = JSON.parse(fs.readFileSync(where, 'utf8')); } catch { throw new Error(CLOSED); }
     const socket = net.connect(door.pipe), end = why => {
+      socket.destroy();
+      if (!open) return fail(new Error(why));
+      open = false;
       line = null;
-      fail(new Error(why));
       for (const answer of waiting.values()) answer(words(why, true));
       waiting.clear();
-      socket.destroy();
     };
     socket.setEncoding('utf8');
     socket.on('error', () => end(CLOSED));
@@ -37,7 +47,7 @@ function connect() {
     socket.on('connect', () => socket.write(JSON.stringify({ hello: 1, secret: door.secret, client }) + '\n'));
     readline.createInterface({ input: socket, crlfDelay: Infinity }).on('line', l => {
       const m = JSON.parse(l);
-      if (m.ok) done(socket);
+      if (m.ok) { open = true; done(socket); }
       else if (m.no) end(m.no);
       else if (waiting.has(m.id)) {
         const answer = waiting.get(m.id);
@@ -45,7 +55,7 @@ function connect() {
         answer({ content: [...(m.picture ? [{ type: 'image', data: m.picture, mimeType: 'image/jpeg' }] : []), { type: 'text', text: m.text }], ...(m.failed ? { isError: true } : {}) });
       }
     });
-  }).catch(e => { line = null; throw e; });
+  });
 }
 
 async function step(asked, tool, input) {

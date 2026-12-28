@@ -55,7 +55,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static Scene()
     {
-        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
+        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(NumbersInPieces); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
@@ -238,6 +238,9 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Has(await s.Do(Type("Where", "Pokhara")), "Something lies over “Where”: “Sign in, save money", "button Dismiss sign-in info.]", "Close it first");
         Has(await s.Do(Click("Dismiss sign-in info."), Type("Where", "Pokhara")), "field Where: Pokhara]");
         Same(s.Cards.Count, 1); // putting a notice away signs nobody in; the one question was about the site
+        // A cover that comes from another site cannot be read, but it is said whose it is.
+        await s.Show("<label>Search <input id=q></label><div style='position:fixed;inset:0;z-index:9'><iframe src='http://parts.other.example/inner' style='width:100%;height:100%;border:0'></iframe></div>");
+        Has(await s.Do(Type("Search", "kettle")), "A part from parts.other.example lies over “Search”", "look shows a picture of it");
         // An app that fills the window itself is no notice, and neither is a banner that leaves the page free.
         Check(!(await s.Show("<div style='position:fixed;inset:0;overflow:auto'><h1>Mail</h1><p>All of the page stands in here</p><button>Write</button></div>")).Contains("in front"));
         Check(!(await s.Show("<h1>Shop</h1><p>Tea</p><div role=dialog style='position:fixed;left:0;right:0;bottom:0;height:80px;background:#eee'>Cookies <button>Reject all</button></div>")).Contains("in front"));
@@ -295,13 +298,30 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         await s.Show("""
             <table><tr><td>Loan Amount<td><input name=c1></tr><tr><td>Loan Term<td><input name=c2> years</table>
             <div>Text</div><div><span><input type=radio name=t id=a checked><label for=a>Standard</label></span><span><input type=radio name=t id=b onchange="document.title='large'"><label for=b>Large</label></span></div>
+            <div>Color</div><div><ul><li><div><form><div><input type=radio name=m id=e checked><label for=e>Standard</label></div><div><input type=radio name=m id=f onchange="document.title+=' dark'"><label for=f>Large</label></div></form></div></li></ul></div>
             <div>Width</div><div><span><input type=radio name=w id=c checked><label for=c>Standard</label></span><span><input type=radio name=w id=d><label for=d>Large</label></span></div>
             <a href=/search>Search the shop</a>
             """);
-        await s.Do(Type("Loan Amount", "500000"), Type("Loan Term", "5"), Click("Text Large"));
-        Same(await s.Run("document.querySelector('[name=c1]').value+' '+document.querySelector('[name=c2]').value+' '+document.title"), "500000 5 large");
+        await s.Do(Type("Loan Amount", "500000"), Type("Loan Term", "5"), Click("Text Large"), Click("Color Large"));
+        Same(await s.Run("document.querySelector('[name=c1]').value+' '+document.querySelector('[name=c2]').value+' '+document.title"), "500000 5 large dark");
         Has(await s.Do(Type("Search the shop", "tea")), "There is no field called “Search the shop”", "Search the shop]", "field c1");
         Has(await s.Do(Click("Shop")), "[");
+    }
+
+    /// <summary>Numbers whose digits stand in several pieces: what a person reads there is what the app gets.</summary>
+    static async Task NumbersInPieces(Scene s)
+    {
+        const string Css = "<style>.a{position:relative;font-size:28px}.h{position:absolute;opacity:0}.off{position:absolute;left:-9999px}.c{position:relative;top:-9px;font-size:13px}.n{display:none}</style>";
+        string Amazon(string whole, string part, string tag) => $"<{tag} class=a><span class=off>${whole}.{part}</span><span aria-hidden=true><span class=c>$</span><span>{whole}<span class=h>.</span></span><span class=c>{part}</span></span></{tag}>";
+        var text = await s.Show(Css + $"""
+            <p>Kettle {Amazon("41", "99", "span")}</p><p>Pot {Amazon("1,279", "05", "a href=/pot").Replace("</a href=/pot>", "</a>")}</p>
+            <p>Pan <span class=a>$<span>24</span><span class=n>.</span>
+              <span class=c>95</span></span></p>
+            <p>Cup <span class=a>$<span>19</span><sup>99</sup></span></p><p>Jug <a href=/jug class=a>$<span>18</span><sup>49</sup></a></p>
+            <p>Mass 10<sup>12</sup> kg on 464 km<sup>2</sup>, see <a href=/m>10<sup>12</sup> kg on 464 km<sup>2</sup></a></p>
+            <p style="font-size:40px">0.93<span style="font-size:26px">712375</span> EUR</p><p>Tel <b>98</b><i>41</i><b>23</b></p>
+            """);
+        Has(text, "Kettle $41.99", "Pot [$1,279.05]", "Pan $24.95", "Cup $19 99", "Jug [$18 49]", "Mass 10^12 kg on 464 km^2, see [10^12 kg on 464 km^2]", "0.93712375 EUR", "Tel 984123");
     }
 
     /// <summary>A page that arrives in pieces is waited for, and when that takes too long, it is said that the end is missing.</summary>

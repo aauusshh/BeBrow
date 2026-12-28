@@ -83,11 +83,11 @@ public sealed class Hands(IPage page, string script, Rules rules)
     /// <summary>Where a control can be pressed right now.</summary>
     /// <param name="middle">Scroll it to the middle, away from bars at the top and bottom that lie over the page.</param>
     /// <summary>What lay over the last control that could not be reached: its first words, and the numbers of its buttons.</summary>
-    public (string Name, List<int> Inside) Over { get; private set; } = ("", []);
+    public (string Name, List<int> Inside, string Frame) Over { get; private set; } = ("", [], "");
 
     (Control?, double, double, string) Note(JsonMap m)
     {
-        Over = m.Map("by") is { } by ? (Guard.Plain(by.Text("n")), [.. by.List("rs").OfType<double>().Select(r => (int)r)]) : ("", []);
+        Over = m.Map("by") is { } by ? (Guard.Plain(by.Text("n")), [.. by.List("rs").OfType<double>().Select(r => (int)r)], Guard.Plain(by.Text("f"))) : ("", [], "");
         return (m.ContainsKey("r") ? Control.From(m) : null, m.Number("x"), m.Number("y"), m.Text("why"));
     }
 

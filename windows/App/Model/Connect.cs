@@ -113,7 +113,7 @@ sealed class Connections(Browser b)
     {
         if (Door.Read(await System.IO.File.ReadAllTextAsync(File)) is not { } door) throw new IOException("no door");
         var pipe = new NamedPipeClientStream(".", door.Pipe[(door.Pipe.LastIndexOf('\\') + 1)..], PipeDirection.InOut, PipeOptions.Asynchronous);
-        await pipe.ConnectAsync(3000);
+        await pipe.ConnectAsync(1000);
         return (pipe, door.Secret);
     }
 

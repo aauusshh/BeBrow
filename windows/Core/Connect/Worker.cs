@@ -583,8 +583,9 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     /// <summary>In words for the app, with the buttons of what is in the way, so that it can be closed without looking again.</summary>
     static string InTheWay(State s, Control c)
     {
-        var (name, inside) = s.Hands.Over;
+        var (name, inside, frame) = s.Hands.Over;
         var buttons = inside.Select(r => s.Page!.Controls.GetValueOrDefault(r)).OfType<Control>().Select(b => (b with { Numbered = true }).Say(Site(s.Tab.Url))).ToList();
+        if (frame.Length > 0 && buttons.Count == 0) return $"A part from {(frame == "?" ? "another site" : frame)} lies over “{Guard.Shorten(c.Name, 60)}”. Bebrow does not read parts from other sites; look shows a picture of it.";
         if (name.Length == 0 && buttons.Count == 0) return Cannot(c, "covered");
         return $"Something lies over “{Guard.Shorten(c.Name, 60)}”{(name.Length > 0 ? $": “{name}”" : "")}. {(buttons.Count > 0 ? $"In it: {string.Join(" ", buttons)}. " : "")}Close it first.";
     }

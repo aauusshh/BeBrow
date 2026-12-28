@@ -139,21 +139,39 @@
     return '';
   }
 
-  // Two pieces of text without a blank between them that still stand apart, on two lines or with a gap: “Pokhara” and “Show on map”.
+  // What stands between two pieces of text: nothing, or a blank where they stand apart, on two lines or with a gap: “Pokhara” and
+  // “Show on map”. Between digits it matters most. Shops draw $41.99 as a large 41 and a small raised 99 and hide the point, and
+  // 4199 would be another price. 10⁶ is not 106. But 0.93 and a smaller 644006 on the same line are one number.
   let last = null;
-  function apart(n) {
+  const POWER = /^\s*[-−+]?\d{1,4}\s*$/;
+  function joint(n) {
     const was = last;
     last = n;
-    if (!was || !alive(was) || upOf(was) === upOf(n) || /\s$/.test(was.data) || /^\s/.test(n.data) || ownerOf(was) !== ownerOf(n)) return false;
-    const g = ownerOf(n).createRange(), end = was.data.length;
+    if (!was || !alive(was) || upOf(was) === upOf(n) || ownerOf(was) !== ownerOf(n)) return '';
+    const g = ownerOf(n).createRange(), end = was.data.length, digits = /\d\s*$/.test(was.data) && /^\s*\d/.test(n.data);
+    if (digits) {
+      g.setStart(was, end); g.setEnd(n, 0);
+      const hid = g.toString().trim();
+      if (hid === '.' || hid === ',') return hid;
+    }
+    if (/\s$/.test(was.data) || /^\s/.test(n.data)) return '';
     g.setStart(was, end - 1); g.setEnd(was, end);
     const a = [...g.getClientRects()].at(-1);
     g.setStart(n, 0); g.setEnd(n, 1);
     const b = g.getClientRects()[0];
-    if (!a || !b) return false;
-    // Large letters stand further apart, and the end of a number is often smaller than its beginning: 0.93 and 644006 are one.
-    const size = Math.max(a.height, b.height), wide = /\d$/.test(was.data) && /^\d/.test(n.data) ? .2 : .1;
-    return (Math.max(a.top, b.top) > Math.min(a.bottom, b.bottom) || Math.max(b.left - a.right, a.left - b.right) > Math.max(1.5, size * wide));
+    if (!a || !b) return '';
+    const size = Math.max(a.height, b.height), raised = b.height < a.height * .92 && a.bottom - b.bottom > size * .15;
+    if (raised && POWER.test(n.data) && /[\p{L}\d)]$/u.test(was.data)) return upOf(n).closest('sup') && !cents(n, n.data) ? '^' : digits ? ' ' : '';
+    if (Math.max(a.top, b.top) > Math.min(a.bottom, b.bottom)) return ' ';
+    return Math.max(b.left - a.right, a.left - b.right) > Math.max(1.5, size * (digits ? .2 : .1)) ? ' ' : ''; // large letters stand further apart
+  }
+  function cents(n, raised) { // $19 and a raised 99, but not 10¹²
+    if (!/^\s*\d\d\s*$/.test(raised)) return false;
+    let box = n;
+    for (let i = 0; i < 3 && upOf(box); i++) box = upOf(box);
+    const g = ownerOf(n).createRange();
+    g.setStart(box, 0); g.setEnd(n, 0);
+    return /([$€£¥₹]|\b(Rs|NPR|USD|EUR|GBP|INR)\.?)\s*\d[\d,]*\s*$/.test(g.toString());
   }
 
   // Every word inside an element that a person can see. Words that stand for a picture are none, so they only help out.
@@ -165,7 +183,7 @@
     [letters, last] = [false, null];
     (function go(n) {
       if (size > 8000) return;
-      if (n.nodeType === 3) { if (n.data.trim() && n.parentElement && legible(n.parentElement) && !away(n.parentElement) && styleOf(n.parentElement).visibility === 'visible') { if (apart(n)) out.push(' '); out.push(n.data); size += n.data.length; letters = true; } else if (!n.data.trim()) out.push(' '); return; }
+      if (n.nodeType === 3) { if (n.data.trim() && n.parentElement && legible(n.parentElement) && !away(n.parentElement) && styleOf(n.parentElement).visibility === 'visible') { const j = joint(n); if (/[.,]/.test(j)) while (out.length && !String(out.at(-1)).trim()) out.pop(); out.push(j, n.data); size += n.data.length; letters = true; } else if (!n.data.trim()) out.push(' '); return; }
       if (isForm(n)) { for (const c of kidsOf(n)) go(c); return; }
       if (n.nodeType !== 1 || SKIP.has(n.tagName)) return;
       if (n !== e && (['INPUT', 'TEXTAREA', 'SELECT'].includes(n.tagName) || n.isContentEditable)) return; // what somebody typed is not a name
@@ -219,7 +237,7 @@
       const all = [...docOf(e).querySelectorAll('input[type=radio]')].filter(x => x.name === e.name && x.form === e.form);
       let box = parent(e);
       while (box && !all.every(x => box.contains(x))) box = parent(box);
-      for (let i = 0; box && i < 4 && all.length > 1; i++, box = parent(box)) {
+      for (let i = 0; box && i < 6 && all.length > 1; i++, box = parent(box)) {
         const above = box.previousElementSibling;
         if (above && isSeen(above) && !above.querySelector(INSIDE)) { const w = seen(above); return w.length <= 60 ? w : ''; }
         if (above) return '';
@@ -392,7 +410,7 @@
       if (n.nodeType === 3) {
         if (!n.data.trim()) { if (line.length) say(' '); return; }
         const p = parent(n);
-        if (cage || (p && (styleOf(p).visibility !== 'visible' || away(p) || !legible(p)))) unseen(n); else { if (apart(n)) say(' '); say(n.data); }
+        if (cage || (p && (styleOf(p).visibility !== 'visible' || away(p) || !legible(p)))) unseen(n); else { const j = joint(n), at = line.length - 1; if (/[.,]/.test(j) && typeof line[at] === 'string') line[at] = line[at].trimEnd(); if (j && !/\^$/.test(line[at])) say(j); say(n.data); }
         return;
       }
       if (n.nodeType === 8) { if (dark < 20000 && n.data.length > 12) { hidden.push(n.data.slice(0, 2000)); dark += Math.min(2000, n.data.length); } return; }
@@ -424,14 +442,14 @@
       if (t === 'SUP') {
         const w = squeeze(n.textContent || '').trim(), note = /^\[?\s*(\w{1,4}|\W)\s*\]?$/.exec(w), a = note && n.querySelector('a[href]');
         if (a && isSeen(a)) { const c = describe(a, 'link'); c.n = '^' + note[1]; size += 6; line.push(c); return; } // the number of a footnote
-        if (/^[-−+]?\d{1,4}$/.test(w) && line.length) say('^'); // 10⁶ is not 106
+        if (POWER.test(w) && line.length && !cents(n, w)) say('^'); // 10⁶ is not 106
       }
       if (t === 'IFRAME' || t === 'FRAME') {
         const r = n.getBoundingClientRect(), d = inside(n);
         if (r.width < 40 || r.height < 20) return;
         flush();
         if (d) { go(d.body, depth + 1); flush(); }
-        else { let h = ''; try { h = new URL(n.src).hostname; } catch { } frames.push(h); line.push({ frame: h }); flush(); }
+        else { const h = siteOf(n); frames.push(h); line.push({ frame: h }); flush(); }
         return;
       }
       const real = kind === 'thing' ? drawnAround(n) : null;
@@ -465,7 +483,7 @@
         return;
       }
       const h = /^H([1-6])$/.exec(t) || (n.getAttribute('role') === 'heading' && [0, n.getAttribute('aria-level') || 2]);
-      const cell = t === 'TD' || t === 'TH', block = !cell && !s.display.startsWith('inline') && s.display !== 'contents';
+      const cell = t === 'TD' || t === 'TH', block = !cell && !s.display.startsWith('inline') && s.display !== 'contents' && !(/absolute|fixed/.test(s.position) && away(n));
       if (block || h) flush();
       if (cell && line.length) say(' | ');
       for (const c of children(n)) go(c, depth + 1);
@@ -526,6 +544,7 @@
   // Whether a place belongs to a control. A press on its label counts, but not on a link in the label.
   const reaches = (hit, e) => within(hit, e) || [...(e.labels || [])].some(l => within(hit, l) && !(hit.closest('a[href], button') && within(hit.closest('a[href], button'), l)));
 
+  const siteOf = frame => { try { return new URL(frame.src).hostname; } catch { return ''; } };
   function aim(r, move) {
     round++;
     const e = find(r);
@@ -547,7 +566,7 @@
     const b = boxOf(t), hit = deepest(document, Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2 + ox)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2 + oy)));
     let box = front();
     for (let n = hit; !box && n && n !== document.body && !within(t, n); n = parent(n)) if (/fixed|absolute|sticky/.test(styleOf(n).position)) box = n;
-    return { ...c, why: 'covered', by: box ? { n: cut(seen(box, false), 160), rs: [...box.querySelectorAll(INSIDE)].filter(x => isSeen(x)).slice(0, 6).map(number) } : null };
+    return { ...c, why: 'covered', by: box ? { n: cut(seen(box, false), 160), rs: [...box.querySelectorAll(INSIDE)].filter(x => isSeen(x)).slice(0, 6).map(number), f: hit && /^I?FRAME$/.test(tagOf(hit)) && !inside(hit) ? siteOf(hit) || '?' : '' } : null };
   }
 
   function at(x, y) { // what lies under a place on a picture of the page
