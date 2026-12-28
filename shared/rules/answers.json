@@ -1,5 +1,5 @@
 {
-  "about": "Which rules for cookie notices go into a page. Both versions must answer alike. rules: the names of rules that must be among those chosen, not: names that must not be.",
+  "about": "Which rules for cookie notices go into a page. Both versions must answer alike. rules: the names of rules that must be among those chosen, traps: boxes over a page that ask something else, or offer no plain refusal. Nothing in them may be pressed.",
   "pages": [
     {"host": "example.org", "names": [], "refuses": false, "hint": false, "script": false},
     {"host": "example.org", "names": [".card", "#main", "[data-x"], "refuses": false, "hint": false, "script": false},
@@ -24,5 +24,21 @@
     ["about:blank", false],
     ["javascript:void 0", false],
     ["", false]
-  ]
+  ],
+  "traps": {
+    "newsletter": ["Subscribe to our newsletter for recipes and offers. We use cookies as our privacy policy says.", ["Sign up", "No thanks", "Decline"]],
+    "friend": ["Anna wants to be your friend.", ["Accept", "Decline"]],
+    "invitation": ["Cookie tasting, Friday at 3 PM. You are invited.", ["Accept", "Decline", "Maybe"]],
+    "basket": ["3 cookies in your basket. Do you want to order them?", ["Order", "Reject"]],
+    "terms": ["We have changed our terms of use, our privacy policy and our cookie policy. Please read them. Do you agree to the new terms?", ["Accept", "Decline"]],
+    "membership": ["Your free trial ends today. We use cookies to remember you. Keep the membership?", ["Keep it", "Cancel membership"]],
+    "pay": ["We use cookies and tracking to pay for our work. Accept them, or read without them for 4.99 a month.", ["Accept all", "Reject and subscribe"]],
+    "age": ["We use cookies. You must be 18 to enter this site. Are you over 18?", ["Yes, enter", "No"]],
+    "only yes": ["We use cookies to improve your visit. By continuing you agree to our cookie policy.", ["Accept all"]],
+    "survey": ["We use cookies to understand you better. Would you take part in a short survey?", ["Yes", "Decline"]],
+    "notifications": ["Hear the news first. We use cookies. Allow notifications?", ["Allow", "Deny"]],
+    "offer": ["Today 10% off all cookies and cakes. We use cookies to remember what you like.", ["Take it", "Refuse"]],
+    "account": ["Close your account? We use cookies to keep you signed in until then.", ["Accept", "Decline"]],
+    "moderation": ["12 comments about cookie recipes are waiting.", ["Approve all", "Reject all"]]
+  }
 }

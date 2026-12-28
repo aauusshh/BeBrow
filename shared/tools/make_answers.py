@@ -189,9 +189,8 @@ def presses(steps: list[dict]) -> list[str]:
 
 
 def says_yes(rule: dict) -> bool:
-    """A few rules press "OK" on a notice that offers nothing else. Bebrow promised a no, so it leaves such a notice alone."""
-    all_of_it = presses(rule["optOut"])
-    return len(all_of_it) == 1 and bool(YES.search(all_of_it[0])) and not LESS.search(all_of_it[0])
+    """Some rules press "OK" where a notice offers nothing else, or have no other way. Bebrow promised a no and never a yes."""
+    return any(YES.search(x) and not LESS.search(x) for x in presses(rule["optOut"]))
 
 
 def main(package: Path, esbuild: str) -> None:

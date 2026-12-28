@@ -66,6 +66,70 @@ public class ShareTests
         static List<string> Said(Dictionary<string, Entry> all) => [.. all.Values.Select(e => $"{e.Url} {e.Title} {e.Folder}").Order(StringComparer.Ordinal)];
     }
 
+    /// <summary>Four computers work and write into a real folder at the very same time, while a copying service leaves half-written
+    /// files and second copies about. No bookmark may be lost, come back after it was removed, or stand there twice.</summary>
+    [Fact]
+    public async Task Computers_that_write_at_the_same_moment_lose_nothing()
+    {
+        using var t = new Scratch();
+        const int pcs = 4, rounds = 60;
+        var files = Enumerable.Range(0, pcs).Select(i => new Computer { Id = Share.NewId(), Name = "PC" + i }).ToArray();
+        var here = files.Select(_ => new Dictionary<string, Entry>()).ToArray();
+        var clock = 1000L;
+        List<Computer> Others(int i)
+        {
+            var found = new List<Computer>();
+            foreach (var f in Directory.EnumerateFiles(t.Folder, "Bebrow on *.json").ToList()) if (Computer.Read(Files.ReadJson(f)) is { } c) found.Add(c);
+            return Share.Newest(found, files[i].Id);
+        }
+        void Look(int i)
+        {
+            var now = (double)Interlocked.Increment(ref clock);
+            var others = Others(i);
+            Share.Notice(files[i].Marks, here[i].Values, now);
+            Share.Take(files[i].Marks, others);
+            var (add, change, remove) = Share.Steps(files[i].Marks, here[i].Values);
+            foreach (var e in add.Concat(change)) here[i][e.Url] = e;
+            foreach (var u in remove) here[i].Remove(u);
+            files[i].When = now;
+            Files.WriteJson(Path.Combine(t.Folder, Share.FileName(files[i].Name, files[i].Id)), files[i].ToJson());
+        }
+        using var stop = new CancellationTokenSource();
+        var copier = Task.Run(() =>
+        {
+            var r = new Random(5);
+            for (var n = 0; !stop.IsCancellationRequested; n++)
+                foreach (var f in Directory.EnumerateFiles(t.Folder, "Bebrow on PC*).json").ToList())
+                {
+                    if (Files.ReadJson(f) is not JsonMap m) continue;
+                    var text = Json.Write(m);
+                    File.WriteAllText(f.Replace(").json", $") conflicted copy {n % 3}.json"), n % 2 == 0 ? text : text[..r.Next(text.Length)]);
+                }
+        });
+        await Task.WhenAll(Enumerable.Range(0, pcs).Select(i => Task.Run(() =>
+        {
+            for (var n = 0; n < rounds; n++)
+            {
+                var url = $"https://pc{i}.example/{n}";
+                here[i][url] = new(url, $"Page {n}", n, 1, "F" + n % 3);
+                here[i]["https://same.example/"] = new("https://same.example/", $"by {i}, {n}", n, 1);
+                Look(i);
+                if (n % 5 == 4) here[i].Remove($"https://pc{i}.example/{n - 1}"); // thought better of it
+            }
+            Look(i);
+        })));
+        stop.Cancel();
+        await copier;
+        for (var i = 0; i < pcs * 3; i++) Look(i % pcs);
+        var wanted = Enumerable.Range(0, pcs).SelectMany(i => Enumerable.Range(0, rounds).Where(n => n % 5 != 3).Select(n => $"https://pc{i}.example/{n}")).Append("https://same.example/").Order(StringComparer.Ordinal);
+        foreach (var h in here)
+        {
+            Assert.Equal(wanted, h.Keys.Order(StringComparer.Ordinal));
+            Assert.Equal(here[0]["https://same.example/"].Title, h["https://same.example/"].Title);
+            Assert.All(h, e => Assert.True(e.Key == "https://same.example/" || e.Value.Title == "Page " + e.Key.Split('/')[^1]));
+        }
+    }
+
     [Fact]
     public void Many_gone_at_once_are_noticed()
     {

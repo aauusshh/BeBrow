@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from conftest import wait_until
+from conftest import spin, wait_until
 
 from bebrow import share
 from bebrow.settings import Settings
@@ -183,6 +183,35 @@ def test_two_computers(tmp_path):
     assert not list(shared.glob("Bebrow on Lap*"))
     assert len(lap.library.bookmarks()) == 1
     lap.close()
+
+
+def test_two_computers_that_change_things_at_the_same_moment(tmp_path):
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    pcs = [Pc(tmp_path / n, shared, n) for n in ("desk", "lap")]
+    for n in range(40):
+        for pc, name in zip(pcs, "ab", strict=True):
+            pc.library.add_bookmark(f"https://{name}.example/{n}", f"{name} {n}", "News")
+            pc.library.add_bookmark("https://same.example/", f"{name} {n}")
+            if n % 5 == 4:
+                pc.library.remove_bookmark(f"https://{name}.example/{n - 1}")
+            pc.sharing.look()  # both write now, and neither waits for the other
+        for f in shared.glob("Bebrow on *).json"):  # what a copying service may leave behind
+            text = f.read_text()
+            f.with_name(f.name.replace(").json", ") conflicted copy.json")).write_text(text if n % 2 else text[: len(text) // 2])
+        spin(10)
+    wanted = sorted([f"https://{c}.example/{n}" for c in "ab" for n in range(40) if n % 5 != 3] + ["https://same.example/"])
+
+    def the_same():
+        for pc in pcs:
+            pc.sharing.look()
+        spin(50)
+        return all(sorted(e.url for e in pc.library.bookmarks()) == wanted for pc in pcs)
+
+    wait_until(the_same, 15, "both to have everything once")
+    wait_until(lambda: the_same() and len({pc.library.bookmark("https://same.example/").title for pc in pcs}) == 1, 5, "one title for both")
+    for pc in pcs:
+        pc.close()
 
 
 def test_many_gone_are_asked_about(tmp_path):

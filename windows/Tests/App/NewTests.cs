@@ -30,6 +30,7 @@ static class NewTests
         Runner.Add(Speed_of_a_video);
         Runner.Add(Sums_and_short_words_in_the_address_field);
         Runner.Add(Cookie_notices_are_told_no);
+        Runner.Add(Nothing_but_a_cookie_notice_is_answered);
     }
 
     static Task Page(string path, string html) => Site.Page(path, html, "text/html; charset=utf-8");
@@ -48,7 +49,7 @@ static class NewTests
         t.B.NewWindow(true, ["http://docs03.test/"]);
         await Wait(500);
         await t.Stop();
-        var told = File.ReadAllText(Directory.GetFiles(folder)[0]);
+        var told = Json.Write(Files.ReadJson(Directory.GetFiles(folder, "Bebrow on Desk (*).json")[0]));
         Check(told.Contains("docs01.test"), "the open tab is told");
         Check(!told.Contains("docs03.test"), "a private tab is never told");
 
@@ -81,13 +82,14 @@ static class NewTests
     {
         var folder = t.NewFolder("shared");
         await t.Start(Shares(folder, "Desk"));
+        string Told() => Directory.GetFiles(folder, "Bebrow on Desk (*).json") is [var f, ..] && Files.ReadJson(f) is { } m ? Json.Write(m) : "";
         t.B.Library.ImportBookmarks(Enumerable.Range(0, 30).Select(i => new Entry($"https://{i}.example/", "n", 1000 + i)));
         t.B.Sharing.Look();
-        await Until(() => Directory.GetFiles(folder) is [var f] && File.ReadAllText(f).Contains("29.example"), "the file", 10);
+        await Until(() => Told().Contains("29.example"), "the file", 10);
         for (var i = 0; i < 25; i++) t.B.Library.RemoveBookmark($"https://{i}.example/");
         t.B.Sharing.Look();
         await t.Asked("25 bookmarks are gone");
-        Check(File.ReadAllText(Directory.GetFiles(folder)[0]).Contains("\"title\":\"n\",\"folder\":\"\",\"added\":1000"), "nothing is told before the answer");
+        Check(Told().Contains("\"title\":\"n\",\"folder\":\"\",\"added\":1000"), "nothing is told before the answer");
         t.Answer("Bring them back here");
         await Until(() => t.B.Library.Bookmarks().Count == 30, "the bookmarks to come back", 5);
     }
@@ -172,6 +174,22 @@ static class NewTests
         t.W.ShowTab(tab);
         await Wait(4000);
         Same(await Str(tab, "sessionStorage.n"), "3");
+    }
+
+    /// <summary>Boxes that look like a notice and ask for something else, or offer no plain no. The version for Mac and Linux has the same.</summary>
+    static async Task Nothing_but_a_cookie_notice_is_answered(Tester t)
+    {
+        await t.Start(s => { s["cookie_notices"] = "no"; s["live_tabs"] = "all"; });
+        var traps = ((JsonMap)Json.Parse(Built.Text("traps.json"))!).Map("traps")!;
+        var tabs = new Dictionary<string, Tab>();
+        foreach (var (name, trap) in traps)
+        {
+            var row = string.Concat(((JsonList)((JsonList)trap!)[1]!).OfType<string>().Select(b => $"<button onclick=\"document.querySelector('p').textContent='pressed {b}'\">{b}</button>"));
+            await Page($"/trap{tabs.Count}", $"<!doctype html><title>t</title><p>words</p><div role=dialog style='position:fixed;bottom:0;left:0;width:100%;min-height:160px;background:#ccc;z-index:99'><span>{((JsonList)trap!)[0]}</span>{row}</div><footer>We use cookies. <a href='#c'>Cookie settings</a></footer>");
+            tabs[name] = await t.Open($"http://t{tabs.Count}.test/trap{tabs.Count}");
+            await Wait(4500);
+            Same(await Str(tabs[name], "document.querySelector('p').textContent"), "words");
+        }
     }
 
     static async Task Sums_and_short_words_in_the_address_field(Tester t)

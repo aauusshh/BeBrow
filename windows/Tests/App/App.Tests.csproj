@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\App\**\*.cs" Exclude="..\..\App\bin\**;..\..\App\obj\**" LinkBase="App" />
+    <EmbeddedResource Include="..\..\..\shared\rules\answers.json" LogicalName="traps.json" />
   </ItemGroup>
   <Import Project="..\..\Native.props" />
   <Import Project="..\..\App\App.items.props" />
