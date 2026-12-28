@@ -21,7 +21,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
     public Task<List<string>> Asked(string part) => site.Asked(part);
     public Task<object?> Run(string js) => Stage.Run(Tab, js);
 
-    public Task Also(string path, string html, string type = "text/html; charset=utf-8", int status = 200, JsonMap? headers = null) => site.Page(path, html, type, "", status, 0, headers);
+    public Task Also(string path, string html, string type = "text/html; charset=utf-8", int status = 200, JsonMap? headers = null, double wait = 0) => site.Page(path, html, type, "", status, wait, headers);
 
     /// <summary>Puts a page on the test site and has the app open it.</summary>
     public async Task<string> Show(string html, string host = "shop.example", string path = "/scene", string head = "<title>Scene</title>", bool open = true)
@@ -55,7 +55,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static Scene()
     {
-        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
+        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
@@ -206,6 +206,37 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
             """);
         Has(text, "button Exercises]", "Under a flat box", "White on a picture", "White on a drawn box", "Not cut off", "Pokhara Show on map", "teapot", "[Further along]");
         Check(!text.Contains("hidden-"), text);
+    }
+
+    /// <summary>Big shops draw their buttons and lay the real one over them, clear as glass.</summary>
+    static async Task DrawnButtons(Scene s)
+    {
+        const string Style = "<style>.a{display:inline-block;position:relative;cursor:pointer;border:1px solid;width:200px;height:30px;overflow:hidden}.a input,.a button{position:absolute;inset:0;width:100%;height:100%;opacity:.01;margin:0}</style>";
+        var text = await s.Show(Style + """
+            <span class=a><i></i><input type=submit aria-label="Add to cart" onclick="document.title+=' cart'"><span aria-hidden=true>Add to cart</span></span>
+            <span class=a><button onclick="document.title+=' see'"></button><span>See options</span></span>
+            <span class=a><input type=submit value=Submit onclick="fetch('/gone')"><span>Delete my photo</span></span>
+            <span class=a><input type=submit value="Delete my photo" onclick="fetch('/gone')"><span>Next page</span></span>
+            <div style="position:relative;width:300px">A card <button style="opacity:0;position:absolute;right:0;width:30px;height:20px">Share on hover</button></div>
+            """);
+        Has(text, "button Add to cart]", "button See options]", "button Submit (Delete my photo)]", "button Delete my photo (Next page)]", "A card");
+        Check(!text.Contains("hover") && System.Text.RegularExpressions.Regex.Matches(text, "Add to cart").Count == 1, text);
+        await s.Do(Click("Add to cart"), Click("See options"));
+        Same(await s.Run("document.title"), "Scene cart see");
+        s.Room.Answers = _ => Card.No;
+        foreach (var name in (string[])["Submit (Delete my photo)", "Delete my photo (Next page)"]) Has(await s.Do(Click(name)), "The person said no to this step");
+        Same((await s.Asked("/gone")).Count, 0);
+    }
+
+    /// <summary>A page that arrives in pieces is waited for, and when that takes too long, it is said that the end is missing.</summary>
+    static async Task HalfAPage(Scene s)
+    {
+        await s.Also("/slow.js", "window.x=1", type: "text/javascript", wait: 2.5);
+        await s.Also("/slower.js", "window.x=1", type: "text/javascript", wait: 9);
+        await s.Show("<h1>First half</h1><script src=/slow.js></script><p>Second half</p>");
+        Has(s.Last.Text, "First half", "Second half");
+        await s.Show("<h1>First half</h1><script src=/slower.js></script><p>Second half</p>");
+        Check(s.Last.Text.Contains("Second half") || s.Last.Text.Contains("still loading"), s.Last.Text);
     }
 
     /// <summary>Boxes that a page draws itself, and everything a control can say about how it stands.</summary>

@@ -163,6 +163,7 @@ public sealed class Guard(Rules rules)
     public bool Simple(string url)
     {
         var p = Address.Split(url);
+        if (p.User.Length > 0) return false;
         if (rules.Search(p.Host)) return url.Length < 400;
         return p.Rest.Length <= 100 && p.Rest.IndexOfAny(['?', '#', '%', '=']) < 0 && p.Host.Length <= 40 && p.Host.Split('.').All(l => l.Length <= 24);
     }

@@ -104,6 +104,8 @@ public sealed class Outline
     public bool Loose { get; private init; }
     /// <summary>There is more on the page than was read.</summary>
     public bool Full { get; private init; }
+    /// <summary>The rest of the page is still on its way.</summary>
+    public bool Half { get; private init; }
     /// <summary>How many screens of the page lie below what is shown.</summary>
     public double Below { get; private init; }
     /// <summary>When it was read, in milliseconds.</summary>
@@ -122,7 +124,7 @@ public sealed class Outline
         var o = new Outline
         {
             Url = url, Doc = m.Text("doc"), Title = Guard.Clean(Guard.Plain(m.Text("title")), rules), Language = m.Text("lang"), Picked = Guard.Clean(Guard.Plain(m.Text("picked")), rules),
-            Password = m.Flag("password"), Card = m.Flag("card"), Secret = m.Flag("secret"), Loose = m.Flag("loose"), Full = m.Flag("full"), Below = m.Number("below"),
+            Password = m.Flag("password"), Card = m.Flag("card"), Secret = m.Flag("secret"), Loose = m.Flag("loose"), Full = m.Flag("full"), Half = m.Flag("half"), Below = m.Number("below"),
         };
         foreach (var f in m.List("frames").OfType<string>()) o.Frames.Add(f.ToLowerInvariant());
         var site = Blocker.Site(Address.Host(url));
@@ -228,6 +230,7 @@ public sealed class Outline
             s.Append(Lines[i].Text).Append('\n');
         }
         if (i < Lines.Count) s.Append($"(line {i} of {Lines.Count}; read with from={i} for more)\n");
+        else if (Half) s.Append("(the page is still loading, so its end is missing here; read again for the rest)\n");
         else if (Full) s.Append("(the page is longer than what can be read)\n");
         else if (Below >= .5) s.Append($"({More} below; some pages load more when scrolled)\n");
         return s.ToString();

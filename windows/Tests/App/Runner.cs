@@ -58,6 +58,7 @@ static class Runner
         if (Option("after") is { Length: > 0 } last) chosen = [.. chosen.SkipWhile(t => t.Name != last).Skip(1)];
         if (args.Contains("--list")) { foreach (var t in Tests) Console.WriteLine(t.Name); return 0; }
 
+        if (Option("drive") is { Length: > 0 } drive) return Drive.Run(Path.GetFullPath(drive), Option("real"));
         if (args.Contains("--browse")) return Browse(Option("data"), Option("engine"));
 
         Site = TestSite.Start(Option("server", "testsite.py"), Option("python", "python"));
@@ -161,7 +162,7 @@ static class Runner
         Win.PostQuitMessage(0);
     }
 
-    sealed class OnWindowThread : SynchronizationContext
+    internal sealed class OnWindowThread : SynchronizationContext
     {
         public override void Post(SendOrPostCallback d, object? state) => Later.Run(() => d(state));
         public override void Send(SendOrPostCallback d, object? state) => d(state);

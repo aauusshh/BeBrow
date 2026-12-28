@@ -211,16 +211,20 @@ public sealed class Hands(IPage page, string script, Rules rules)
         return (a?.Text("data") ?? "", scale, v.Number("x"), v.Number("y"), (int)Math.Round(w * scale), (int)Math.Round(h * scale));
     }
 
-    /// <summary>Waits until the page has loaded and stopped changing, or until patience runs out.</summary>
+    /// <summary>Waits until the page has loaded and stopped changing, or until patience runs out. A page whose text is still
+    /// arriving gets more of it, as half a page is a wrong answer.</summary>
     public async Task Settle()
     {
         // The first page after a start can take long to begin at all.
         for (var i = 0; i < 300 && page.Loading && page.Url is "" or "about:blank" && !page.Gone; i++) await Task.Delay(100, stop);
         await Task.Delay(Math.Min(120, Patience), stop);
-        for (var waited = 120; waited < Patience; waited += 100)
+        var half = false;
+        for (var waited = 120; waited < (half ? 3 * Patience : Patience); waited += 100)
         {
             if (page.Gone) throw new Ended("The tab was closed.");
-            if (!page.Loading && await Ask("eyes.calm()") is JsonMap m && m.Flag("ready") && m.Number("still") >= 300) return;
+            var m = await Ask("eyes.calm()") as JsonMap;
+            if (!page.Loading && m is not null && m.Flag("ready") && m.Number("still") >= 300) return;
+            half = m is not null && !m.Flag("ready") && m.Number("still") < 4000;
             await Task.Delay(100, stop);
         }
     }

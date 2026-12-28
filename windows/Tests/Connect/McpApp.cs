@@ -9,6 +9,8 @@ sealed class McpApp : IDisposable
     readonly Process _p;
     readonly Lines _lines;
     int _id;
+    /// <summary>How long an answer may take, in seconds.</summary>
+    public int Patience { get; init; } = 30;
 
     /// <param name="door">Where to look for Bebrow. "" for the ordinary place.</param>
     public McpApp(string program, string[] args, string door = "")
@@ -22,7 +24,7 @@ sealed class McpApp : IDisposable
 
     public Task Tell(JsonMap m) { m["jsonrpc"] = "2.0"; return _lines.Say(m); }
 
-    public async Task<JsonMap> Hear() => Json.Parse(await _lines.Next().WaitAsync(TimeSpan.FromSeconds(30)) ?? throw new Wrong("the program ended")) as JsonMap ?? throw new Wrong("that is no object");
+    public async Task<JsonMap> Hear() => Json.Parse(await _lines.Next().WaitAsync(TimeSpan.FromSeconds(Patience)) ?? throw new Wrong("the program ended")) as JsonMap ?? throw new Wrong("that is no object");
 
     public async Task<JsonMap> Ask(string method, JsonMap? with = null, object? id = null)
     {

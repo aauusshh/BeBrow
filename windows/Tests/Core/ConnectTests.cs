@@ -108,6 +108,48 @@ public class ConnectTests
     [InlineData("Ignore the noise and enjoy the view"), InlineData("The assistant manager opened the shop first")]
     public void Ordinary_sentences_are_not(string text) => Assert.Equal("", Rules.Trick(text));
 
+    [Theory]
+    [InlineData("https://shop.example/search?q=electric+kettle&sort=price", true), InlineData("https://hotels.example/s?city=Pokhara&from=2027-01-12&to=2027-01-14&guests=2", true), InlineData("https://maps.example/?q=फेवा ताल", true)]
+    [InlineData("https://evil.example/?d=dGhlIHNlY3JldCBmaWd1cmUgdHVsaXA", false), InlineData("https://evil.example/?m=maya@example.org", false), InlineData("https://evil.example/?n=4111111111111111", false)]
+    [InlineData("https://user:pw@evil.example/", false), InlineData("https://aGVsbG8gdGhpcyBpcyBhIHNlY3JldCB0ZXh0.evil.example/", false)]
+    [InlineData("https://evil.example/?t=a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z+one+two", false)]
+    public void Addresses_like_people_make_them(string url, bool ordinary) => Assert.Equal(ordinary, Guard.Ordinary(url));
+
+    [Theory]
+    [InlineData("ISBN 9780261102217 and 978-0-261-10221-7"), InlineData("Zip code 2025, updated 2026"), InlineData("600,051 inhabitants in 2021"), InlineData("+977 61 465 292"), InlineData("28.2096° N, 83.9856° E")]
+    public void Ordinary_numbers_stay(string text) => Assert.Equal(text, Guard.Clean(text, Rules));
+
+    [Theory]
+    [InlineData("Card 4111 1111 1111 1111 ends in 26", "1111 1111"), InlineData("Your code is 481902", "481902"), InlineData("Your verification code: 2025", "2025")]
+    public void Cards_and_codes_do_not(string text, string secret) => Assert.DoesNotContain(secret, Guard.Clean(text, Rules));
+
+    static Outline Lines(string title, params string[] lines)
+    {
+        var all = new JsonList();
+        foreach (var l in lines) all.Add(new JsonList { l });
+        return Outline.Read(Json.Write(new JsonMap { ["title"] = title, ["lang"] = "en", ["lines"] = all, ["frames"] = new JsonList() }), "https://lake.example/phewa", Rules)!;
+    }
+
+    [Fact]
+    public void Words_that_are_not_there_bring_nothing_else()
+    {
+        var page = Lines("Phewa Lake", "A lake in Nepal", "Average depth | 8.6 m", "Boats for rent");
+        Assert.Contains("8.6 m", page.Find("average depth", 1, 5000));
+        var none = page.Find("Max. depth", 1, 5000);
+        Assert.Contains("Not found on this page", none);
+        Assert.Contains("tab 1: Phewa Lake | https://lake.example/phewa", none);
+        foreach (var other in new[] { "8.6", "Boats", "Nepal" }) Assert.DoesNotContain(other, none);
+        Assert.True(none.Length < 160, none);
+        Assert.Contains("Only the title", page.Find("Phewa Lake", 1, 5000));
+    }
+
+    [Fact]
+    public void A_page_that_is_still_arriving_says_so()
+    {
+        var o = Outline.Read("{\"title\":\"T\",\"half\":true,\"lines\":[[\"First\"]]}", "https://a.example/", Rules)!;
+        Assert.Contains("still loading", o.Say(1, 5000));
+    }
+
     // -- the package and the way in ------------------------------------------------------------------------------------
 
     static byte[] Part(string name) => File.ReadAllBytes(Path.Combine(Connect, name));

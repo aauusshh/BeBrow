@@ -200,7 +200,7 @@
       if (!text && kind === 'check' && e.tagName !== 'INPUT') text = seen(e);
       extra.push(e.placeholder, e.getAttribute('data-placeholder'), e.name);
       if (kind === 'check' && (e.type === 'radio' || /radio/.test(attr(e, 'role') || ''))) { const g = group(e); if (g) extra.unshift(`${g} ${text || extra.find(x => x && x.trim()) || ''}`); }
-    } else if (e.tagName === 'INPUT') text = e.type === 'image' ? e.alt : e.value || (e.type === 'submit' ? 'Submit' : '');
+    } else if (e.tagName === 'INPUT') text = e.type === 'image' ? e.alt : e.value || (e.type === 'submit' && !extra.some(x => x && x.trim()) ? 'Submit' : '');
     else { text = seen(e, whole); made = !letters; }
     const other = extra.find(x => x && x.trim());
     if (text && other && !/[\p{L}\p{N}]/u.test(text) && /[\p{L}\p{N}]/u.test(other)) text = ''; // a cross or an arrow that is called “Close” or “Next month”
@@ -237,6 +237,10 @@
 
   function describe(e, kind, whole = true) {
     const c = { r: number(e), k: kind, ...named(e, kind, whole) }, role = attr(e, 'role') || '';
+    if ((kind === 'button' || kind === 'link') && glass(e)) { // the person reads the words of the drawn button below, so they belong to its name
+      const words = seen(parent(e), false), own = c.n.toLowerCase(), low = words.toLowerCase();
+      if (!own.includes(low)) c.n = !own || low.includes(own) ? words : cut(`${c.n} (${words})`, 8000);
+    }
     if (kind === 'link') {
       const h = e.getAttribute('href').trim();
       if (h.startsWith('#') && h.length > 1) [c.k, c.h] = ['jump', e.href];
@@ -285,10 +289,13 @@
   const isSeen = e => { const s = styleOf(e); return shown(e, s) && s.visibility === 'visible'; };
   function glass(e) {
     const s = styleOf(e), up = parent(e);
-    if (!/^(INPUT|SELECT)$/.test(tagOf(e)) || !(tagOf(e) === 'SELECT' || /^(checkbox|radio|file|range)$/.test(e.type)) || parseFloat(s.opacity) >= .1 || s.visibility !== 'visible' || s.pointerEvents === 'none') return false;
+    if (!/^(INPUT|SELECT|BUTTON|A)$/.test(tagOf(e)) || parseFloat(s.opacity) >= .1 || s.visibility !== 'visible' || s.pointerEvents === 'none') return false;
     const r = boxOf(e);
-    return r.width > 3 && r.height > 3 && !!up && isSeen(up);
+    if (r.width <= 3 || r.height <= 3 || !up || !isSeen(up)) return false;
+    // A button of glass lies over the drawn one and fills it. Others only show up when the mouse comes near.
+    return tagOf(e) === 'SELECT' || /^(checkbox|radio|file|range)$/.test(e.type) || (fills(e, up) && seen(up, false).length > 0);
   }
+  const fills = (e, box) => { const a = boxOf(e), b = boxOf(box), w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); return w > 0 && h > 0 && w * h >= .7 * b.width * b.height; };
   const labelOf = e => [...(e.labels || [])].find(l => { const b = boxOf(l); return b.width > 3 && b.height > 3 && isSeen(l); });
   const standIn = e => isSeen(e) || glass(e) ? e : labelOf(e) || e;
 
@@ -342,6 +349,12 @@
       if (large || (block && !['flex', 'table-cell'].includes(s.display) && !/^(BUTTON|INPUT|LABEL)$/.test(tagOf(at)))) flush();
       line.push(c);
     };
+    // What is drawn as a button around the one real button in it: only the real one counts, with the words that are drawn.
+    const drawnAround = n => {
+      const all = n.querySelectorAll(INSIDE);
+      if (all.length !== 1 || !fills(all[0], n) || /^(field|choice)$/.test(kindOf(all[0], styleOf(all[0])))) return null;
+      return isSeen(all[0]) || glass(all[0]) ? all[0] : null;
+    };
     // Something without a name that reacts to the mouse is a button when it is as large as one.
     const small = n => { const b = boxOf(n); return b.width >= 12 && b.width <= 90 && b.height >= 12 && b.height <= 90 && !!(n.querySelector('svg, img, i') || styleOf(n).backgroundImage !== 'none' || tagOf(n) === 'IMG'); };
     const nested = (x, top) => { for (let p = parent(x); p && p !== top; p = parent(p)) if (p.matches && !isForm(p) && p.matches(INSIDE)) return true; return false; };
@@ -355,7 +368,7 @@
     };
 
     function go(n, depth) {
-      if (size > limit || depth > 400 || performance.now() - began > 4000) { full = true; return; }
+      if (size > limit || depth > 400 || performance.now() - began > 15000) { full = true; return; }
       if (n.nodeType === 3) {
         if (!n.data.trim()) { if (line.length) say(' '); return; }
         const p = parent(n);
@@ -401,6 +414,13 @@
         else { let h = ''; try { h = new URL(n.src).hostname; } catch { } frames.push(h); line.push({ frame: h }); flush(); }
         return;
       }
+      const real = kind === 'thing' ? drawnAround(n) : null;
+      if (real) {
+        put(real, s, kindOf(real, styleOf(real)));
+        const words = seen(n, false), c = line.at(-1);
+        if (words && !(c && c.n && c.n.toLowerCase().includes(words.toLowerCase()))) say(' ' + words);
+        return;
+      }
       if (kind) {
         const more = !isForm(n) && n.querySelector(INSIDE), native = /^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(t);
         if (s.visibility === 'visible') {
@@ -428,7 +448,7 @@
 
     const picked = squeeze(String(getSelection() || '')).trim();
     return {
-      doc, title: cut(document.title, 200), lang: document.documentElement.lang || '', lines, frames, hidden: hidden.join('\n'), full, picked: picked.slice(0, 4000),
+      doc, title: cut(document.title, 200), lang: document.documentElement.lang || '', lines, frames, hidden: hidden.join('\n'), full, half: document.readyState === 'loading', picked: picked.slice(0, 4000),
       ...page, below: Math.round(room(1) / Math.max(1, innerHeight) * 10) / 10,
     };
   }

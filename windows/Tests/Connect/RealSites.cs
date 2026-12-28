@@ -74,41 +74,48 @@ static class RealSites
         })()
         """;
 
+    public static List<string> Sites(string list) => [.. File.ReadAllLines(list).Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#')];
+
     public static async Task<int> Run(string list, string to, string browser, int many, string script, string rules, bool headed)
     {
-        Directory.CreateDirectory(to);
-        var sites = File.ReadAllLines(list).Select(l => l.Trim()).Where(l => l.Length > 0 && l[0] != '#').ToList();
+        var sites = Sites(list);
         using var chromium = await Chromium.Start(browser, 0, headed ? "--start-maximized" : "", headed);
         var next = -1;
         await Task.WhenAll(Enumerable.Range(0, many).Select(async _ =>
         {
             for (int i; (i = Interlocked.Increment(ref next)) < sites.Count;)
             {
-                var name = $"{i + 1:00}-{string.Concat(sites[i].Split("://")[^1].Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-')).Trim('-')}";
-                name = Path.Combine(to, name.Length > 60 ? name[..60] : name);
-                try
-                {
-                    var tab = await chromium.New();
-                    var hands = new Hands(tab, script, new Rules(rules)) { Patience = 12_000 };
-                    tab.Go(sites[i]);
-                    await hands.Settle();
-                    await Task.Delay(2500);
-                    var page = await hands.Look();
-                    var shown = await hands.Ask(Shown) as string ?? "";
-                    // A page that changes by itself is read once more, so that both saw the same.
-                    var again = await hands.Look();
-                    await File.WriteAllTextAsync(name + ".app.txt", page?.Say(tab.Id, int.MaxValue) ?? "NOTHING");
-                    await File.WriteAllTextAsync(name + ".first.txt", page?.Say(tab.Id, Worker.First) ?? "NOTHING");
-                    await File.WriteAllTextAsync(name + ".again.txt", again?.Say(tab.Id, int.MaxValue) ?? "NOTHING");
-                    await File.WriteAllTextAsync(name + ".shown.json", shown);
-                    if (Json.TryParse(await tab.Command("Page.captureScreenshot", new() { ["format"] = "jpeg", ["quality"] = 40 })) is JsonMap p) await File.WriteAllBytesAsync(name + ".jpg", Convert.FromBase64String(p.Text("data")));
-                    if (Json.TryParse(await tab.Command("Page.captureSnapshot", new() { ["format"] = "mhtml" })) is JsonMap m) await File.WriteAllTextAsync(name + ".mhtml", m.Text("data"));
-                    Console.WriteLine($"read  {sites[i]}  {tab.Url}  {page?.Lines.Count} lines");
-                    await chromium.Send("Target.closeTarget", new() { ["targetId"] = tab.Target });
-                }
-                catch (Exception e) { Console.WriteLine($"FAILED  {sites[i]}: {e.Message}"); }
+                var tab = await chromium.New();
+                await Read(tab, sites[i], i, to, script, rules);
+                await chromium.Send("Target.closeTarget", new() { ["targetId"] = tab.Target });
             }
         }));
         return 0;
+    }
+
+    public static async Task Read(ITab tab, string site, int i, string to, string script, string rules)
+    {
+        Directory.CreateDirectory(to);
+        var name = $"{i + 1:00}-{string.Concat(site.Split("://")[^1].Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-')).Trim('-')}";
+        name = Path.Combine(to, name.Length > 60 ? name[..60] : name);
+        try
+        {
+            var hands = new Hands(tab, script, new Rules(rules)) { Patience = 12_000 };
+            tab.Go(site);
+            await hands.Settle();
+            await Task.Delay(2500);
+            var page = await hands.Look();
+            var shown = await hands.Ask(Shown) as string ?? "";
+            // A page that changes by itself is read once more, so that both saw the same.
+            var again = await hands.Look();
+            await File.WriteAllTextAsync(name + ".app.txt", page?.Say(tab.Id, int.MaxValue) ?? "NOTHING");
+            await File.WriteAllTextAsync(name + ".first.txt", page?.Say(tab.Id, Worker.First) ?? "NOTHING");
+            await File.WriteAllTextAsync(name + ".again.txt", again?.Say(tab.Id, int.MaxValue) ?? "NOTHING");
+            await File.WriteAllTextAsync(name + ".shown.json", shown);
+            if (Json.TryParse(await tab.Command("Page.captureScreenshot", new() { ["format"] = "jpeg", ["quality"] = 40 })) is JsonMap p) await File.WriteAllBytesAsync(name + ".jpg", Convert.FromBase64String(p.Text("data")));
+            if (Json.TryParse(await tab.Command("Page.captureSnapshot", new() { ["format"] = "mhtml" })) is JsonMap m) await File.WriteAllTextAsync(name + ".mhtml", m.Text("data"));
+            Console.WriteLine($"read  {site}  {tab.Url}  {page?.Lines.Count} lines");
+        }
+        catch (Exception e) { Console.WriteLine($"FAILED  {site}: {e.Message}"); }
     }
 }
