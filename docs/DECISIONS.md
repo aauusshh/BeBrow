@@ -46,16 +46,17 @@ What was chosen, and why. The decisions of version 0.1, which the Mac and Linux 
 
 WebView2 loads extensions from a folder. It has no toolbar button and no side panel. Bebrow keeps a copy of each, asks before adding, and has a toolbar button and a small window of its own for what lies behind an extension's button.
 
-**The Chrome Web Store is left as it is.** The engine can take what the store hands over, and Bebrow lets it. It does not pretend to be Chrome to the store, and it does not fetch files from Google past the store's own button.
+**No Chrome Web Store.** Its page opens, and the engine even asks whether to add the extension. But the address it then fetches is `permanently-removed.invalid`: Microsoft took the real one out of WebView2. This was tried on a real machine on 28 December 2026. Bebrow could build the real address itself. It does not, because the store's terms allow its own button only, and because that would mean to pose as Chrome.
 
 **Well-known extensions come from their makers.** Six free-software extensions have a button that fetches the finished file from the maker's own releases. No list of Bebrow's has to be kept up to date for that, and no server of Bebrow's is involved.
 
-**Extensions cost nothing until there are some.** The engine is told to be ready for them only when one is there, or when somebody opens the store, which needs one restart.
- WebView2 has a call to switch an extension off, but version 158 leaves the extension running. So Bebrow takes it out and adds it again from its copy, and the extension forgets what it had stored. The settings say so. What works is tested with an extension made for that, see [the list](../README.md#extensions).
+**Extensions cost nothing until there are some.** The engine is told to be ready for them only when one is there, so the first one needs a restart.
+
+**Switching one off takes it out.** WebView2 has a call to switch an extension off, but version 158 leaves the extension running. So Bebrow takes it out and adds it again from its copy, and the extension forgets what it had stored. The settings say so. What works is tested with an extension made for that, see [the list](../README.md#extensions).
 
 ### New in 0.3
 
-**A page with music that nobody looks at is asked to stay small.** Such a page may not be paused, so it used to count like the one in front, and its memory only grew. Now the engine gets the wish for low memory after ten seconds out of sight, and it is taken back when the tab comes to the front.
+**A page with music that nobody looks at is asked to stay small.** Such a page may not be paused, so it used to count like the one in front, and its memory only grew. Now the engine gets the wish for low memory after ten seconds out of sight, and it is taken back when the tab comes to the front. The page in front gets the same wish after a minute in which another program was in use, because that is how people listen: the music plays and they work elsewhere. A page with a playing video is left out, since it may be watched from the side.
 
 **Bebrow shows two figures for memory.** Its own counts what the processes of a tab hold, shared parts included. Windows' Task Manager leaves shared parts out. The list of costs has both, because people compare with the Task Manager.
 
@@ -84,7 +85,7 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **They keep the Qt version.** WebView2 exists only on Windows. They get the new colours, icons, tab strip, toolbar and new tab page, the keyboard and screen reader support for tabs, and "Remove Bebrow completely".
 
-**With 0.3 they get nearly all of what is new**, written a second time in Python with the same rules, and tests for both. What the Qt engine has no way to do is left out and named in the documents: the Chrome Web Store, a small window for videos, a page saved as a picture, saved passwords, protected video. A site's window gets an entry in the menu of programs on Linux. A Mac wants a whole program for that, so there it opens from the menu.
+**With 0.3 they get nearly all of what is new**, written a second time in Python with the same rules, and tests for both. What the Qt engine has no way to do is left out and named in the documents: a small window for videos, a page saved as a picture, saved passwords, protected video. A site's window gets an entry in the menu of programs on Linux. A Mac wants a whole program for that, so there it opens from the menu.
 
 **On Linux, the system's own Qt is used when there is one.** The Qt packages from PyPI are built without H.264 and AAC. Those of Fedora and Arch have both. So have Debian and Ubuntu 26.04. Version 0.2 takes the system's Qt when it is 6.10 or newer, and PyPI's otherwise: an older Qt has an older engine, and an old engine is a worse danger than a film that does not play. `BEBROW_QT=system` or `BEBROW_QT=own` decides otherwise.
 

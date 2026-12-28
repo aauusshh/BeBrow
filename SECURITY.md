@@ -45,8 +45,7 @@ An extension can read and change every page you visit. Bebrow asks before it add
 
 - **From a file:** the signature inside a `.crx` file is checked, so a changed one is refused. A `.zip` has no signature. Nothing in either can land outside the folder of the extension.
 - **From their makers:** the file comes over an encrypted connection from the maker's own releases on GitHub. Nobody at Bebrow has looked at it.
-- **From the Chrome Web Store:** the engine itself fetches and checks these.
-- Others do not update themselves. **Look for updates** shows newer versions of those that came from their makers.
+- Extensions do not update themselves. **Look for updates** shows newer versions of those that came from their makers.
 
 ## Profiles
 

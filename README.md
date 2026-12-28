@@ -59,7 +59,7 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 | Engine | WebView2, updated by Windows | Qt WebEngine | Qt WebEngine |
 | H.264 and AAC video | Yes | With the Qt of Fedora, Arch and Ubuntu 26.04 | No |
 | Protected video, such as Netflix | Yes | No | No |
-| Extensions | Yes, also from the Chrome Web Store | From their makers, a file or a folder | From their makers, a file or a folder |
+| Extensions, from their makers, a file or a folder | Yes | Yes | Yes |
 | Tab groups, two pages side by side, profiles | Yes | Yes | Yes |
 | Sites with a window of their own | Yes | Yes | Yes, without an icon of their own |
 | A small window for a video, a page saved as a picture | Yes | No | No |
@@ -176,12 +176,13 @@ Measured on GitHub's Windows machines with Chrome 159, the same way for both. Al
 
 ## Extensions
 
-**Settings > Extensions** has four ways to add one:
+**Settings > Extensions** has three ways to add one:
 
 - **Straight from their makers**: uBlock Origin Lite, Bitwarden, KeePassXC-Browser, Dark Reader, SponsorBlock and Violentmonkey, with one click. Bebrow finds newer versions of these when you ask.
 - **From a file**, a `.crx` or `.zip`. Dropping it on the window works too.
 - **From a folder**, the way developers do it.
-- **From the Chrome Web Store**, on Windows. The store runs on Google's terms, and its button is made for Chrome. Whether it lets a browser add something is up to Google.
+
+The **Chrome Web Store** cannot add anything to Bebrow. Microsoft left the address behind its button out of the engine, and Bebrow does not go round that. Many makers put the same extension on their own page as a `.zip` or `.crx`.
 
 Before it adds one, Bebrow shows in plain words what the extension will be able to do. Its button sits in the toolbar if you want it there, and what lies behind the button opens under it.
 
@@ -191,7 +192,7 @@ An extension made for this test tried what extensions can ask for:
 |---|---|
 | Scripts and styles in pages, blocking rules, watching requests, its own storage, cookies, timers, entries in the right-click menu, notifications, downloads, bookmarks, history, the list of tabs and windows, hidden pages, signing in through the browser, side panel settings | Opening a tab itself, tab groups, opening its own window, a side panel |
 
-"Works" means that the engine did it. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved.
+"Works" means that the engine did it. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved. An extension that asks from its hidden part which tab is in front gets a wrong answer, so Dark Reader's switch for a single site does not work. Its switch for all sites does.
 
 On a Mac and Linux, extensions come from their makers, a file or a folder, have to be of the current kind (Manifest V3), and what lies behind their button opens in a tab.
 
@@ -235,7 +236,7 @@ Files you downloaded, Python, the WebView2 Runtime and anything else that other 
 - **No sync** between computers, and the window speaks English only.
 - **Translation** is Google's page for it. It does not work for pages behind a sign-in, because Google fetches the page itself.
 
-**On a Mac and Linux**: older engine, no protected video, no saved passwords, no small window for videos, no Chrome Web Store, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.
+**On a Mac and Linux**: older engine, no protected video, no saved passwords, no small window for videos, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.
 
 ## For developers
 

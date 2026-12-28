@@ -8,11 +8,12 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 - A tab that plays music in the background was treated like the one in front, so its memory only grew. After ten seconds out of sight, Bebrow now asks the engine to keep such a page small. The music goes on.
 - A minimised window went on drawing its page. Now it rests.
+- When you work in another program for a minute, the page in front gives back what it can do without, unless it shows a video.
 - The list of costs has a line with the figure that Windows' Task Manager shows. The two count differently: Bebrow's own figure includes memory that the engine's processes share.
 
 **Extensions**
 
-- They come from a file, from their makers with one click, from a folder, or from the Chrome Web Store. Before, there was only the folder.
+- They come from their makers with one click, from a file or from a folder. Before, there was only the folder. The Chrome Web Store cannot add anything, because Microsoft left the address behind its button out of the engine. Bebrow says so on the store's page.
 - Before adding, Bebrow says what the extension will be able to do. Each can have a button in the toolbar, and what is behind it opens under the button.
 - They work on a Mac and Linux too, from their makers, a file or a folder.
 
