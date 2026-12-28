@@ -56,6 +56,14 @@ static class UpdateTests
         return Updates.Status;
     }
 
+    static async Task<Tab> Settings(Tester t, string part)
+    {
+        t.W.OpenInternal("settings/" + part);
+        var tab = t.W.Current!;
+        await Until(() => tab.Page is not null && !tab.Loading, "the settings", 15);
+        return tab;
+    }
+
     static string Kept(Tester t) => Path.Combine(t.Folder, "update", "BebrowSetup.exe");
     static async Task<int> Fetched() => (await Site.Asked("/BebrowSetup.exe")).Count;
 
@@ -66,8 +74,7 @@ static class UpdateTests
             await Offer(Signed());
             await Setup(File1);
             await Start(t);
-            t.W.OpenInternal("settings/about");
-            var page = t.W.Current!;
+            var page = await Settings(t, "about");
             await Until(() => Is(page, "!!document.querySelector('#update button')"), "the button", 10);
             Same(await Str(page, "document.querySelector('#update button').textContent"), "Look for a new version");
             Check((await Str(page, "document.querySelector('#update').textContent")).Contains($"You have version {Browser.Version}."));
@@ -262,16 +269,14 @@ static class UpdateTests
         await t.Start();
         await Until(() => Updates.StartedFor(t.B), "the part for updates");
         Check(!Updates.Possible, "there is no update.json beside the tests");
-        t.W.OpenInternal("settings/about");
-        var page = t.W.Current!;
+        var page = await Settings(t, "about");
         await Until(() => Is(page, "document.body.textContent.includes(\"Open Bebrow's page\")"), "the way to a new version by hand", 10);
         await Wait(300);
         t.Shot("update-by-hand");
-        t.W.OpenInternal("settings/privacy");
-        page = t.W.Current!;
+        page = await Settings(t, "privacy");
         await Until(() => Is(page, "document.body.textContent.includes('Refresh lists')"), "the button of the lists", 10);
         Check(!await Is(page, "[...document.querySelectorAll('button')].some(b => /update/i.test(b.textContent))"), "no button here speaks of an update");
         await Click(page, "[...document.querySelectorAll('.row a')].find(a => a.textContent === 'About')");
-        await Until(async () => await Str(t.W.Current!, "document.querySelector('h1')?.textContent ?? ''") == "About", "the page about Bebrow", 10);
+        await Until(async () => t.W.Current is { Page: not null } now && await Str(now, "document.querySelector('h1')?.textContent ?? ''") == "About", "the page about Bebrow", 10);
     }
 }
