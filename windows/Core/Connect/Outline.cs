@@ -107,6 +107,8 @@ public sealed class Outline
     public string Title { get; private init; } = "";
     public string Language { get; private init; } = "";
     public string Picked { get; private init; } = "";
+    /// <summary>What went wrong in the reader itself, for the tests.</summary>
+    public string Torn { get; private init; } = "";
     public bool Password { get; private init; }
     public bool Card { get; private init; }
     public bool Secret { get; private init; }
@@ -133,7 +135,7 @@ public sealed class Outline
         if (Json.TryParse(json) is not JsonMap m) return null;
         var o = new Outline
         {
-            Url = url, Doc = m.Text("doc"), Title = Guard.Clean(Guard.Plain(m.Text("title")), rules), Language = m.Text("lang"), Picked = Guard.Clean(Guard.Plain(m.Text("picked")), rules),
+            Url = url, Doc = m.Text("doc"), Title = Guard.Clean(Guard.Plain(m.Text("title")), rules), Language = m.Text("lang"), Torn = m.Text("torn"), Picked = Guard.Clean(Guard.Plain(m.Text("picked")), rules),
             Password = m.Flag("password"), Card = m.Flag("card"), Secret = m.Flag("secret"), Loose = m.Flag("loose"), Full = m.Flag("full"), Half = m.Flag("half"), Below = m.Number("below"),
         };
         foreach (var f in m.List("frames").OfType<string>()) o.Frames.Add(f.ToLowerInvariant());

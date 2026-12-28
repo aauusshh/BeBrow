@@ -34,6 +34,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
     {
         Last = await Worker.Call(tool, with, stop);
         Heard += Last.Text + "\n";
+        if (Last.Text.Contains("(a part of the page that could not be read)", StringComparison.Ordinal)) throw new InvalidOperationException("The reader broke: " + Last.Text);
         return Last.Text;
     }
 
@@ -1067,6 +1068,9 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Same(await s.Run("document.title"), "second");
         await s.Do(Click("[3]"));
         Same(await s.Run("document.title"), "page 2");
+        // Numbers that stand directly in a part of a page that keeps to itself, without a box around them.
+        await s.Show("<h1>Reviews</h1><div id=h></div><script>h.attachShadow({mode:'open'}).innerHTML='<b>40</b>0141 people, 5<i>6</i>7 and 92<sub>10</sub>'</script><p>The rest of the page</p>");
+        Has(s.Last.Text, "400141 people, 567 and 92_10", "The rest of the page");
     }
 
     /// <summary>Fields that open a larger one over themselves, as those for flights do.</summary>

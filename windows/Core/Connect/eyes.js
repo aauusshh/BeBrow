@@ -144,7 +144,9 @@
   // 4199 would be another price. 10⁶ is not 106. But 0.93 and a smaller 644006 on the same line are one number.
   let last = null;
   const POWER = /^\s*[-−+]?\d{1,4}\s*$/;
-  function joint(n) {
+  function joint(n) { try { return seam(n); } catch { return ' '; } }
+  const inTag = (n, tag) => { const p = parent(n); return !!p && !!p.closest(tag); };
+  function seam(n) {
     const was = last;
     last = n;
     if (!was || !alive(was) || upOf(was) === upOf(n) || ownerOf(was) !== ownerOf(n)) return '';
@@ -161,8 +163,8 @@
     const b = g.getClientRects()[0];
     if (!a || !b) return '';
     const size = Math.max(a.height, b.height), raised = b.height < a.height * .92 && a.bottom - b.bottom > size * .15;
-    if (/\d[\dA-Fa-f]*$/.test(was.data) && /^\s*\d/.test(n.data) && upOf(n).closest('sub') && !upOf(was).closest('sub')) return '_'; // 92₁₀ is not 9210
-    if (raised && POWER.test(n.data) && /[\p{L}\d)]$/u.test(was.data)) return upOf(n).closest('sup') && !cents(n, n.data) ? '^' : digits ? ' ' : '';
+    if (/\d[\dA-Fa-f]*$/.test(was.data) && /^\s*\d/.test(n.data) && inTag(n, 'sub') && !inTag(was, 'sub')) return '_'; // 92₁₀ is not 9210
+    if (raised && POWER.test(n.data) && /[\p{L}\d)]$/u.test(was.data)) return inTag(n, 'sup') && !cents(n, n.data) ? '^' : digits ? ' ' : '';
     if (Math.max(a.top, b.top) > Math.min(a.bottom, b.bottom)) return ' ';
     return Math.max(b.left - a.right, a.left - b.right) > Math.max(1.5, size * (digits ? .2 : .1)) ? ' ' : ''; // large letters stand further apart
   }
@@ -367,7 +369,7 @@
   function look(limit) {
     round++;
     const told = new Set();
-    const lines = [], frames = [], hidden = [], began = performance.now();
+    const lines = [], frames = [], hidden = [], torn = [], began = performance.now();
     let line = [], pad = 0, broke = -1, row = null, few = null, size = 0, dark = 0, full = false, zone = '', cage = false, aside = null;
     const page = { password: false, card: false, secret: false, loose: false };
 
@@ -438,7 +440,15 @@
       return '';
     };
 
+    // One odd part of a page must not cost all of it. It is said that something is missing there.
     function go(n, depth) {
+      try { walk(n, depth); } catch (e) {
+        torn.push(String(e && e.message || e).slice(0, 200));
+        try { unseen(n); } catch { }
+        flush(); lines.push(['(a part of the page that could not be read)']);
+      }
+    }
+    function walk(n, depth) {
       if (size > limit || depth > 400 || performance.now() - began > 15000) { full = true; return; }
       if (n.nodeType === 3) {
         const p = parent(n), rows = p && (broke >= 0 || /\n/.test(n.data) || !line.length) && lined(styleOf(p));
@@ -535,7 +545,7 @@
     // Words in a field are often marked by the page or by typing, so that says nothing about the person.
     const picked = isInput(document.activeElement || document.body) ? '' : squeeze(String(getSelection() || '')).trim();
     return {
-      doc, title: cut(document.title, 200), lang: document.documentElement.lang || '', lines, frames, hidden: hidden.join('\n'), full, half: document.readyState === 'loading', picked: picked.slice(0, 4000),
+      doc, title: cut(document.title, 200), lang: document.documentElement.lang || '', lines, frames, hidden: hidden.join('\n'), torn: torn.join('\n'), full, half: document.readyState === 'loading', picked: picked.slice(0, 4000),
       ...page, below: Math.round(room(1) / Math.max(1, innerHeight) * 10) / 10,
     };
   }
