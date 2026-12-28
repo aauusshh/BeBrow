@@ -15,6 +15,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from bebrow.paths import read_json, write_json
 from bebrow.reading import FONTS
+from bebrow.typed import WORDS
 
 SEARCH_ENGINES: dict[str, tuple[str, str]] = {
     "duckduckgo": ("DuckDuckGo", "https://duckduckgo.com/?q=%s"),
@@ -54,6 +55,7 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     "startup": ("restore", ("restore", "new_tab")),
     "search_engine": ("duckduckgo", tuple(SEARCH_ENGINES)),
     "custom_search_url": ("", None),
+    "search_words": (WORDS, None),
     # sleeping
     "sleep_enabled": (True, None),
     "live_tab_limit": (5, [1, 500]),

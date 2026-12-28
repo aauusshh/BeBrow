@@ -9,8 +9,10 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - The same bookmarks and pages kept for later on all your computers, through a folder that they all see. No account and no server. It works between Windows, Mac and Linux.
 - **Other computers** in the menu shows what is open on the others, and sends this page to one of them.
 
-**Keyboard and video**
+**Address field, keyboard and video**
 
+- Short words for searches: `yt lo-fi` in the address field searches YouTube. `wiki`, `gh` and `maps` come with Bebrow, and **Settings > General** takes your own. The ordinary search stays one step below in the list.
+- Sums such as `12*3.5` or `15% of 80` get their answer in the list. Choosing it copies it.
 - **Settings > Keyboard** gives any of more than 60 commands the keys you want, some of which had none before: pin, duplicate, dark pages, save as PDF.
 - **Speed of the video** in the menu, from a quarter to four times. A site can still set it back.
 

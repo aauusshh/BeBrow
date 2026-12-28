@@ -68,7 +68,7 @@ The Qt packages that Python downloads have no H.264 and AAC, the formats of most
 - **Profiles** for work and home, each with tabs, bookmarks, cookies, extensions and settings of its own.
 - **Sites with a window of their own**, without tabs and address field. On Linux they get an entry in the menu of programs. On a Mac they open from the menu each time.
 - **Several computers, no account:** the same bookmarks through a folder that all of them see, the tabs open on the others, and pages sent from one to another.
-- **Shortcuts of your own**, and the **speed of a video**.
+- **Short words for searches**, such as `yt lo-fi`, sums in the address field, **shortcuts of your own**, and the **speed of a video**.
 - **Read later**, a QR code for the phone, copying an address without the parts that follow you, and hiding something on a page for good.
 - **Only sites with encryption**, if you want that, and suggestions from the search engine, if you switch them on.
 
@@ -137,7 +137,7 @@ The saving comes from sleeping tabs and blocked ads. With both switched off, 30 
 - **No warning about dangerous sites or downloads.** Chrome checks them against Google's Safe Browsing list. Bebrow has no such list.
 - **H.264 and AAC only with the Qt of some Linux systems**, see [above](#video-on-linux), and not on a Mac. Sites that offer VP9 or AV1 play everywhere.
 - **No protected video anywhere.** Netflix, Spotify and similar services need Widevine, whose owner does not allow it to be passed on, and Bebrow does not take it from another browser.
-- **No sync, no saved passwords, no small window for videos, no page saved as a picture, no contrast themes.**
+- **No saved passwords, no small window for videos, no page saved as a picture, no contrast themes.**
 - **Extensions** come from their makers, a file or a folder, not from the stores of Chrome or Firefox. They have to be of the current kind (Manifest V3). What lies behind their button opens in a tab. They do not run in private windows.
 - **Spell checking knows American English.** On Linux it also uses the dictionaries of your system that Qt can read.
 - **On some Linux desktops**, sites follow a change between light and dark only after a restart.

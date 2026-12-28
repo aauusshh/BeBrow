@@ -28,6 +28,7 @@ static class NewTests
         Runner.Add(Settings_page_for_several_computers);
         Runner.Add(Keys_of_ones_own);
         Runner.Add(Speed_of_a_video);
+        Runner.Add(Sums_and_short_words_in_the_address_field);
     }
 
     static Task Page(string path, string html) => Site.Page(path, html, "text/html; charset=utf-8");
@@ -99,6 +100,7 @@ static class NewTests
         await Loaded(t.W.Current!);
         await Until(async () => (await Str(t.W.Current!, "document.body.innerText")).Contains("Lap <b>"), "the other computer in the list", 15);
         Check((await Str(t.W.Current!, "document.body.innerText")).Contains("1 bookmark, 0 open tabs"));
+        t.W.SavePicture(Path.Combine(Runner.Out, "several-page.png"));
         await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>b.textContent==='Remove').click()");
         await Until(() => Directory.GetFiles(folder, "Bebrow on Lap*").Length == 0, "the file of the old computer to go", 5);
         Same(t.B.Library.Bookmarks().Count, 1);
@@ -140,6 +142,24 @@ static class NewTests
         t.B.Settings["own_keys"] = "{\"video_faster\":\"F8\"}";
         t.W.Shortcut(0x77);
         await Until(async () => await Num(tab, "v.playbackRate") == 1.25, "a faster video", 5);
+    }
+
+    static async Task Sums_and_short_words_in_the_address_field(Tester t)
+    {
+        await t.Start(s => s["search_words"] = "doc http://docs01.test/?q=%s");
+        await t.Open("http://docs02.test/");
+        t.ToFront();
+        await Wait(200);
+        await Keys("Ctrl+L", "1", "2", "Shift+8", "3", "Dot", "5");
+        await Until(() => t.W.Address.List is { } l && l.Rows.Any(r => r.Text == "= 42"), "the answer", 5);
+        Same(t.W.Address.List!.Chosen!.Icon, "search", "Enter still searches");
+        t.Shot("several-sum");
+        await Keys("Down", "Enter");
+        await Until(() => t.W.Toast.Text.Contains("Copied 42"), "the answer to be copied", 3);
+        await Keys("Ctrl+L", "d", "o", "c", "Space", "b", "l", "u", "e", "Space", "m", "o", "o", "n");
+        await Until(() => t.W.Address.List?.Chosen is { Text: "blue moon" }, "the search on that site", 5);
+        await Keys("Enter");
+        await Until(() => t.W.Current!.Url == "http://docs01.test/?q=blue+moon", "the search", 8);
     }
 
     static async Task Groups_come_back_after_a_restart(Tester t)

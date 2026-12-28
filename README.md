@@ -102,6 +102,7 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 - **Dark pages everywhere**, also on sites without a dark look, with a switch for each site. **Less movement** stops animation.
 - **Read aloud** with the voices of your computer, sentence by sentence. **Subtitles** come on by themselves where a video has them.
 - **Shortcuts of your own** for more than 60 commands, in **Settings > Keyboard**.
+- **Short words for searches** in the address field: `yt lo-fi` searches YouTube, `wiki`, `gh` and `maps` do the same, and you can add your own. It works out sums such as `15% of 80`, too.
 - **Speed of a video**, from a quarter to four times, on any site.
 - **Without a mouse:** letters on every link, a text cursor on the page, a list of the headings, and `F1` finds any command.
 

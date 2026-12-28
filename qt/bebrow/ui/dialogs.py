@@ -237,6 +237,18 @@ class SettingsDialog(QDialog):
         f.addRow("Custom address", custom)
         engine.currentIndexChanged.connect(lambda _i: f.setRowVisible(custom, engine.currentData() == "custom"))
         f.setRowVisible(custom, engine.currentData() == "custom")
+        lay.addWidget(label("Short words for searches"))
+        short = QPlainTextEdit(self._s["search_words"])
+        short.setAccessibleName("Short words for searches")
+        short.setTabChangesFocus(True)
+        short.setFixedHeight(84)
+        short.textChanged.connect(lambda: self._s.__setitem__("search_words", short.toPlainText()))
+        lay.addWidget(short)
+        self._note(
+            lay,
+            "“yt music” in the address field searches YouTube for music. One to a line: the word, then the address of the search "
+            "with %s for what you type.",
+        )
         self._check(lay, "bookmarks_bar", "Show bookmarks in a bar under the address")
         self._check(lay, "show_tab_cost", "Show memory use on each tab")
         self._check(

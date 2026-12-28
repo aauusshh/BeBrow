@@ -85,6 +85,8 @@ function general() {
     row("When Bebrow starts", "", choice("startup", [["restore", "Bring back the tabs from last time"], ["new_tab", "Open a new tab"]])),
     row("Search with", "", choice("search_engine", data.engines, (v) => { ownRow.hidden = v !== "custom"; })),
     ownRow,
+    has("search_words") ? el("div", { className: "row stack" }, el("div", { className: "text" }, el("label", { htmlFor: "words" }, "Short words for searches"), el("small", {}, "“yt music” in the address field searches YouTube for music. One to a line: the word, then the address of the search with %s for what you type.")),
+      el("textarea", { id: "words", rows: 4, spellcheck: false, value: data.values.search_words, onchange: (e) => set("search_words", e.target.value) })) : null,
     has("search_suggestions") ? check("search_suggestions", "Suggest searches while you type", "Sends what you type in the address field to the search engine you chose, before you press Enter. Not in private windows. Startpage and an address of your own are not asked.") : null,
     data.info.canDefault ? row("Default browser", data.info.isDefault ? "Links from other programs open in Bebrow." : "Windows asks you to choose in its own settings.", data.info.isDefault ? null : button("Choose in Windows", () => ask("default"))) : null,
     row("Another browser", "Bookmarks and history of Chrome, Edge, Firefox and others", button("Bring over…", () => ask("importBookmarks"))),

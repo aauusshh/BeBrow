@@ -37,6 +37,7 @@ public sealed class Settings
         ["startup"] = new("restore", ["restore", "new_tab"]),
         ["search_engine"] = new("duckduckgo", [.. SearchEngines.Select(e => e.Key)]),
         ["custom_search_url"] = new(""),
+        ["search_words"] = new("yt https://www.youtube.com/results?search_query=%s\nwiki https://en.wikipedia.org/w/index.php?search=%s\ngh https://github.com/search?q=%s\nmaps https://www.google.com/maps/search/%s"),
         ["bookmarks_bar"] = new(false),
         // sleeping
         ["sleep_enabled"] = new(true),

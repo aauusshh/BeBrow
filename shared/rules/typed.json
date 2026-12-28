@@ -1,0 +1,8 @@
+{
+"about": "What the address field makes of sums and of short words for searches, the same in every version. An empty answer means that it is no sum, or none that has an answer.",
+"sums": [["12*3.5", "42"], ["2+2", "4"], ["2 + 3 * 4", "14"], ["(2+3)*4", "20"], ["2^10", "1024"], ["2^3^2", "512"], ["-3+5", "2"], ["2*-3", "-6"], ["1,250*3", "3750"], ["1,250,000/4", "312500"], ["3,5*2", "7"], ["7/3", "2.3333333333"], ["0.1+0.2", "0.3"],
+ ["15% of 80", "12"], ["200*7.5%", "15"], ["100+10%", "100.1"], ["6×7", "42"], ["84÷2", "42"], ["24/7", "3.4285714286"], ["12*3.5=", "42"], ["10-10", "0"], ["-0.00000000001*1", "0"],
+ ["42", ""], ["-5", ""], ["3.14", ""], ["1/0", ""], ["28/12/2026", ""], ["977-1-4200", ""], ["2+", ""], ["(2+3", ""], ["2 3", ""], ["a+b", ""], ["", ""], ["9^999", ""], ["1.2.3+1", ""], ["(-8)^0.5", ""], ["%5+1", ""], ["10 of 2", ""]],
+"words": "yt https://www.youtube.com/results?search_query=%s\nwiki https://en.wikipedia.org/w/index.php?search=%s\n\n nonsense\nbad javascript:%s\nWord https://word.example/%s\nhttps://x.example/%s",
+"searches": [["yt lo-fi music", "yt", "https://www.youtube.com/results?search_query=lo-fi+music"], ["YT  a&b ", "yt", "https://www.youtube.com/results?search_query=a%26b"], ["word x", "word", "https://word.example/x"], ["yt", "", ""], ["yt ", "", ""], ["ytx a", "", ""], ["bad 1", "", ""], ["nonsense x", "", ""], ["what is yt", "", ""]]
+}
