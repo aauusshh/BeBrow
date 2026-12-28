@@ -89,8 +89,9 @@ sealed class InternalPages(Browser b)
 
             case "connect": return b.Connections.State();
             case "forgetApp": Later.Run(() => b.Connections.Forget(ask.Text("key"))); return Fine;
-            case "giveExtension":
-                Later.Run(() => { if (Connections.GiveExtension(!ask.Flag("folder")) is { Length: > 0 } wrong) w.Info.Ask(wrong, [("Close message", w.Info.Hide)]); });
+            case "copyForApp": Win.Copy(w.Hwnd, ask.Text("what") == "command" ? Setup.Program : Setup.Entry); return Fine;
+            case "addToApp":
+                Later.Run(() => { if (Setup.Add(ask.Text("app"), ask.Flag("folder")) is { Length: > 0 } wrong) w.Info.Ask(wrong, [("Close message", w.Info.Hide)]); });
                 return Fine;
 
             case "extensions": return Extensions();

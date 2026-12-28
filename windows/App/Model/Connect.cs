@@ -127,25 +127,7 @@ sealed class Connections(Browser b)
     {
         var apps = new JsonList();
         foreach (var (key, name, maker) in Allowed) apps.Add(new JsonMap { ["key"] = key, ["name"] = name, ["maker"] = maker, ["here"] = _guests.Any(g => g.Who.Key == key && g.In) });
-        return new() { ["apps"] = apps, ["program"] = Environment.ProcessPath ?? "", ["on"] = Open };
-    }
-
-    // -- the extension for the Claude app ------------------------------------------------------------------------------------------
-
-    /// <summary>Puts the extension into Bebrow's data folder and opens it. The Claude app then asks whether to install it.</summary>
-    /// <returns>What went wrong, or "".</returns>
-    public static string GiveExtension(bool open)
-    {
-        var path = Path.Combine(Files.Data, Package.Name);
-        try
-        {
-            Directory.CreateDirectory(Files.Data);
-            System.IO.File.WriteAllBytes(path, Package.Make(n => Built.Bytes("connect/" + n), Browser.Version));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Program.Log(e); return "The file could not be written."; }
-        if (open && Shell.ProgramFor(".mcpb") is { Length: > 0 }) { Win.Open(path); return ""; }
-        Shell.ShowInFolder(path);
-        return open ? "No program on this computer opens such files yet. Install the Claude app first, then press this again. The file lies in the window that just opened." : "";
+        return new() { ["apps"] = apps, ["on"] = Open };
     }
 }
 
