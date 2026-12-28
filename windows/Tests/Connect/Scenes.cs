@@ -55,7 +55,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static Scene()
     {
-        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
+        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
@@ -226,6 +226,82 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         s.Room.Answers = _ => Card.No;
         foreach (var name in (string[])["Submit (Delete my photo)", "Delete my photo (Next page)"]) Has(await s.Do(Click(name)), "The person said no to this step");
         Same((await s.Asked("/gone")).Count, 0);
+    }
+
+    /// <summary>A notice over the whole page is said first, and whoever reaches for something below it hears what lies there.</summary>
+    static async Task InFront(Scene s)
+    {
+        const string Notice = "<div id=n style='position:fixed;inset:0;background:#0008'><div role=dialog aria-modal=true style='position:absolute;left:300px;top:150px;width:400px;height:200px;background:#fff'><button onclick='n.remove()'>Dismiss sign-in info.</button><p>Sign in, save money</p><a href=/login>Sign in</a></div></div>";
+        var text = await s.Show("<h1>Hotels</h1><label>Where <input id=w></label>" + string.Concat(Enumerable.Repeat("<p>One more hotel by the lake</p>", 40)) + Notice);
+        Check(text.IndexOf("Dismiss sign-in info.", StringComparison.Ordinal) is > 0 and var at && at < text.IndexOf("# Hotels", StringComparison.Ordinal), text);
+        Has(text, "(this lies in front of the page:)", "(and behind it:)");
+        Has(await s.Do(Type("Where", "Pokhara")), "Something lies over “Where”: “Sign in, save money", "button Dismiss sign-in info.]", "Close it first");
+        Has(await s.Do(Click("Dismiss sign-in info."), Type("Where", "Pokhara")), "field Where: Pokhara]");
+        Same(s.Cards.Count, 1); // putting a notice away signs nobody in; the one question was about the site
+        // An app that fills the window itself is no notice, and neither is a banner that leaves the page free.
+        Check(!(await s.Show("<div style='position:fixed;inset:0;overflow:auto'><h1>Mail</h1><p>All of the page stands in here</p><button>Write</button></div>")).Contains("in front"));
+        Check(!(await s.Show("<h1>Shop</h1><p>Tea</p><div role=dialog style='position:fixed;left:0;right:0;bottom:0;height:80px;background:#eee'>Cookies <button>Reject all</button></div>")).Contains("in front"));
+    }
+
+    /// <summary>What real sites showed: a number in two sizes, a sentence with the same link twice, a date behind “last week”.</summary>
+    static async Task SmallThings(Scene s)
+    {
+        var text = await s.Show("""
+            <p style="font-size:40px">0.93<span style="font-size:26px;margin-left:3px;color:#555">652792</span> EUR</p>
+            <p>In <a href=/nepal>Nepal and other places with long names</a>, see <a href=/nepal>Nepal and other places with long names</a>, or the <a href=/nepal>Nepal and other places with long names</a>s.</p>
+            <div style="cursor:pointer;width:200px" onclick="document.title='open'"><span role=combobox aria-expanded=false tabindex=0 style="display:inline-block;width:10px;height:10px"></span>Best Match</div>
+            <p>Released <time datetime="2026-12-19T10:00:00Z">last week</time>, on <time datetime="2026-12-19">19 December 2026</time></p>
+            <img src="/img/1?w=30&h=30" alt="Book now, pay later" width=30 height=30 style="display:block"><h3>Book now, pay later</h3>
+            <form><label><input type=radio name=r value=1>stars</label><label><input type=radio name=r value=2>stars</label></form>
+            """);
+        Has(text, "0.93652792 EUR", ", see Nepal and other places with long names, or the Nepal and other places with long namess.", "button Best Match]", "last week (2026-12-19), on 19 December 2026", "radio stars 1: off]", "radio stars 2: off]");
+        Same(Regex.Matches(text, "Book now, pay later").Count, 1);
+        await s.Do(Click("Best Match"));
+        Same(await s.Run("document.title"), "open");
+        // Words count from their beginning.
+        await s.Show("<p>Resorts by the lake</p><p>Sort by price</p><p>Assorted tea</p>");
+        text = await s.Read("sort");
+        Check(text.Contains("1 of 3 lines") && text.Contains("Sort by price"), text);
+    }
+
+    /// <summary>A list that is fetched anew after a click, while the address has changed already, and a wheel that turns.</summary>
+    static async Task LateContents(Scene s)
+    {
+        await s.Show("<button onclick=\"history.pushState(0,'','?sort=price');setTimeout(()=>{l.innerHTML='<p>Rs 59 first now</p>'},1200)\">By price</button><div id=l><p>Rs 649 first</p></div>");
+        Has(await s.Do(Click("By price")), "Rs 59 first now");
+        const string Wheel = "<style>@keyframes spin{to{transform:rotate(1turn)}}.spinner{width:20px;height:20px;border:2px solid;animation:spin 1s linear infinite}</style>";
+        Has(await s.Show(Wheel + "<h1>Files</h1><div id=l><div class=spinner></div></div><script>setTimeout(()=>{l.innerHTML='<p>Setup.exe 17 MB</p>'},1500)</script>"), "Setup.exe 17 MB");
+        var clock = Environment.TickCount64;
+        await s.Show(Wheel + "<h1>Files</h1><div class=spinner></div>"); // one that never stops does not hold it up for long
+        Check(Environment.TickCount64 - clock < 6000, $"{Environment.TickCount64 - clock} ms");
+    }
+
+    /// <summary>With a list open below the field, Enter picks from it. Without one it may send, so that asks.</summary>
+    static async Task PickedByEnter(Scene s)
+    {
+        await s.Show("<div><input role=combobox aria-label=Currency aria-expanded=false oninput=\"this.setAttribute('aria-expanded',true);o.hidden=false\" onkeydown=\"if(event.key=='Enter')document.title='NPR'\"><div id=o hidden role=listbox><div role=option>NPR Nepalese Rupee</div></div></div><input name=m aria-label=Message><input name=x>");
+        await s.Do(Type("Currency", "Nepal"));
+        await s.Do(Press("Enter"));
+        Same(await s.Run("document.title"), "NPR");
+        Same(s.Cards.Count, 1);
+        s.Room.Answers = _ => Card.No;
+        Has(await s.Do(Type("Message", "hello", true)), "The person said no");
+    }
+
+    /// <summary>Fields without a name of their own go by the words before them, sets of round buttons by the words above, and
+    /// when a name is wrong, the right ones are named.</summary>
+    static async Task NamesNearby(Scene s)
+    {
+        await s.Show("""
+            <table><tr><td>Loan Amount<td><input name=c1></tr><tr><td>Loan Term<td><input name=c2> years</table>
+            <div>Text</div><div><span><input type=radio name=t id=a checked><label for=a>Standard</label></span><span><input type=radio name=t id=b onchange="document.title='large'"><label for=b>Large</label></span></div>
+            <div>Width</div><div><span><input type=radio name=w id=c checked><label for=c>Standard</label></span><span><input type=radio name=w id=d><label for=d>Large</label></span></div>
+            <a href=/search>Search the shop</a>
+            """);
+        await s.Do(Type("Loan Amount", "500000"), Type("Loan Term", "5"), Click("Text Large"));
+        Same(await s.Run("document.querySelector('[name=c1]').value+' '+document.querySelector('[name=c2]').value+' '+document.title"), "500000 5 large");
+        Has(await s.Do(Type("Search the shop", "tea")), "There is no field called “Search the shop”", "Search the shop]", "field c1");
+        Has(await s.Do(Click("Shop")), "[");
     }
 
     /// <summary>A page that arrives in pieces is waited for, and when that takes too long, it is said that the end is missing.</summary>

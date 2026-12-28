@@ -133,7 +133,7 @@ public sealed class Guard(Rules rules)
     public Ruling Enter(Control c, Outline page)
     {
         if (c.Personal || ForPage(page).Access == Access.Person) return new(Leave.Yours, "Enter would send a form with a password, a card or a code, so that is yours.", Rules.Does.Account);
-        if (c.Type == "search" || (c.Form == "get" && c.Alone)) return new(Leave.Free);
+        if (c.Type == "search" || (c.Form == "get" && c.Alone) || (c.Picks && c.Type != "long")) return new(Leave.Free);
         return new(Leave.Each, "Enter may send this.", Rules.Does.Send);
     }
 

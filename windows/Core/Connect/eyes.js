@@ -150,7 +150,10 @@
     const a = [...g.getClientRects()].at(-1);
     g.setStart(n, 0); g.setEnd(n, 1);
     const b = g.getClientRects()[0];
-    return !!a && !!b && (Math.max(a.top, b.top) > Math.min(a.bottom, b.bottom) || Math.max(b.left - a.right, a.left - b.right) > 1.5);
+    if (!a || !b) return false;
+    // Large letters stand further apart, and the end of a number is often smaller than its beginning: 0.93 and 644006 are one.
+    const size = Math.max(a.height, b.height), wide = /\d$/.test(was.data) && /^\d/.test(n.data) ? .2 : .1;
+    return (Math.max(a.top, b.top) > Math.min(a.bottom, b.bottom) || Math.max(b.left - a.right, a.left - b.right) > Math.max(1.5, size * wide));
   }
 
   // Every word inside an element that a person can see. Words that stand for a picture are none, so they only help out.
@@ -212,7 +215,17 @@
   // What a set of round buttons is about: “Width” for Standard and Wide.
   function group(e) {
     const g = e.closest('fieldset, [role=radiogroup], [role=group]');
-    if (!g) return '';
+    if (!g) { // the words just above all of them
+      const all = [...docOf(e).querySelectorAll('input[type=radio]')].filter(x => x.name === e.name && x.form === e.form);
+      let box = parent(e);
+      while (box && !all.every(x => box.contains(x))) box = parent(box);
+      for (let i = 0; box && i < 4 && all.length > 1; i++, box = parent(box)) {
+        const above = box.previousElementSibling;
+        if (above && isSeen(above) && !above.querySelector(INSIDE)) { const w = seen(above); return w.length <= 60 ? w : ''; }
+        if (above) return '';
+      }
+      return '';
+    }
     const legend = tagOf(g) === 'FIELDSET' && [...kidsOf(g)].find(c => tagOf0(c) === 'LEGEND');
     return cut(squeeze(attr(g, 'aria-label') || byId(g, attr(g, 'aria-labelledby')) || (legend ? legend.textContent : '')).trim(), 80);
   }
@@ -259,6 +272,7 @@
       c.t = fieldType(e);
       const v = holds(e);
       c.v = PRIVATE.has(c.t) ? (v ? '(filled in)' : '') : cut(squeeze(v), 8000); // what stands in a private field never leaves the page
+      if (role === 'combobox' && attr(e, 'aria-expanded') === 'true') c.list = true;
       const hint = squeeze(e.placeholder || attr(e, 'data-placeholder') || '').trim();
       if (hint && !v && !c.n.toLowerCase().includes(hint.toLowerCase())) c.hint = cut(hint, 200);
       if (c.t === 'range' && (attr(e, 'max') || attr(e, 'aria-valuemax'))) c.v += ` (${attr(e, 'min') || attr(e, 'aria-valuemin') || 0} to ${attr(e, 'max') || attr(e, 'aria-valuemax')})`;
@@ -266,6 +280,10 @@
     if (c.k === 'check') {
       c.v = e.indeterminate || attr(e, 'aria-checked') === 'mixed' ? 'partly' : (e.checked ?? attr(e, 'aria-checked') === 'true') ? 'on' : 'off';
       if (e.type === 'radio' || /radio/.test(role)) c.t = 'radio';
+      if (e.type === 'radio' && e.value && e.value !== 'on' && !c.n.toLowerCase().includes(e.value.toLowerCase())) {
+        const same = [...docOf(e).querySelectorAll('input[type=radio]')].find(x => x !== e && x.name === e.name && x.form === e.form);
+        if (same && squeeze([...(same.labels || [])].map(l => l.textContent).join(' ')).trim() === squeeze([...(e.labels || [])].map(l => l.textContent).join(' ')).trim()) c.n = `${c.n} ${cut(e.value, 40)}`.trim();
+      }
     }
     if (c.k === 'button' && attr(e, 'aria-pressed')) c.v = attr(e, 'aria-pressed') === 'true' ? 'on' : 'off';
     if (c.k === 'choice') {
@@ -313,7 +331,7 @@
     round++;
     const told = new Set();
     const lines = [], frames = [], hidden = [], began = performance.now();
-    let line = [], row = null, size = 0, dark = 0, full = false, zone = '', cage = false;
+    let line = [], row = null, size = 0, dark = 0, full = false, zone = '', cage = false, aside = null;
     const page = { password: false, card: false, secret: false, loose: false };
 
     const flush = kind => {
@@ -348,7 +366,9 @@
       size += (c.n || '').length + 12;
       if (large || (block && !['flex', 'table-cell'].includes(s.display) && !/^(BUTTON|INPUT|LABEL)$/.test(tagOf(at)))) flush();
       line.push(c);
+      last = lastWords(n);
     };
+    const lastWords = n => { if (isForm(n) || /^(INPUT|SELECT|TEXTAREA)$/.test(tagOf(n))) return null; const w = docOf(n).createTreeWalker(n, 4); let l = null; for (let x = w.lastChild(); x; x = w.lastChild()) l = x; while (l && !l.data.trim()) l = w.previousNode(); return l && l.nodeType === 3 ? l : null; };
     // What is drawn as a button around the one real button in it: only the real one counts, with the words that are drawn.
     const drawnAround = n => {
       const all = n.querySelectorAll(INSIDE);
@@ -376,7 +396,7 @@
         return;
       }
       if (n.nodeType === 8) { if (dark < 20000 && n.data.length > 12) { hidden.push(n.data.slice(0, 2000)); dark += Math.min(2000, n.data.length); } return; }
-      if (n.nodeType !== 1 && !(n instanceof Element) || SKIP.has(tagOf(n))) return;
+      if (n.nodeType !== 1 && !(n instanceof Element) || SKIP.has(tagOf(n)) || n === aside) return;
       const s = styleOf(n), t = tagOf(n);
       if (s.display === 'none' || !drawn(n, s)) { if (s.display !== 'none' && glass(n)) put(n, s, kindOf(n, s)); else unseen(n); return; }
       // What is cut off by a box is gone, except parts that are placed by another box further up.
@@ -426,6 +446,14 @@
         if (s.visibility === 'visible') {
           // A card or a row that is a button as a whole: it gets a number, and what is in it is said like the rest of the page.
           const words = native && t !== 'A' && t !== 'BUTTON' ? 0 : (n.textContent || '').length;
+          const brief = more && !native && seen(n).length <= 60 && !n.querySelector('input:not([type=hidden]), select, textarea') ? seen(n) : '';
+          if (brief) {
+            const inner = [...n.querySelectorAll(INSIDE)].filter(x => !nested(x, n));
+            if (inner.some(x => isSeen(x) && seen(x).toLowerCase() === brief.toLowerCase())) { for (const c of children(n)) go(c, depth + 1); return; } // the box around a link is no button of its own
+            put(n, s, kind);
+            for (const x of inner) go(x, depth + 1);
+            return;
+          }
           const large = !NAMED.has(kind) && ((more && !native) || (words > (native ? 400 : 120) && !!n.querySelector('p, h1, h2, h3, h4, h5, h6, li, table, div')));
           put(n, s, kind, !more, large);
           if (!large) { if (more && !NAMED.has(kind)) for (const x of n.querySelectorAll(INSIDE)) if (!nested(x, n)) go(x, depth + 1); return; }
@@ -441,8 +469,15 @@
       if (block || h) flush();
       if (cell && line.length) say(' | ');
       for (const c of children(n)) go(c, depth + 1);
+      if (/^(TIME|RELATIVE-TIME)$/.test(t)) { // “last week” is worth more with its date
+        const at = /^\d{4}-\d\d-\d\d/.exec(attr(n, 'datetime') || ''), said = n.shadowRoot ? n.shadowRoot.textContent : n.textContent;
+        if (at && !/\d{4}|\b\d{1,2}[ .\/]+\p{L}{3}|\p{L}{3,}\.? \d{1,2}\b/u.test(said || '')) say(` (${at[0]})`);
+      }
       if (h) flush('h' + h[1]); else if (t === 'LI') flush('li'); else if (block) flush();
     }
+    // What lies over the whole page, such as a notice or a dialog, comes first: nothing below it can be pressed before.
+    const over = front();
+    if (over) { lines.push(['(this lies in front of the page:)']); go(over, 0); flush(); lines.push(['(and behind it:)']); aside = over; }
     go(document.body || document.documentElement, 0);
     flush();
 
@@ -451,6 +486,20 @@
       doc, title: cut(document.title, 200), lang: document.documentElement.lang || '', lines, frames, hidden: hidden.join('\n'), full, half: document.readyState === 'loading', picked: picked.slice(0, 4000),
       ...page, below: Math.round(room(1) / Math.max(1, innerHeight) * 10) / 10,
     };
+  }
+
+  // A dialog or a notice behind which nothing can be reached.
+  function front() {
+    const w = innerWidth, h = innerHeight, hit = (x, y) => deepest(document, x, y);
+    const fixed = e => { let f = null; for (let n = e; n && n !== document.body; n = parent(n)) if (styleOf(n).position === 'fixed' || (tagOf(n) === 'DIALOG' && n.matches(':modal'))) f = n; return f; };
+    // Where the page itself would be: near the four corners and in the middle. All of them belong to the same few boxes, or some of the page is free.
+    const spots = [[.5, .5], [.04, .3], [.96, .3], [.04, .9], [.96, .9]].map(([x, y]) => hit(w * x, h * y));
+    if (!spots.every(e => e && fixed(e))) return null;
+    const said = [...document.querySelectorAll('dialog[open], [aria-modal="true"], [role=dialog], [role=alertdialog]')].filter(e => { if (!isSeen(e)) return false; const b = boxOf(e); return b.width > 60 && b.height > 40 && b.right > 0 && b.bottom > 0 && b.left < w && b.top < h; });
+    const all = (document.body.textContent || '').length;
+    // Of dialogs in dialogs the outer one, and of two beside each other the one that can be reached.
+    const top = said.filter(e => !said.some(o => o !== e && o.contains(e))).filter(e => { const b = boxOf(e), x = Math.min(w - 2, Math.max(1, b.left + b.width / 2)), y = Math.min(h - 2, Math.max(1, b.top + Math.min(b.height, h) / 2)); return within(hit(x, y), e); }).at(-1) || fixed(spots[0]);
+    return top && (top.textContent || '').trim() && (top.matches('dialog, [aria-modal="true"]') || (top.textContent || '').length * 2 < all) ? top : null;
   }
 
   // -- aiming ---------------------------------------------------------------------------------------------------------------
@@ -494,7 +543,11 @@
         if (hit && reaches(hit, e)) return { ...c, x: x + ox, y: y + oy };
       }
     }
-    return { ...c, why: 'covered' };
+    // What lies over it, by its first words and its buttons.
+    const b = boxOf(t), hit = deepest(document, Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2 + ox)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2 + oy)));
+    let box = front();
+    for (let n = hit; !box && n && n !== document.body && !within(t, n); n = parent(n)) if (/fixed|absolute|sticky/.test(styleOf(n).position)) box = n;
+    return { ...c, why: 'covered', by: box ? { n: cut(seen(box, false), 160), rs: [...box.querySelectorAll(INSIDE)].filter(x => isSeen(x)).slice(0, 6).map(number) } : null };
   }
 
   function at(x, y) { // what lies under a place on a picture of the page
@@ -604,7 +657,13 @@
   function unpoint() { if (mark) { cancelAnimationFrame(mark.timer); mark.remove(); mark = null; } return true; }
 
   new MutationObserver(l => { if (l.some(m => m.target.nodeName !== 'BEBROW-MARK' && ![...m.addedNodes, ...m.removedNodes].some(n => n.nodeName === 'BEBROW-MARK'))) changed = performance.now(); }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-hidden', 'disabled'] });
-  const calm = () => ({ ready: document.readyState !== 'loading', still: Math.round(performance.now() - changed) });
+  const calm = () => { const ready = document.readyState !== 'loading', still = Math.round(performance.now() - changed); return { ready, still, busy: ready && still >= 300 && busy() }; };
+  // Something on the screen turns or shimmers in the place of what is still to come.
+  function busy() {
+    const near = e => { const b = boxOf(e); return b.width > 4 && b.height > 4 && b.bottom > 0 && b.top < innerHeight * 1.5 && b.right > 0 && b.left < innerWidth && isSeen(e); };
+    if ([...document.querySelectorAll('[aria-busy="true"], include-fragment[src]')].some(near)) return true;
+    return document.getAnimations().some(a => { const e = a.effect && a.effect.target; return e && a.playState === 'running' && a.effect.getTiming().iterations === Infinity && /spin|skelet|shimmer|load|placeholder|pulse/i.test(`${attr(e, 'class') || ''} ${a.animationName || ''}`) && near(e); });
+  }
   // Many pages do not scroll themselves, but a large part inside them does.
   const left = (e, way) => way > 0 ? e.scrollHeight - e.clientHeight - e.scrollTop : e.scrollTop;
   function mover(way) {

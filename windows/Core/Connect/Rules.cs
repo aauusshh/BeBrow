@@ -16,7 +16,7 @@ public sealed class Rules
     readonly HashSet<string> _harmless, _each, _links, _languages, _bankWords, _notBanks, _official, _cardFrames, _searches, _code, _notCode;
     readonly Dictionary<string, Shut> _closed = new(StringComparer.Ordinal);
     readonly List<string[][]> _tricks = [];
-    readonly string[] _tricksJoined;
+    readonly string[] _tricksJoined, _away;
 
     public Rules(string json)
     {
@@ -32,6 +32,7 @@ public sealed class Rules
         (_each, _links, _languages, _bankWords, _notBanks) = (Set("each_time"), Set("link_words"), Set("languages"), Set("bank_words"), Set("not_banks"));
         (_official, _cardFrames, _searches, _code, _notCode) = (Set("official"), Set("card_frames"), Set("searches"), Set("code_words"), Set("not_code_words"));
         foreach (var t in d.List("tricks").OfType<string>()) _tricks.Add([.. t.Split(" ... ").Select(g => g.Split('|'))]);
+        _away = [.. d.List("away").OfType<string>().Select(p => p + " ")];
         _tricksJoined = [.. d.List("tricks_joined").OfType<string>()];
     }
 
@@ -83,9 +84,11 @@ public sealed class Rules
         var words = Words(label, 40);
         var text = string.Join(' ', words);
         if (_harmless.Contains(text) || (link && words.Count > 4)) return Does.Nothing;
+        // “Dismiss sign-in info” puts something away. It signs nobody in.
+        var away = _away.Any(p => $"{text} ".StartsWith(p, StringComparison.Ordinal));
         text = $" {text} ";
-        foreach (var (p, k) in _phrases) if (text.Contains($" {p} ", StringComparison.Ordinal)) return k;
-        foreach (var w in words) if (_kinds.TryGetValue(w, out var k)) return k;
+        foreach (var (p, k) in _phrases) if (text.Contains($" {p} ", StringComparison.Ordinal) && !(away && k == Does.Account)) return k;
+        foreach (var w in words) if (_kinds.TryGetValue(w, out var k) && !(away && k == Does.Account)) return k;
         foreach (var (w, k) in _joined) if (label.Contains(w, StringComparison.Ordinal)) return k;
         return Does.Nothing;
     }

@@ -234,6 +234,7 @@ sealed class Guest : IRoom
     {
         if (_gone) return;
         _gone = true;
+        Page.Jot("app leaves");
         _worker.Stop();
         Answer(Card.No);
         foreach (var t in _tabs.ToArray()) t.Release();
@@ -261,7 +262,7 @@ sealed class Guest : IRoom
     /// <summary>A window is closing.</summary>
     public void Closing(MainWindow w)
     {
-        if (w == CardWindow) Answer(Card.No);
+        if (w == CardWindow) { Page.Jot($"window {w.Hwnd:x} closes under a question"); Answer(Card.No); }
         _tabs.RemoveAll(t => t.Tab.Window == w);
         if (w != Window) return;
         Window = null;
@@ -352,6 +353,7 @@ sealed class Guest : IRoom
         if (w is null) return Card.No;
         if (tab is not null && w.Current != tab && w.Beside != tab) w.ShowTab(tab);
         (Card, CardWindow) = (card, w);
+        Page.Jot($"app asks “{card.Title}” in window {w.Hwnd:x}, {Who.Key}, {_all.Allowed.Count} allowed");
         _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Told();
         w.Unfold();

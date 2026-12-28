@@ -496,7 +496,17 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             + (_handed.Count > 0 ? $"{string.Join(", ", _handed.Select(h => $"“{h}”"))}: not done by you but left to the person, who says to go on. The page shows whether they did it.\n" : "")
             + (refused.Length > 0 ? $"Bebrow refused {refused}, because it came from this step and not from the person.\n" : "")
             + (opened is not null ? $"This opened tab {opened.Id}.\n" : "");
-        try { s.Page = await See(s); }
+        try
+        {
+            s.Page = await See(s);
+            // The address is a new one, but the page still shows what it had: its new contents are on their way.
+            for (var i = 0; i < 12 && trouble.Length == 0 && told is not null && told.Doc == s.Page.Doc && told.Url != s.Page.Url && s.Page.Fresh(told) == 0; i++)
+            {
+                await Task.Delay(250, _stop);
+                if ((await See(s)) is var next && next.Fresh(s.Page) > 0) await s.Hands.Settle();
+                s.Page = await See(s);
+            }
+        }
         catch (Ended e) { return new(said + e.Message, Failed: true); }
         return new(said + Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, s.Tab.Id, First) : s.Page.Since(told, s.Tab.Id, First)), Failed: trouble.Length > 0);
     }
@@ -551,17 +561,32 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (i > 1) await Task.Delay(300);
             if (i > 0) s.Page = await See(s);
             var all = s.Page!.Controls.Values.Where(c => kind.Length == 0 || c.Kind == kind).ToList();
-            foreach (var called in (Func<Control, string>[])[c => c.Name, c => c.Also]) // what is written on it goes before what the code calls it
+            foreach (var called in (Func<Control, string>[])[c => c.Name, c => c.Also, c => c.Before]) // what is written on it goes before what the code calls it, and that before the words in front of it
             foreach (var f in (Func<string, bool>[])[x => x == want, x => x.StartsWith(want, StringComparison.Ordinal), x => x.Contains(want, StringComparison.Ordinal)])
             {
                 var hits = all.Where(c => f(string.Join(' ', Rules.Words(called(c))))).ToList();
                 // Two links with the same name and address are one thing to a person.
                 if (hits.Count > 1 && hits.All(h => h.Kind == "link" && h.Href == hits[0].Href)) hits = [hits[0]];
                 if (hits.Count == 1) return hits[0];
-                if (hits.Count > 1) throw new Ended($"“{Guard.Shorten(name, 60)}” could be any of {string.Join(", ", hits.Take(8).Select(h => h.Say("")))}. Use a number.");
+                if (hits.Count > 1) throw new Ended($"“{Guard.Shorten(name, 60)}” could be any of {string.Join(", ", hits.Take(8).Select(h => h.Say(Site(s.Tab.Url))))}. Use a number.");
             }
         }
-        throw new Ended($"There is no {(kind.Length > 0 ? kind : "control")} called “{Guard.Shorten(name, 60)}” on this page.");
+        // What comes closest, so that the app need not read the whole page again.
+        string Few(IEnumerable<Control> some) => string.Join(" ", some.Take(8).Select(c => (c with { Numbered = true, Options = [], State = Guard.Shorten(c.State, 40), Name = Guard.Shorten(c.Name, 80) }).Say(Site(s.Tab.Url))));
+        bool Alike(string there) => Rules.Words(there) is var t && Rules.Words(name).Any(w => w.Length > 2 && t.Contains(w));
+        var others = kind.Length == 0 ? [] : s.Page!.Controls.Values.Where(c => c.Kind == kind).ToList();
+        var alike = s.Page!.Controls.Values.Where(c => c.Kind != kind && Alike(c.Name)).OrderByDescending(c => Rules.Words(c.Name).Count(Rules.Words(name).Contains)).ThenBy(c => c.Name.Length).ToList();
+        throw new Ended($"There is no {(kind.Length > 0 ? kind : "control")} called “{Guard.Shorten(name, 60)}” on this page."
+            + (others.Count > 0 ? $" There {(others.Count == 1 ? "is" : "are")} {Few(others)}{(others.Count > 8 ? " and more" : "")}." : "") + (alike.Count > 0 && others.Count < 8 ? $" {(kind.Length > 0 ? "This may open one" : "Close to it")}: {Few(alike.Take(3))}." : ""));
+    }
+
+    /// <summary>In words for the app, with the buttons of what is in the way, so that it can be closed without looking again.</summary>
+    static string InTheWay(State s, Control c)
+    {
+        var (name, inside) = s.Hands.Over;
+        var buttons = inside.Select(r => s.Page!.Controls.GetValueOrDefault(r)).OfType<Control>().Select(b => (b with { Numbered = true }).Say(Site(s.Tab.Url))).ToList();
+        if (name.Length == 0 && buttons.Count == 0) return Cannot(c, "covered");
+        return $"Something lies over “{Guard.Shorten(c.Name, 60)}”{(name.Length > 0 ? $": “{name}”" : "")}. {(buttons.Count > 0 ? $"In it: {string.Join(" ", buttons)}. " : "")}Close it first.";
     }
 
     static string Cannot(Control c, string why) => why switch
@@ -582,7 +607,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (trouble == "hidden") throw new Ended(Cannot(c, trouble));
         var ruling = guard.Click(c, s.Page!, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
-        if (trouble.Length > 0) throw new Ended(Cannot(c, trouble));
+        if (trouble.Length > 0) throw new Ended(trouble == "covered" ? InTheWay(s, c) : Cannot(c, trouble));
         if (c.Kind == "link") await Follow(s, c, ruling); else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} press this button?", c.Also.Length > 0 ? Quote(c) : "");
 
         room.Say($"{(c.Kind == "link" ? "Opening" : "Pressing")} “{Guard.Shorten(c.Name, 60)}”");
@@ -618,7 +643,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             var (now, x, y, why) = await Reach(s, c);
             // The page may have moved something else under the hand, or changed the button while the question stood.
             if (!now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
-            if (why.Length > 0) throw new Ended(Cannot(now, why));
+            if (why.Length > 0) throw new Ended(why == "covered" ? InTheWay(s, now) : Cannot(now, why));
             if (await s.Hands.Press(now.Ref, x, y)) return now;
             if (tries == 2) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” does not hold still or is covered as soon as the mouse is there, so nothing was clicked. Try again in a moment.");
             await Task.Delay(250, _stop);
@@ -664,7 +689,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var (c, _, _, trouble) = await Reach(s, field);
         var ruling = guard.Type(c, s.Page!, text, enter, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); return; }
-        if (trouble.Length > 0) throw new Ended(Cannot(c, trouble));
+        if (trouble.Length > 0) throw new Ended(trouble == "covered" ? InTheWay(s, c) : Cannot(c, trouble));
         // The person sees every word that is about to be sent, whole.
         await Permit(ruling, s, c.Ref, $"Let {app} type this{(enter ? " and press Enter" : "")}?", text);
         room.Say($"Typing into “{Guard.Shorten(c.Name, 60)}”");

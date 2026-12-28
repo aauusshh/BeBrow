@@ -82,9 +82,18 @@ public sealed class Hands(IPage page, string script, Rules rules)
 
     /// <summary>Where a control can be pressed right now.</summary>
     /// <param name="middle">Scroll it to the middle, away from bars at the top and bottom that lie over the page.</param>
+    /// <summary>What lay over the last control that could not be reached: its first words, and the numbers of its buttons.</summary>
+    public (string Name, List<int> Inside) Over { get; private set; } = ("", []);
+
+    (Control?, double, double, string) Note(JsonMap m)
+    {
+        Over = m.Map("by") is { } by ? (Guard.Plain(by.Text("n")), [.. by.List("rs").OfType<double>().Select(r => (int)r)]) : ("", []);
+        return (m.ContainsKey("r") ? Control.From(m) : null, m.Number("x"), m.Number("y"), m.Text("why"));
+    }
+
     public async Task<(Control? Control, double X, double Y, string Why)> Aim(int r, bool middle = false) =>
         await Ask($"eyes.aim({r}, {(middle ? "'always'" : "true")})") is JsonMap m
-            ? (m.ContainsKey("r") ? Control.From(m) : null, m.Number("x"), m.Number("y"), m.Text("why"))
+            ? Note(m)
             : (null, 0, 0, "gone");
 
     /// <summary>The same once it can be reached and has stopped moving. Right after loading, pages push things around, lay
@@ -219,11 +228,12 @@ public sealed class Hands(IPage page, string script, Rules rules)
         for (var i = 0; i < 300 && page.Loading && page.Url is "" or "about:blank" && !page.Gone; i++) await Task.Delay(100, stop);
         await Task.Delay(Math.Min(120, Patience), stop);
         var half = false;
+        var idle = 0; // how long it only turned a wheel
         for (var waited = 120; waited < (half ? 3 * Patience : Patience); waited += 100)
         {
             if (page.Gone) throw new Ended("The tab was closed.");
             var m = await Ask("eyes.calm()") as JsonMap;
-            if (!page.Loading && m is not null && m.Flag("ready") && m.Number("still") >= 300) return;
+            if (!page.Loading && m is not null && m.Flag("ready") && m.Number("still") >= 300 && (!m.Flag("busy") || (idle += 100) > 2500)) return;
             half = m is not null && !m.Flag("ready") && m.Number("still") < 4000;
             await Task.Delay(100, stop);
         }

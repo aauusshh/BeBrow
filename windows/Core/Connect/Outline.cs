@@ -29,6 +29,10 @@ public sealed record Control(int Ref, string Kind, string Name)
     public bool Must { get; init; }
     /// <summary>The page does not take what stands in it.</summary>
     public bool Wrong { get; init; }
+    /// <summary>A list is open below the field, and Enter picks from it.</summary>
+    public bool Picks { get; init; }
+    /// <summary>The words just before it, which name a field that has no name of its own.</summary>
+    public string Before { get; init; } = "";
     /// <summary>What an empty field shows in grey.</summary>
     public string Hint { get; init; } = "";
     /// <summary>The name stands for a picture. There are no words of it on the page.</summary>
@@ -47,7 +51,7 @@ public sealed record Control(int Ref, string Kind, string Name)
         Also = Quoted(m.Text("a")), Href = m.Text("h"), Type = m.Text("t"), State = Quoted(m.Text("v")),
         Options = [.. m.List("o").OfType<string>().Select(Quoted)], MoreOptions = (int)m.Number("more"), Form = m.Text("f"), Submits = m.Flag("s"), Alone = m.Flag("alone"),
         Personal = m.Flag("own"), Disabled = m.Flag("d"), ReadOnly = m.Flag("ro"), NewTab = m.Flag("new"), Saves = m.Flag("save"),
-        Open = m.TryGetValue("open", out var o) ? o as bool? : null, Now = m.Flag("now"), Must = m.Flag("must"), Wrong = m.Flag("bad"), Hint = Quoted(m.Text("hint")), Picture = m.Flag("pic"), Large = m.Flag("large"),
+        Open = m.TryGetValue("open", out var o) ? o as bool? : null, Now = m.Flag("now"), Must = m.Flag("must"), Wrong = m.Flag("bad"), Hint = Quoted(m.Text("hint")), Picks = m.Flag("list"), Picture = m.Flag("pic"), Large = m.Flag("large"),
     };
 
     /// <summary>The same control as a moment ago, as far as anybody can tell from outside.</summary>
@@ -136,13 +140,14 @@ public sealed class Outline
         foreach (var l in lines)
         {
             StringBuilder s = new(), k = new();
-            string lead = "", zone = "";
+            string lead = "", zone = "", near = "";
             var words = false;
+            var bareEnd = false; // what came last was a link said in plain words, and its sentence goes on right behind it
             // Names alone, as in a menu, need no brackets. In a sentence they show what can be pressed.
             var names = !l.OfType<string>().Any(t => t.Any(char.IsLetterOrDigit));
             foreach (var part in l)
             {
-                if (part is string text) { all.Append(text); if (zone.Length > 0 && names) continue; text = Guard.Plain(text); words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); if (text.Length > 0 && text[0] is ',' or '.' or ';' or ':' or '!' or '?' or ')') { Close(s); Close(k); } s.Append(text); k.Append(text); }
+                if (part is string text) { all.Append(text); if (zone.Length > 0 && names) continue; text = Guard.Plain(text); if (bareEnd && text.Length > 0 && text[0] != ' ') { Glue(s); Glue(k); } bareEnd = false; if (text.Trim(' ', '|', ':', '*', '.').Length > 0) near = text; words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); if (text.Length > 0 && text[0] is ',' or '.' or ';' or ':' or '!' or '?' or ')') { Close(s); Close(k); } s.Append(text); k.Append(text); }
                 else if (part is JsonMap c && c.ContainsKey("is")) (lead, zone) = (c.Text("is") switch { "li" => "- ", ['h', var n] => new string('#', n - '0') + " ", _ => "" }, c.Text("z"));
                 else if (part is JsonMap f && f.ContainsKey("frame")) { words = true; var said = f.Text("frame") is { Length: > 0 } host ? $"(a part from {host} that was not read)" : "(a part that was not read)"; s.Append(said); k.Append(said); }
                 else if (part is JsonMap map)
@@ -152,6 +157,9 @@ public sealed class Outline
                     if (spare.Contains(control.Ref)) continue;
                     // A long name that was a link a moment ago already is said again in plain words, without number and brackets.
                     var again = control is { Kind: "link", Numbered: true, Large: false } && !told.Add((control.Href, control.Name));
+                    if (control.Kind is "field" or "choice" && (near.Length > 0 ? near : o.Lines.Count > 0 ? o.Lines[^1].Text : "") is { Length: > 0 and < 80 } label && !label.Contains(']')) o.Controls[control.Ref] = control with { Before = label.Trim(' ', '|', ':', '*') };
+                    near = "";
+                    bareEnd = again;
                     var bare = again || (zone.Length > 0 && names && control is { Kind: "link" or "jump", Numbered: false });
                     foreach (var (to, number) in ((StringBuilder, bool)[])[(s, true), (k, false)])
                     {
@@ -177,6 +185,11 @@ public sealed class Outline
             else o.Lines.Add(new((plain ? "" : lead) + line, key, zone));
             row = plain;
         }
+        // The picture beside a heading often has the same name. That is no text of the page, so once is enough.
+        for (var i = o.Lines.Count - 1; i >= 0; i--)
+            if (Pictured(o.Lines[i].Text) is { Length: > 0 } picture && new[] { i - 1, i + 1, i + 2 }.Any(j => j >= 0 && j < o.Lines.Count && string.Join(' ', Rules.Words(o.Lines[j].Text)).Contains(picture, StringComparison.Ordinal))) o.Lines.RemoveAt(i);
+        static string Pictured(string line) => line.StartsWith("(picture: ", StringComparison.Ordinal) && line.EndsWith(')') && line.IndexOf(')') == line.Length - 1 ? string.Join(' ', Rules.Words(line[10..^1])) : "";
+        static void Glue(StringBuilder b) { if (b.Length > 0 && b[^1] == ' ') b.Length--; }
         static void Close(StringBuilder b) { if (b.Length > 1 && b[^1] == ' ' && b[^2] == ']') b.Length--; }
         o.Trick = rules.Trick(all.ToString());
         if (o.Trick.Length == 0 && rules.Trick(m.Text("hidden")) is { Length: > 0 } dark) (o.Trick, o.TrickHidden) = (dark, true);
@@ -244,9 +257,12 @@ public sealed class Outline
         foreach (var l in old.Lines) before[l.Text] = before.GetValueOrDefault(l.Text) + 1;
         var fresh = new List<string>();
         var size = 0;
+        // A line in which only a number was added or dropped says nothing new, as long as its numbers are still good.
+        var same = old.Lines.GroupBy(l => l.Key).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First().Text);
         foreach (var l in Lines)
         {
             if (before.TryGetValue(l.Text, out var n) && n > 0) { before[l.Text] = n - 1; continue; }
+            if (same.TryGetValue(l.Key, out var was) && before.GetValueOrDefault(was) > 0 && Numbers(l.Text).All(r => old.Controls.ContainsKey(r))) { before[was]--; continue; }
             fresh.Add(l.Text);
             size += l.Text.Length;
         }
@@ -256,6 +272,19 @@ public sealed class Outline
         if (fresh.Count == 0) return head + (gone == 0 ? "Nothing on the page changed.\n" : $"{gone} lines are gone, nothing is new.\n");
         return $"{head}New or changed:\n{string.Join('\n', fresh)}\n{(gone > fresh.Count ? $"({gone - fresh.Count} other lines are gone)\n" : "")}";
     }
+
+    static IEnumerable<int> Numbers(string line)
+    {
+        for (var i = line.IndexOf('['); i >= 0; i = line.IndexOf('[', i + 1))
+        {
+            var j = i + 1;
+            while (j < line.Length && char.IsAsciiDigit(line[j])) j++;
+            if (j > i + 1 && j - i < 8 && j < line.Length && line[j] is ' ' or ']') yield return int.Parse(line[(i + 1)..j], System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>How many lines are new against the page as it was.</summary>
+    public int Fresh(Outline old) { var had = old.Lines.Select(l => l.Text).ToHashSet(StringComparer.Ordinal); return Lines.Count(l => !had.Contains(l.Text)); }
 
     List<string>? _plain;
     /// <summary>The lines as words alone, to look for some.</summary>
@@ -276,7 +305,11 @@ public sealed class Outline
         var phrase = string.Join(' ', want);
         var plain = Bare;
         List<int> Hits(Func<string, bool> f) => [.. Enumerable.Range(0, plain.Count).Where(i => f(plain[i]))];
-        var hits = Hits(l => l.Contains(phrase, StringComparison.Ordinal));
+        // From the beginning of a word, so that “sort” is not found in “Resorts”.
+        static bool Has(string line, string what) { for (var i = line.IndexOf(what, StringComparison.Ordinal); i >= 0; i = line.IndexOf(what, i + 1, StringComparison.Ordinal)) if (i == 0 || line[i - 1] == ' ') return true; return false; }
+        var hits = Hits(l => Has(l, phrase));
+        if (hits.Count == 0) hits = Hits(l => want.All(w => Has(l, w)));
+        if (hits.Count == 0) hits = Hits(l => l.Contains(phrase, StringComparison.Ordinal));
         if (hits.Count == 0) hits = Hits(l => want.All(w => l.Contains(w, StringComparison.Ordinal)));
         if (hits.Count == 0) hits = Broken(phrase);
         if (hits.Count == 0) return Head(tab) + (string.Join(' ', Rules.Words(Title)).Contains(phrase, StringComparison.Ordinal) ? "Only the title of the page has these words\n" : "Not found on this page\n");
@@ -286,14 +319,14 @@ public sealed class Outline
             for (var i = Math.Max(0, h - 1); i <= Math.Min(Lines.Count - 1, h + 2); i++) show.Add(i);
             for (var i = h; i >= 0; i--) if (Lines[i].Text.StartsWith('#')) { show.Add(i); break; }
         }
-        var s = new StringBuilder(Head(tab)).Append($"({hits.Count} of {Lines.Count} lines match)\n");
+        var s = new StringBuilder(Head(tab)).Append($"({hits.Count} of {Lines.Count} lines match{(hits.Count > 1 || Lines.Count > 60 ? "; … 12 stands for the lines up to 12, read with from=12 goes on there" : "")})\n");
         var last = -1;
         var found = hits.ToHashSet();
         foreach (var i in show)
         {
             var text = found.Contains(i) ? Lines[i].Text : Guard.Shorten(Lines[i].Text, 120); // the neighbours only say where it is
             if (s.Length + text.Length > limit) { s.Append($"(more matches from line {i})\n"); break; }
-            if (last >= 0 && i > last + 1) s.Append("…\n");
+            if (i > last + 1 && i > 0) s.Append($"… {i}\n");
             s.Append(text).Append('\n');
             last = i;
         }

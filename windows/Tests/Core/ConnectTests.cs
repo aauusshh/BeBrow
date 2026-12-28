@@ -30,7 +30,7 @@ public class ConnectTests
     public void These_are_the_persons(string name) => Assert.Equal(Leave.Yours, Press(name));
 
     [Theory]
-    [InlineData("Show reviews"), InlineData("Filter"), InlineData("Add to basket"), InlineData("Read more"), InlineData("Reject all"), InlineData("Sort order"), InlineData("Next")]
+    [InlineData("Show reviews"), InlineData("Filter"), InlineData("Add to basket"), InlineData("Read more"), InlineData("Reject all"), InlineData("Sort order"), InlineData("Next"), InlineData("Dismiss sign-in info."), InlineData("Close sign in window")]
     public void These_only_need_the_site(string name) => Assert.Equal(Leave.Site, Press(name));
 
     [Fact]
