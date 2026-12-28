@@ -37,7 +37,7 @@ public sealed class Hands(IPage page, string script, Rules rules)
     static string N(double d) => d.ToString("0.###", CultureInfo.InvariantCulture);
 
     /// <summary>Asks the page script something. It lives in a world of its own that is made again after every new page.</summary>
-    internal async Task<object?> Ask(string expression)
+    public async Task<object?> Ask(string expression)
     {
         for (var attempt = 0; attempt < 2; attempt++)
         {

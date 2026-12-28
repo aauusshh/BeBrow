@@ -3,5 +3,4 @@
     <RootNamespace>Bebrow</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
-  <ItemGroup><InternalsVisibleTo Include="ConnectScenes" /><InternalsVisibleTo Include="BebrowTests" /></ItemGroup>
 </Project>
