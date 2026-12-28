@@ -1,0 +1,58 @@
+# Only on this branch: the memory while music plays, beside the last version and other browsers.
+name: Left
+on:
+  push:
+    branches: [version-0.3-music]
+permissions:
+  contents: read
+concurrency:
+  group: left-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      matrix: { include: [{ name: new, ref: "" }] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref || github.sha }}" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: windows/tools/build.ps1 -Out build -Arch x64
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "${{ matrix.name }}"
+          path: |
+            build/x64/Bebrow.exe
+            build/payload/all/lists
+          retention-days: 1
+  left:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix: { browser: [bebrow, chrome, brave, edge] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: new, path: new }
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          foreach ($v in 'new') { New-Item -ItemType Directory "p\$v" | Out-Null; Copy-Item "$v\x64\Bebrow.exe" "p\$v"; Copy-Item "$v\payload\all\lists" "p\$v\lists" -Recurse }
+          # Brave as a folder that needs no installing, from its makers' own releases.
+          $r = gh api repos/brave/brave-browser/releases/latest | ConvertFrom-Json
+          $a = $r.assets | Where-Object name -match '^brave-v[\d.]+-win32-x64\.zip$' | Select-Object -First 1
+          "Brave: $($r.tag_name) $($a.name)"
+          if ($a) { Invoke-WebRequest $a.browser_download_url -OutFile brave.zip; Expand-Archive brave.zip brave }
+          $brave = (Get-ChildItem brave -Recurse -Filter brave.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          python -m pip install -q psutil pillow
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          "{0:N0} MB of memory, {1} cores" -f ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB), $env:NUMBER_OF_PROCESSORS
+          python windows/bench/bench.py left --bebrow p\new\Bebrow.exe --brave "$brave" --only ${{ matrix.browser }} --tabs 30 --out results
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "left-${{ matrix.browser }}", path: results, retention-days: 7 }
