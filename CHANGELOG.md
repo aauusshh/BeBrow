@@ -2,6 +2,10 @@
 
 What changed, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
 
+## Next version
+
+- Cookie notices that sit in a part of the page of its own, such as the one of bahn.de, are found and told no too.
+
 ## 0.4.0
 
 **Several computers**
