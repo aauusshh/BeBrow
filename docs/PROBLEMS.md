@@ -18,7 +18,7 @@
 | Tested against made-up pages only | **Fixed** | 40 real sites beside Chrome | Not tested with real sites |
 | Never run on real Windows | **Fixed** | All tests run on real Windows machines | The tests ran on a real Mac and on Fedora, Debian and Ubuntu |
 | No translation | **Partly fixed.** "Translate with Google" in the menu opens Google's translation in a new tab. Pages behind a sign-in cannot be translated that way | A page of the French Wikipedia came back in English on Windows | |
-| No sync | Not planned | | |
+| No sync | **Partly fixed** in 0.4. Bookmarks, pages kept for later and open tabs, through a folder that all computers see. No history, passwords or settings, and no phone | Test `Bookmarks_go_from_one_computer_to_the_other`, and 19 cases that both versions answer the same way | The same, with tests |
 
 # What people dislike about today's browsers
 

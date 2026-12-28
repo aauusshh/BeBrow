@@ -2,6 +2,20 @@
 
 What changed, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
 
+## 0.4.0
+
+**Several computers**
+
+- The same bookmarks and pages kept for later on all your computers, through a folder that they all see. No account and no server. It works between Windows, Mac and Linux.
+- **Other computers** in the menu shows what is open on the others, and sends this page to one of them.
+
+**Keyboard and video**
+
+- **Settings > Keyboard** gives any of more than 60 commands the keys you want, some of which had none before: pin, duplicate, dark pages, save as PDF.
+- **Speed of the video** in the menu, from a quarter to four times. A site can still set it back.
+
+@@MEMORY@@
+@@TESTS@@
 ## 0.3.0
 
 **Less memory with music playing**

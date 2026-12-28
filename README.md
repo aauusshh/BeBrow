@@ -61,6 +61,7 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 | Protected video, such as Netflix | Yes | No | No |
 | Extensions, from their makers, a file or a folder | Yes | Yes | Yes |
 | Tab groups, two pages side by side, profiles | Yes | Yes | Yes |
+| The same bookmarks on several computers, shortcuts of your own | Yes | Yes | Yes |
 | Sites with a window of their own | Yes | Yes | Yes, without an icon of their own |
 | A small window for a video, a page saved as a picture | Yes | No | No |
 | Saved passwords, SmartScreen | Yes | No | No |
@@ -92,6 +93,7 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 - **Tab groups** with a name and a colour, which open and close with a click. **Two pages side by side** in one window with `Ctrl+\`.
 - **Tabs down the side** when the row gets too full.
 - **Profiles** for work and home, or for several people. Each has its own tabs, bookmarks, cookies, extensions and settings.
+- **Several computers, no account:** choose a folder that all of them see, such as one in OneDrive, Dropbox or Syncthing. Bookmarks and pages kept for later are then the same everywhere, the menu shows the tabs open on the others, and you can send a page from one to another. Works between Windows, Mac and Linux.
 - **Read later** keeps a page until you have read it. **Make it a window of its own** puts a site into the Start menu, like a program.
 
 **Easier to read, see and use**
@@ -99,6 +101,8 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 - **Size** of all pages and of Bebrow itself, a smallest text size, a font of your choice, more space between letters and lines, underlined links.
 - **Dark pages everywhere**, also on sites without a dark look, with a switch for each site. **Less movement** stops animation.
 - **Read aloud** with the voices of your computer, sentence by sentence. **Subtitles** come on by themselves where a video has them.
+- **Shortcuts of your own** for more than 60 commands, in **Settings > Keyboard**.
+- **Speed of a video**, from a quarter to four times, on any site.
 - **Without a mouse:** letters on every link, a text cursor on the page, a list of the headings, and `F1` finds any command.
 
 All of it is off at first and costs nothing until you use it.
@@ -122,6 +126,8 @@ All of it is off at first and costs nothing until you use it.
 
 <details>
 <summary>Keyboard shortcuts</summary>
+
+These are the ones Bebrow comes with. **Settings > Keyboard** changes them.
 
 | Keys | |
 |---|---|
@@ -210,7 +216,7 @@ Everything stays on your computer: settings, history, bookmarks and cookies.
 | Mac | `~/Library/Application Support/Bebrow` |
 | Linux | `~/.local/share/bebrow` |
 
-What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. Bookmarks and history of another browser are read from its files on your computer when you ask for it. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
+What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. Bookmarks and history of another browser are read from its files on your computer when you ask for it. If you choose a folder for several computers, Bebrow writes your bookmarks and, unless you switch that off, your open tabs into it, and whoever runs that folder can read them. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
 
 On Windows, the engine is Microsoft's. With SmartScreen on, which it is at first, it sends addresses you open to Microsoft to check them. **Settings > Privacy and protection** has the switch. The engine also asks Microsoft for settings of its own at the start, and fetches its own updates.
 
@@ -237,7 +243,8 @@ Files you downloaded, Python, the WebView2 Runtime and anything else that other 
 - **Tested on** GitHub's machines: Windows Server 2025, and the installer also on Windows 11 for ARM. They have no graphics card, no battery, no touch screen and no sound, so games, battery life and touch are untested. So is Windows 10.
 - **Saved passwords of other browsers do not come over.** The engine has no way to take them in.
 - **No notifications while a site is closed**, and no saved cards: the engine keeps both to itself. The same goes for a list of saved passwords.
-- **No sync** between computers, and the window speaks English only.
+- **Bookmarks on several computers** need a folder that all of them see. The files in it are not encrypted. History, passwords, settings and extensions do not go along, and there is no Bebrow for a phone.
+- The window speaks English only.
 - **Translation** is Google's page for it. It does not work for pages behind a sign-in, because Google fetches the page itself.
 
 **On a Mac and Linux**: older engine, no protected video, no saved passwords, no small window for videos, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.

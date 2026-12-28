@@ -1,6 +1,6 @@
 # Security
 
-This page is about Bebrow 0.3 for Windows. The Mac and Linux version is built on another engine and has [a page of its own](qt/SECURITY.md).
+This page is about Bebrow 0.4 for Windows. The Mac and Linux version is built on another engine and has [a page of its own](qt/SECURITY.md).
 
 Bebrow is young, and nobody outside the project has checked its security. Please do not use it for banking, health records or anything else where a mistake would be costly.
 
@@ -46,6 +46,15 @@ An extension can read and change every page you visit. Bebrow asks before it add
 - **From a file:** the signature inside a `.crx` file is checked, so a changed one is refused. A `.zip` has no signature. Nothing in either can land outside the folder of the extension.
 - **From their makers:** the file comes over an encrypted connection from the maker's own releases on GitHub. Nobody at Bebrow has looked at it.
 - Extensions do not update themselves. **Look for updates** shows newer versions of those that came from their makers.
+
+## Several computers
+
+Off until you choose a folder. Then Bebrow writes one file for each computer into it, with your bookmarks and, unless you switch that off, the addresses and titles of your open tabs. Never those of private windows, and never history, passwords, cookies or settings.
+
+- **The files are not encrypted.** Whoever can open the folder can read them, the company behind OneDrive or Dropbox included. Syncthing copies straight from computer to computer.
+- **What others write there is not trusted.** Only addresses of web pages are taken from it, so nothing in the folder can open a file or run a script. A page that is sent shows its site and opens only when you press **Open**.
+- Whoever can write into the folder can change your bookmarks. When more than half of them, and more than ten, are gone on one computer, Bebrow asks there before it removes them on the others.
+- **Stop** in the settings takes the file of this computer out of the folder.
 
 ## Profiles
 
