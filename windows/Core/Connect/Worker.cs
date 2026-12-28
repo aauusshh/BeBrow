@@ -66,6 +66,8 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     }
 
     readonly List<string> _handed = [];
+    /// <summary>What was typed since the last click, to see whether the page kept it.</summary>
+    readonly List<(Control Field, string Text)> _typed = [];
     readonly Dictionary<int, State> _states = [];
     /// <summary>Sites the person let the app use, true for clicking and typing, false for reading.</summary>
     readonly Dictionary<string, bool> _sites = new(StringComparer.Ordinal);
@@ -300,12 +302,11 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             var here = Chosen(with);
             room.Show(here.Tab);
             here.Tab.Acting = true;
-            var before = here.Page;
             if (!here.Tab.Turn(url)) return new($"There is no page to go {url} to.", Failed: true);
             await here.Hands.Settle();
             here.Tab.Acting = false;
             here.Page = await See(here);
-            return new(Note(here.Page) + Wrap(here.Page.Say(here.Tab.Id, First, 0, before)));
+            return new(Note(here.Page) + Wrap(with.Text("find") is { Length: > 0 } sought ? here.Page.Find(sought, here.Tab.Id, First) : here.Page.Say(here.Tab.Id, First)));
         }
         if (Address.Split(url).Scheme.Length == 0 && Address.LooksLikeAddress(url)) url = (Address.IsLocal(Address.Split("http://" + url).Host) ? "http://" : "https://") + url;
         var id = (int)with.Number("tab");
@@ -321,13 +322,12 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         tab ??= room.New();
         var s = Of(tab);
         room.Show(tab);
-        var old = s.Page;
         tab.Acting = true;
         tab.Go(url);
         await s.Hands.Settle();
         tab.Acting = false;
         s.Page = await See(s);
-        return new(Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First, 0, old)));
+        return new(Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First)));
     }
 
     async Task<Reply> Read(JsonMap with)
@@ -338,7 +338,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var id = s.Tab.Id;
         var from = (int)with.Number("from");
         var picked = from == 0 && s.Page.Picked.Length > 0 ? $"(the person has selected: {Guard.Shorten(s.Page.Picked, 2000)})\n" : "";
-        return new(Note(s.Page) + Wrap(picked + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, id, More) : s.Page.Say(id, More, from, null, with.Flag("all")))));
+        return new(Note(s.Page) + Wrap(picked + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, id, More) : s.Page.Say(id, More, from))));
     }
 
     async Task<Reply> Picture(JsonMap with)
@@ -392,15 +392,21 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         room.Say("Waiting for the page");
         var before = s.Page;
         var words = string.Join(' ', Rules.Words(text));
-        for (var until = Environment.TickCount64 + (long)(seconds * 1000); Environment.TickCount64 < until;)
-        {
-            await Task.Delay((int)Math.Clamp(until - Environment.TickCount64, 1, 500), _stop);
-            if (text.Length == 0) continue;
-            var now = await See(s);
-            if (!now.Lines.Any(l => string.Join(' ', Rules.Words(l.Text)).Contains(words, StringComparison.Ordinal))) continue;
-            s.Page = now;
-            return new(Wrap(now.Since(before, s.Tab.Id, First)));
-        }
+        var end = Environment.TickCount64 + (long)(seconds * 1000);
+        if (words.Length > 0)
+            while (true)
+            {
+                var now = await See(s);
+                if (now.Holds(words))
+                {
+                    s.Page = now;
+                    var fresh = before is not null && before.Doc == now.Doc && !before.Holds(words);
+                    return new($"“{Guard.Shorten(text, 80)}” is there.\n" + Wrap(fresh ? now.Since(before, s.Tab.Id, First) : now.Find(text, s.Tab.Id, First)));
+                }
+                if (Environment.TickCount64 >= end) break;
+                await Task.Delay((int)Math.Clamp(end - Environment.TickCount64, 1, 400), _stop);
+            }
+        else await Task.Delay((int)(seconds * 1000), _stop);
         s.Page = await See(s);
         return new((text.Length > 0 ? $"“{Guard.Shorten(text, 80)}” did not appear in {seconds:0} seconds.\n" : "") + Wrap(s.Page.Since(before, s.Tab.Id, First)));
     }
@@ -421,21 +427,25 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (told is null || told.Doc != s.Page.Doc)
         {
             var stale = told is null ? "You have not read this page yet, so nothing was done. Here it is." : "The page was loaded anew since you read it, so nothing was done.";
-            return new(stale + "\n" + Wrap(s.Page.Say(s.Tab.Id, First, 0, told)), Failed: true);
+            return new(stale + "\n" + Wrap(s.Page.Say(s.Tab.Id, First)), Failed: true);
         }
         var doc = s.Page.Doc;
         var done = 0;
         var trouble = "";
         _handed.Clear();
+        _typed.Clear();
         try
         {
             foreach (var step in steps)
             {
                 // After a new page, names still say what is meant, numbers do not.
                 if (s.Page!.Doc != doc && (Numbered(step, "click") || Numbered(step, "in") || Numbered(step, "hover"))) { trouble = "A new page came, and its numbers are different."; break; }
+                if (!step.ContainsKey("type")) await Retype(s);
                 await One(s, step);
                 done++;
             }
+            await s.Hands.Settle();
+            await Retype(s);
         }
         catch (Ended e) { trouble = e.Message; }
         await s.Hands.Settle();
@@ -481,7 +491,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         else if (step.ContainsKey("hover"))
         {
             var c = await Find(s, step["hover"], "");
-            var (_, x, y, why) = await s.Hands.Aim(c.Ref);
+            var (_, x, y, why) = await Reach(s, c);
             if (why.Length > 0) throw new Ended(Cannot(c, why));
             await Permit(new(Leave.Site), s, 0, "", "");
             await s.Hands.Hover(x, y);
@@ -530,21 +540,51 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         what = Meant(what);
         if (what is JsonList { Count: 2 } spot && spot[0] is double px && spot[1] is double py) { await ClickAt(s, px, py); return; }
         var named = await Find(s, what, "");
-        var (c, _, _, trouble) = await s.Hands.Aim(named.Ref);
-        if (c is null) throw new Ended(Cannot(named, "gone"));
+        var (c, _, _, trouble) = await Reach(s, named);
         if (trouble == "hidden") throw new Ended(Cannot(c, trouble));
         var ruling = guard.Click(c, s.Page!, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
         if (trouble.Length > 0) throw new Ended(Cannot(c, trouble));
         if (c.Kind == "link") await Follow(s, c, ruling); else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} press this button?", c.Also.Length > 0 ? Quote(c) : "");
 
-        // The page may have moved something else under the hand while the question stood.
-        var (now, x, y, late) = await s.Hands.Aim(c.Ref);
-        if (now is null || late.Length > 0 || !now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
         room.Say($"{(c.Kind == "link" ? "Opening" : "Pressing")} “{Guard.Shorten(c.Name, 60)}”");
         s.Tab.Acting = ruling.Does != Rules.Does.File; // a file the person said yes to may come
-        if (!await s.Hands.Press(c.Ref, x, y)) throw new Ended($"The click did not reach “{Guard.Shorten(c.Name, 60)}”.");
+        await PressOn(s, c);
         await After(s);
+    }
+
+    /// <summary>Where a control is, once it stands still. Some pages build themselves a second time after loading and put a new
+    /// control in the place of the old one. That one counts as the same if nothing about it is different.</summary>
+    async Task<(Control Control, double X, double Y, string Why)> Reach(State s, Control c)
+    {
+        for (var tries = 0; ; tries++)
+        {
+            var (now, x, y, why) = await s.Hands.Still(c.Ref);
+            if (now is not null) return (now, x, y, why);
+            if (tries < 2)
+            {
+                await Task.Delay(200, _stop);
+                s.Page = await See(s);
+                if (s.Page.Controls.Values.Where(o => o.Same(c)).ToList() is [var next] && next.Ref != c.Ref) { c = next; continue; }
+            }
+            throw new Ended(Cannot(c, "gone"));
+        }
+    }
+
+    /// <summary>Presses a control exactly once. Whatever comes before the press is tried again when the page moves; after the
+    /// press nothing is, because a second one could send something twice.</summary>
+    async Task<Control> PressOn(State s, Control c)
+    {
+        for (var tries = 0; ; tries++)
+        {
+            var (now, x, y, why) = await Reach(s, c);
+            // The page may have moved something else under the hand, or changed the button while the question stood.
+            if (!now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
+            if (why.Length > 0) throw new Ended(Cannot(now, why));
+            if (await s.Hands.Press(now.Ref, x, y)) return now;
+            if (tries == 2) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” does not hold still or is covered as soon as the mouse is there, so nothing was clicked. Try again in a moment.");
+            await Task.Delay(250, _stop);
+        }
     }
 
     /// <summary>A link leads somewhere else: that place needs its own permission before anything is loaded from it.</summary>
@@ -583,26 +623,47 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     async Task Type(State s, Control field, string text, bool enter, bool add)
     {
         text = string.Concat(text.Where(ch => !Rules.Hidden(ch) && (ch >= ' ' || ch is '\n' or '\t'))).Replace("\t", " ");
-        var (c, _, _, trouble) = await s.Hands.Aim(field.Ref);
-        if (c is null) throw new Ended(Cannot(field, "gone"));
+        var (c, _, _, trouble) = await Reach(s, field);
         var ruling = guard.Type(c, s.Page!, text, enter, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); return; }
         if (trouble.Length > 0) throw new Ended(Cannot(c, trouble));
         // The person sees every word that is about to be sent, whole.
         await Permit(ruling, s, c.Ref, $"Let {app} type this{(enter ? " and press Enter" : "")}?", text);
-        var (now, x, y, late) = await s.Hands.Aim(c.Ref);
-        if (now is null || late.Length > 0 || !now.Same(c)) throw new Ended("The page changed, so nothing was typed.");
         room.Say($"Typing into “{Guard.Shorten(c.Name, 60)}”");
         s.Tab.Acting = true;
-        if (!await s.Hands.Press(c.Ref, x, y)) throw new Ended($"The click did not reach “{Guard.Shorten(c.Name, 60)}”.");
-        if (await s.Hands.Type(now, text, enter, add) is { Length: > 0 } bad) throw new Ended(bad);
-        if (enter) await After(s);
+        for (var tries = 0; ; tries++)
+        {
+            // A click into a field and words in it can be repeated without harm. Enter cannot, so it comes last and once.
+            var now = await PressOn(s, c);
+            var (bad, again) = await s.Hands.Type(now, text, add);
+            if (bad.Length == 0) break;
+            if (!again || tries > 0) throw new Ended(bad);
+            await s.Hands.Settle();
+        }
+        if (!enter) { if (text.Length > 0) _typed.Add((c, text)); return; }
+        if (await s.Hands.Focused() is not { Kind: "field" } on || on.Name != c.Name || on.Type != c.Type || on.Personal != c.Personal) throw new Ended("The words are typed, but the page took the keyboard away, so Enter was not pressed.");
+        await s.Hands.Key("Enter");
+        await After(s);
+    }
+
+    /// <summary>A page that puts a new field in the place of the one that was just filled in leaves it empty. The same words go
+    /// into it once more, which the person has allowed already. Nothing is pressed by this.</summary>
+    async Task Retype(State s)
+    {
+        var all = _typed.ToArray();
+        _typed.Clear();
+        foreach (var (field, text) in all)
+        {
+            if (await s.Hands.Kept(field.Ref, text)) continue;
+            s.Page = await See(s);
+            if (s.Page.Controls.Values.Where(o => o.Same(field)).ToList() is not [{ State.Length: 0, Disabled: false, ReadOnly: false } next]) continue;
+            await s.Hands.Type(await PressOn(s, next), text, false);
+        }
     }
 
     async Task Choose(State s, Control list, string option)
     {
-        var (c, _, _, _) = await s.Hands.Aim(list.Ref);
-        if (c is null) throw new Ended(Cannot(list, "gone"));
+        var (c, _, _, _) = await Reach(s, list);
         await Permit(guard.Choose(c, s.Page!, _wary), s, c.Ref, $"Let {app} choose this in “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(Guard.Plain(option), 80));
         room.Say($"Choosing in “{Guard.Shorten(c.Name, 60)}”");
         s.Tab.Acting = true;

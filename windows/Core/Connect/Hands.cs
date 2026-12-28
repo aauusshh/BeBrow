@@ -37,7 +37,7 @@ public sealed class Hands(IPage page, string script, Rules rules)
     static string N(double d) => d.ToString("0.###", CultureInfo.InvariantCulture);
 
     /// <summary>Asks the page script something. It lives in a world of its own that is made again after every new page.</summary>
-    async Task<object?> Ask(string expression)
+    internal async Task<object?> Ask(string expression)
     {
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -60,7 +60,7 @@ public sealed class Hands(IPage page, string script, Rules rules)
 
     async Task<(bool Ok, object? Value)> Evaluate(string expression)
     {
-        var a = Json.TryParse(await page.Command("Runtime.evaluate", new() { ["expression"] = expression, ["contextId"] = _world, ["returnByValue"] = true, ["timeout"] = 5000 })) as JsonMap;
+        var a = Json.TryParse(await page.Command("Runtime.evaluate", new() { ["expression"] = expression, ["contextId"] = _world, ["returnByValue"] = true, ["timeout"] = 9000 })) as JsonMap;
         if (a is null || a.ContainsKey("exceptionDetails")) return (false, null);
         var r = a.Map("result");
         return (true, r is not null && r.TryGetValue("value", out var v) ? v : null);
@@ -72,7 +72,7 @@ public sealed class Hands(IPage page, string script, Rules rules)
         for (var i = 0; i < 3; i++)
         {
             var url = page.Url;
-            var said = await Ask("JSON.stringify(eyes.look(200000))") as string;
+            var said = await Ask("JSON.stringify(eyes.look(1500000))") as string;
             if (page.Url != url && !Guard.SameSite(page.Url, url)) { _world = 0; continue; }
             if (said is not null) return Outline.Read(said, page.Url, rules);
             await Task.Delay(300, stop);
@@ -80,15 +80,32 @@ public sealed class Hands(IPage page, string script, Rules rules)
         return null;
     }
 
-    public async Task<(Control? Control, double X, double Y, string Why)> Aim(int r, bool move = true) =>
-        await Ask($"eyes.aim({r}, {(move ? "true" : "false")})") is JsonMap m
+    /// <summary>Where a control can be pressed right now.</summary>
+    /// <param name="middle">Scroll it to the middle, away from bars at the top and bottom that lie over the page.</param>
+    public async Task<(Control? Control, double X, double Y, string Why)> Aim(int r, bool middle = false) =>
+        await Ask($"eyes.aim({r}, {(middle ? "'always'" : "true")})") is JsonMap m
             ? (m.ContainsKey("r") ? Control.From(m) : null, m.Number("x"), m.Number("y"), m.Text("why"))
             : (null, 0, 0, "gone");
+
+    /// <summary>The same once it can be reached and has stopped moving. Right after loading, pages push things around, lay
+    /// something over them for a moment and put others in their place.</summary>
+    public async Task<(Control? Control, double X, double Y, string Why)> Still(int r, int patience = 2500)
+    {
+        var last = await Aim(r);
+        for (var until = Environment.TickCount64 + patience; last.Control is not null && Environment.TickCount64 < until;)
+        {
+            await Task.Delay(90, stop);
+            var now = await Aim(r, last.Why == "covered");
+            if (now.Control is null || (now.Why.Length == 0 && last.Why.Length == 0 && Math.Abs(now.X - last.X) < 1 && Math.Abs(now.Y - last.Y) < 1)) return now;
+            last = now;
+        }
+        return last;
+    }
 
     async Task Mouse(string type, double x, double y, bool press = false) =>
         await page.Command("Input.dispatchMouseEvent", new() { ["type"] = type, ["x"] = x, ["y"] = y, ["button"] = press ? "left" : "none", ["buttons"] = type == "mousePressed" ? 1 : 0, ["clickCount"] = press ? 1 : 0 });
 
-    /// <summary>Moves the mouse there, looks where it really is, and only then presses.</summary>
+    /// <summary>Moves the mouse there, looks where it really is, and only then presses. When it says false, nothing was pressed.</summary>
     public async Task<bool> Press(int r, double x, double y)
     {
         double wx = x, wy = y;
@@ -96,7 +113,11 @@ public sealed class Hands(IPage page, string script, Rules rules)
         {
             await Ask($"eyes.arrived({r})");
             await Mouse("mouseMoved", wx, wy);
-            if (await Ask($"eyes.arrived({r})") is not JsonMap at || at.Flag("none")) { wx += .5; continue; }
+            JsonMap? at = null;
+            // A page that is still busy hears of the mouse a little later.
+            for (var wait = 0; wait < 8 && (at = await Ask($"eyes.arrived({r})") as JsonMap) is not null && at.Flag("none"); wait++) await Task.Delay(40, stop);
+            if (at is null) return false;
+            if (at.Flag("none")) { wx += .5; continue; }
             if (at.Flag("on") && Math.Abs(at.Number("x") - x) < 6 && Math.Abs(at.Number("y") - y) < 6)
             {
                 stop.ThrowIfCancellationRequested();
@@ -119,19 +140,23 @@ public sealed class Hands(IPage page, string script, Rules rules)
     static readonly string[] Set = ["date", "time", "datetime-local", "month", "week", "color", "range"];
 
     /// <summary>Types into a field that was clicked. Says "" or why not.</summary>
-    public async Task<string> Type(Control c, string text, bool enter, bool add)
+    /// <returns>Whether it may help to try once more: the page had put another field in its place, or lost the words.</returns>
+    public async Task<(string Bad, bool Again)> Type(Control c, string text, bool add)
     {
-        if (await Ask($"eyes.ready({c.Ref})") is not JsonMap m) return "The field is gone.";
-        if (m.Text("why") is { Length: > 0 }) return "The field does not take the keyboard.";
+        if (await Ask($"eyes.ready({c.Ref})") is not JsonMap m) return ("The field is gone.", true);
+        if (m.Text("why") is { Length: > 0 }) return ("The field does not take the keyboard.", true);
         // A page can turn a harmless field into one for passwords while it is being clicked.
-        if (m.Text("t") != c.Type) return "The field changed. Nothing was typed.";
-        if (Set.Contains(c.Type)) return await Ask($"eyes.put({c.Ref}, {Json.Quote(text)})") is true ? "" : "The field did not take this value.";
+        if (m.Text("t") != c.Type) return ("The field changed. Nothing was typed.", false);
+        if (Set.Contains(c.Type)) return (await Ask($"eyes.put({c.Ref}, {Json.Quote(text)})") is true ? "" : "The field did not take this value.", false);
         await Ask($"eyes.clear({c.Ref}, {(add ? "true" : "false")})");
         if (text.Length > 0) await page.Command("Input.insertText", new() { ["text"] = text });
         else if (!add) await Key("Backspace");
-        if (enter) await Key("Enter");
-        return "";
+        await Task.Delay(60, stop);
+        return await Kept(c.Ref, text) ? ("", false) : ("The page did not keep what was typed.", true);
     }
+
+    /// <summary>Whether what was typed still stands in the field.</summary>
+    public async Task<bool> Kept(int r, string text) => await Ask($"eyes.kept({r}, {Json.Quote(text)})") is true;
 
     static readonly Dictionary<string, int> Codes = new()
     {

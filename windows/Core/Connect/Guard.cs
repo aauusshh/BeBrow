@@ -218,14 +218,14 @@ public sealed class Guard(Rules rules)
             }
             groups.Add(group);
             var taken = "";
-            if (digits is >= 13 and <= 19 && CardGroups(groups) && Luhn(s.AsSpan(i, end - i))) taken = "(a card number, left out)";
+            if (digits is >= 13 and <= 19 && s[i] is not ('0' or '1' or '7' or '9') /* the number of a book begins with 978 */ && CardGroups(groups) && Luhn(s.AsSpan(i, end - i))) taken = "(a card number, left out)";
             else
             {
                 var first = i;
                 while (first < s.Length && char.IsAsciiDigit(s[first])) first++;
                 var one = first - i;
                 var pair = groups is [3, 3] or [4, 4];
-                if ((one is >= 4 and <= 8 && (first >= s.Length || !(char.IsLetter(s[first]) || s[first] is '.' or ',' or '/' or ':' or '%' && first + 1 < s.Length && char.IsAsciiDigit(s[first + 1]))) || pair) && NearCode(s, i, one == 4 && !pair ? 24 : 70, rules))
+                if ((one is >= 4 and <= 8 && (first >= s.Length || !(char.IsLetter(s[first]) || s[first] is '.' or ',' or '/' or ':' or '%' && first + 1 < s.Length && char.IsAsciiDigit(s[first + 1]))) || pair) && !(one == 4 && !pair && Year(s, i)) && NearCode(s, i, one == 4 && !pair ? 24 : 70, rules))
                     (taken, end) = ("(a code, left out)", pair ? end : first);
                 else end = first;
             }
@@ -234,6 +234,9 @@ public sealed class Guard(Rules rules)
         }
         return b is null ? s : b.Append(s, copied, s.Length - copied).ToString();
     }
+
+    /// <summary>“Building Code, edition 2025” is a year. “The code is 2025” is none.</summary>
+    static bool Year(string s, int at) => s[at] is '1' && s[at + 1] is '9' || s[at] is '2' && s[at + 1] is '0' ? !(s[..at].TrimEnd() is var before && (before.EndsWith(':') || before.EndsWith(" is", StringComparison.OrdinalIgnoreCase) || before.EndsWith('='))) : false;
 
     static bool CardGroups(List<int> g) => g.Count == 1 || g is [4, 4, 4, _] or [4, 6, _] or [4, 4, 4, 4, _];
 

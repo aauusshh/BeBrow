@@ -47,25 +47,41 @@
   const light = c => { const f = x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
 
-  // The colour behind an element, or null when a picture is there and nobody can tell.
-  function behind(e) {
-    const layers = [];
-    for (let n = e; n; n = parent(n)) {
-      const s = styleOf(n);
-      if (s.backgroundImage !== 'none') return null;
-      const c = rgba(s.backgroundColor);
-      if (c[3] > 0) layers.push(c);
-      if (c[3] === 1) break;
-      if (s.position === 'fixed' || s.position === 'absolute') return layers.length ? layers.reduceRight((b, a) => over(a, b), [255, 255, 255, 1]) : null;
-    }
-    return layers.reduceRight((b, a) => over(a, b), [255, 255, 255, 1]);
-  }
-
-  const readable = new WeakMap();
   let round = 0;
-  function legible(e) { // letters large enough, and in another colour than what is behind them
-    const known = readable.get(e);
-    if (known && known.round === round) return known.yes;
+  const once = f => { const known = new WeakMap(); return e => { const k = known.get(e); if (k && k.round === round) return k.is; const is = f(e); known.set(e, { round, is }); return is; }; };
+
+  // The colour behind an element, or null when a picture is there and nobody can tell.
+  const behind = once(e => {
+    const s = styleOf(e), up = parent(e);
+    if (s.backgroundImage !== 'none') return null;
+    const c = rgba(s.backgroundColor);
+    if (c[3] === 1) return c;
+    const below = s.position === 'fixed' || s.position === 'absolute' ? null : up ? behind(up) : [255, 255, 255, 1];
+    return below && c[3] > 0 ? over(c, below) : below;
+  });
+
+  // Whether something beside an element or its parents lies under it, such as the picture behind a headline. Then its colours say nothing.
+  const painted = s => s.backgroundImage !== 'none' || rgba(s.backgroundColor)[3] > .1;
+  const propped = once(e => {
+    const g = ownerOf(e).createRange();
+    g.selectNodeContents(e);
+    const b = g.getBoundingClientRect(); // of the words, because a line of text is often a box as wide as the page
+    for (let n = e, i = 0; n && i < 14; n = parent(n), i++) {
+      for (const p of ['::before', '::after']) { const s = docOf(n).defaultView.getComputedStyle(n, p); if (s.content !== 'none' && s.content !== 'normal' && painted(s)) return true; }
+      const up = parent(n);
+      if (!up) break;
+      let k = 0;
+      for (const x of children(up)) {
+        if (x === n || x.nodeType !== 1 || ++k > 60) continue;
+        const o = boxOf(x);
+        if (Math.min(o.right, b.right) - Math.max(o.left, b.left) < b.width / 2 || Math.min(o.bottom, b.bottom) - Math.max(o.top, b.top) < b.height / 2) continue;
+        if (/^(IMG|VIDEO|CANVAS|PICTURE|IFRAME|svg)$/.test(tagOf(x)) || painted(styleOf(x)) || (!isForm(x) && x.querySelector('img, video, canvas, picture, svg, [style*=background]'))) return true;
+      }
+    }
+    return false;
+  });
+
+  const legible = once(e => { // letters large enough, and in another colour than what is behind them
     const s = styleOf(e);
     let yes = parseFloat(s.fontSize) >= 5 && s.webkitTextSecurity !== 'disc';
     if (yes) {
@@ -75,27 +91,32 @@
         const back = behind(e);
         if (back) {
           const [a, b] = [light(over(fill, back)), light(back)].sort((x, y) => y - x);
-          yes = (a + .05) / (b + .05) >= 1.15;
+          yes = (a + .05) / (b + .05) >= 1.15 || propped(e);
         }
       }
     }
-    readable.set(e, { round, yes });
     return yes;
-  }
+  });
 
-  function shown(e, s) {
-    if (s.display === 'contents') return true;
-    if (!Element.prototype.checkVisibility.call(e, { opacityProperty: true })) return false;
-    if (parseFloat(s.opacity) < .1) return false;
-    const r = boxOf(e), v = docOf(e).defaultView;
-    if (r.width > 0 || r.height > 0) {
-      if (r.right + v.scrollX <= 0 || r.bottom + v.scrollY <= 0) return false; // pushed out of the page
-      if (s.position === 'absolute' && r.left > Math.max(docOf(e).documentElement.scrollWidth, v.innerWidth)) return false;
-    }
-    const clips = s.overflowX !== 'visible' || s.overflowY !== 'visible' || s.clip !== 'auto' || (s.clipPath !== 'none' && /inset\((?:50|100)%|circle\(0/.test(s.clipPath));
-    if (clips && (r.width <= 2 || r.height <= 2 || /rect\((?:0|1)px,? (?:0|1)px,? (?:0|1)px,? (?:0|1)px\)/.test(s.clip) || /inset\((?:50|100)%|circle\(0/.test(s.clipPath))) return false;
+  // The page draws it, whether or not there is room for it.
+  const drawn = (e, s) => s.display === 'contents' || (Element.prototype.checkVisibility.call(e, { opacityProperty: true }) && parseFloat(s.opacity) >= .1);
+  // Pushed out of the page. What is inside may still have been put somewhere else.
+  const away = once(e => {
+    const s = styleOf(e), r = boxOf(e), v = docOf(e).defaultView;
+    if (s.display === 'contents' || r.width <= 0 || r.height <= 0) return false;
+    if (r.right + v.scrollX <= 0 || r.bottom + v.scrollY <= 0) return true;
+    if (s.position !== 'absolute' || r.left <= Math.max(docOf(e).documentElement.scrollWidth, v.innerWidth)) return false;
+    for (let p = parent(e); p && p !== docOf(e).body; p = parent(p)) if (styleOf(p).overflowX !== 'visible') return false; // the next pictures of a row that can be moved
     return true;
+  });
+  // Cut down to nothing, as is done with words for screen readers.
+  function cutOff(e, s) {
+    if (s.display === 'contents') return false;
+    const r = boxOf(e);
+    if (/rect\((?:0|1)px,? (?:0|1)px,? (?:0|1)px,? (?:0|1)px\)/.test(s.clip) || /inset\((?:50|100)%|circle\(0/.test(s.clipPath)) return true;
+    return (s.overflowX !== 'visible' || s.overflowY !== 'visible' || s.clip !== 'auto') && (r.width <= 2 || r.height <= 2);
   }
+  const shown = (e, s) => drawn(e, s) && !away(e) && !cutOff(e, s);
 
   // -- controls ---------------------------------------------------------------------------------------------------------
 
@@ -110,46 +131,90 @@
     if (t === 'TEXTAREA') return 'field';
     if (t === 'A' && e.hasAttribute('href')) return 'link';
     if (e.isContentEditable && !(e.parentElement && e.parentElement.isContentEditable)) return 'field';
+    if (role === 'slider' || role === 'spinbutton') return 'field';
+    if (ROLES[role] === 'field') return role === 'combobox' && !e.querySelector('input, textarea') ? 'button' : ''; // the field itself is inside
     if (ROLES[role]) return ROLES[role];
     if (e.namespaceURI !== 'http://www.w3.org/1999/xhtml') return '';
     if (e.hasAttribute('onclick') || (s.cursor === 'pointer' && t !== 'LABEL' && t !== 'BODY' && (!e.parentElement || styleOf(e.parentElement).cursor !== 'pointer'))) return 'thing';
     return '';
   }
 
-  // Text inside an element that a person can see.
-  function seen(e, limit = 300) {
-    let out = '';
-    (function go(n) {
-      if (out.length > limit) return;
-      if (n.nodeType === 3) { if (n.data.trim() && n.parentElement && legible(n.parentElement) && styleOf(n.parentElement).visibility === 'visible') out += n.data; return; }
-      if (isForm(n) || n.nodeType !== 1 || SKIP.has(n.tagName)) return;
-      if (n !== e && (['INPUT', 'TEXTAREA', 'SELECT'].includes(n.tagName) || n.isContentEditable)) return; // what somebody typed is not a name
-      const s = styleOf(n);
-      if (!shown(n, s)) return;
-      if (n.tagName === 'IMG') { if (n.alt) out += ' ' + n.alt + ' '; return; }
-      const block = !s.display.startsWith('inline');
-      if (block) out += ' ';
-      for (const c of children(n)) go(c);
-      if (block) out += ' ';
-    })(e);
-    return squeeze(out).trim();
+  // Two pieces of text without a blank between them that still stand apart, on two lines or with a gap: “Pokhara” and “Show on map”.
+  let last = null;
+  function apart(n) {
+    const was = last;
+    last = n;
+    if (!was || !alive(was) || upOf(was) === upOf(n) || /\s$/.test(was.data) || /^\s/.test(n.data) || ownerOf(was) !== ownerOf(n)) return false;
+    const g = ownerOf(n).createRange(), end = was.data.length;
+    g.setStart(was, end - 1); g.setEnd(was, end);
+    const a = [...g.getClientRects()].at(-1);
+    g.setStart(n, 0); g.setEnd(n, 1);
+    const b = g.getClientRects()[0];
+    return !!a && !!b && (Math.max(a.top, b.top) > Math.min(a.bottom, b.bottom) || Math.max(b.left - a.right, a.left - b.right) > 1.5);
   }
+
+  // Every word inside an element that a person can see. Words that stand for a picture are none, so they only help out.
+  const INSIDE = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=menuitem], [role=option]';
+  let letters = false;
+  function seen(e, whole = true) {
+    const out = [];
+    let size = 0;
+    [letters, last] = [false, null];
+    (function go(n) {
+      if (size > 8000) return;
+      if (n.nodeType === 3) { if (n.data.trim() && n.parentElement && legible(n.parentElement) && !away(n.parentElement) && styleOf(n.parentElement).visibility === 'visible') { if (apart(n)) out.push(' '); out.push(n.data); size += n.data.length; letters = true; } else if (!n.data.trim()) out.push(' '); return; }
+      if (isForm(n)) { for (const c of kidsOf(n)) go(c); return; }
+      if (n.nodeType !== 1 || SKIP.has(n.tagName)) return;
+      if (n !== e && (['INPUT', 'TEXTAREA', 'SELECT'].includes(n.tagName) || n.isContentEditable)) return; // what somebody typed is not a name
+      if (n !== e && !whole && n.matches(INSIDE)) return; // it says its name itself
+      const s = styleOf(n);
+      if (!drawn(n, s) || cutOff(n, s)) return;
+      const icon = pictured(n);
+      if (icon) out.push([icon]);
+      if (n.tagName === 'IMG') return;
+      const block = !s.display.startsWith('inline') || n.tagName === 'BR' || n.namespaceURI !== 'http://www.w3.org/1999/xhtml';
+      if (block) out.push(' ');
+      for (const c of children(n)) go(c);
+      if (block) out.push(' ');
+    })(e);
+    const text = squeeze(out.filter(x => typeof x === 'string').join('')).trim(), low = text.toLowerCase();
+    return squeeze(out.map(x => typeof x === 'string' ? x : !letters || (x[0].length <= 60 && !low.includes(x[0].toLowerCase())) ? ` ${x[0]} ` : ' ').join('')).trim();
+  }
+
+  // What a picture is called.
+  const pictured = n => {
+    const t = tagOf(n);
+    if (t === 'IMG') return squeeze(attr(n, 'alt') || '').trim();
+    if (t === 'svg') { const own = [...kidsOf(n)].find(c => tagOf0(c) === 'title'); return squeeze(attr(n, 'aria-label') || (own && own.textContent) || '').trim(); }
+    return attr(n, 'role') === 'img' ? squeeze(attr(n, 'aria-label') || '').trim() : '';
+  };
+  const tagOf0 = n => n.nodeType === 1 ? tagOf(n) : '';
 
   const byId = (e, ids) => (ids || '').split(/\s+/).map(i => i && e.getRootNode().getElementById && e.getRootNode().getElementById(i)).filter(Boolean).map(x => squeeze(x.textContent).trim()).join(' ');
 
-  function named(e, kind) {
+  function named(e, kind, whole = true) {
     const extra = [e.getAttribute('aria-label'), byId(e, e.getAttribute('aria-labelledby')), e.getAttribute('title')];
-    let text = '';
+    let text = '', made = false;
     if (kind === 'field' || kind === 'choice' || kind === 'check' || kind === 'file') {
       text = [...(e.labels || [])].map(l => seen(l)).join(' ').trim();
       if (!text && kind === 'check' && e.tagName !== 'INPUT') text = seen(e);
       extra.push(e.placeholder, e.getAttribute('data-placeholder'), e.name);
+      if (kind === 'check' && (e.type === 'radio' || /radio/.test(attr(e, 'role') || ''))) { const g = group(e); if (g) extra.unshift(`${g} ${text || extra.find(x => x && x.trim()) || ''}`); }
     } else if (e.tagName === 'INPUT') text = e.type === 'image' ? e.alt : e.value || (e.type === 'submit' ? 'Submit' : '');
-    else text = seen(e);
+    else { text = seen(e, whole); made = !letters; }
     const other = extra.find(x => x && x.trim());
     if (text && other && !/[\p{L}\p{N}]/u.test(text) && /[\p{L}\p{N}]/u.test(other)) text = ''; // a cross or an arrow that is called “Close” or “Next month”
-    if (text) return { n: cut(text, 160), a: other && squeeze(other).trim().toLowerCase() !== text.toLowerCase() ? cut(squeeze(other).trim(), 100) : '' };
-    return { n: other ? cut(squeeze(other).trim(), 160) : '', made: true, a: '' };
+    if (text && made && other) text = squeeze(other).trim(); // the page's own word for a control goes before that for the picture in it
+    if (text) return { n: cut(text, 8000), pic: made, a: other && squeeze(other).trim().toLowerCase() !== text.toLowerCase() ? cut(squeeze(other).trim(), 200) : '' };
+    return { n: other ? cut(squeeze(other).trim(), 160) : '', pic: true, a: '' };
+  }
+
+  // What a set of round buttons is about: “Width” for Standard and Wide.
+  function group(e) {
+    const g = e.closest('fieldset, [role=radiogroup], [role=group]');
+    if (!g) return '';
+    const legend = tagOf(g) === 'FIELDSET' && [...kidsOf(g)].find(c => tagOf0(c) === 'LEGEND');
+    return cut(squeeze(attr(g, 'aria-label') || byId(g, attr(g, 'aria-labelledby')) || (legend ? legend.textContent : '')).trim(), 80);
   }
 
   const CARD = /card.?(num|no\b)|cc.?(num|exp|cvc|csc)|\bcvv|\bcvc|security.?code|expir|iban|account.?n(o|umber)|routing|sort.?code/i;
@@ -161,19 +226,21 @@
     if (/one-time-code/.test(auto) || SECRET.test(about)) return 'secret';
     if (e.type === 'search' || e.getAttribute('role') === 'searchbox' || e.getAttribute('role') === 'search' || /^(q|query|search|s|keyword|keywords|k|field-keywords|search_query)$/i.test(e.name || '')) return 'search';
     if (e.tagName === 'TEXTAREA' || e.isContentEditable) return 'long';
+    if (/^(slider|spinbutton)$/.test(attr(e, 'role') || '') && e.tagName !== 'INPUT') return 'range';
     return ['date', 'time', 'datetime-local', 'month', 'week', 'color', 'range', 'number', 'email', 'tel', 'url'].includes(e.type) ? e.type : 'text';
   }
 
-  const holds = e => e.isContentEditable ? squeeze(e.textContent).trim() : e.value || '';
+  const holds = e => e.isContentEditable ? squeeze(e.innerText).trim() : e.value || attr(e, 'aria-valuetext') || attr(e, 'aria-valuenow') || '';
 
   const PRIVATE = new Set(['password', 'card', 'secret']);
   const isInput = x => x.tagName === 'TEXTAREA' || (x.tagName === 'INPUT' && !['hidden', 'submit', 'button', 'reset', 'image', 'checkbox', 'radio'].includes(x.type));
 
-  function describe(e, kind) {
-    const c = { r: number(e), k: kind, ...named(e, kind) };
+  function describe(e, kind, whole = true) {
+    const c = { r: number(e), k: kind, ...named(e, kind, whole) }, role = attr(e, 'role') || '';
     if (kind === 'link') {
       const h = e.getAttribute('href').trim();
-      if (!h || h.startsWith('#') || /^javascript:/i.test(h)) c.k = h.startsWith('#') && h.length > 1 ? 'jump' : 'button';
+      if (h.startsWith('#') && h.length > 1) [c.k, c.h] = ['jump', e.href];
+      else if (!h || h.startsWith('#') || /^javascript:/i.test(h)) c.k = 'button';
       else { c.h = e.href; if (e.target && e.target !== '_self') c.new = true; if (e.hasAttribute('download')) c.save = true; }
     }
     const form = e.form || (e.closest && e.closest('form'));
@@ -187,9 +254,16 @@
     if (c.k === 'field') {
       c.t = fieldType(e);
       const v = holds(e);
-      c.v = PRIVATE.has(c.t) ? (v ? '(filled in)' : '') : cut(squeeze(v), 200); // what stands in a private field never leaves the page
+      c.v = PRIVATE.has(c.t) ? (v ? '(filled in)' : '') : cut(squeeze(v), 8000); // what stands in a private field never leaves the page
+      const hint = squeeze(e.placeholder || attr(e, 'data-placeholder') || '').trim();
+      if (hint && !v && !c.n.toLowerCase().includes(hint.toLowerCase())) c.hint = cut(hint, 200);
+      if (c.t === 'range' && (attr(e, 'max') || attr(e, 'aria-valuemax'))) c.v += ` (${attr(e, 'min') || attr(e, 'aria-valuemin') || 0} to ${attr(e, 'max') || attr(e, 'aria-valuemax')})`;
     }
-    if (c.k === 'check') c.v = (e.checked ?? e.getAttribute('aria-checked') === 'true') ? 'on' : 'off';
+    if (c.k === 'check') {
+      c.v = e.indeterminate || attr(e, 'aria-checked') === 'mixed' ? 'partly' : (e.checked ?? attr(e, 'aria-checked') === 'true') ? 'on' : 'off';
+      if (e.type === 'radio' || /radio/.test(role)) c.t = 'radio';
+    }
+    if (c.k === 'button' && attr(e, 'aria-pressed')) c.v = attr(e, 'aria-pressed') === 'true' ? 'on' : 'off';
     if (c.k === 'choice') {
       c.v = [...e.selectedOptions].map(o => squeeze(o.text).trim()).join(', ');
       c.o = [...e.options].slice(0, 60).map(o => cut(squeeze(o.text).trim(), 60));
@@ -198,10 +272,25 @@
     if (e.disabled || e.getAttribute('aria-disabled') === 'true') c.d = true;
     if (e.readOnly) c.ro = true;
     if (e.getAttribute('aria-expanded')) c.open = e.getAttribute('aria-expanded') === 'true';
-    if (e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-current')) c.now = true;
-    if (e.closest && e.closest('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]')) c.dlg = true;
+    else if (tagOf(e) === 'SUMMARY' && upOf(e) && tagOf(upOf(e)) === 'DETAILS') c.open = upOf(e).open;
+    if (attr(e, 'aria-selected') === 'true' || /^(true|page|step|date|time|location)$/.test(attr(e, 'aria-current') || '')) c.now = true;
+    if (c.k === 'field' || c.k === 'choice' || c.k === 'check' || c.k === 'file') {
+      if (e.required || attr(e, 'aria-required') === 'true') c.must = true;
+      if (attr(e, 'aria-invalid') === 'true') c.bad = true;
+    }
     return c;
   }
+
+  // Pages draw boxes and lists of their own. The real one then lies over them, clear as glass, or it is out of sight and only its label is there to press.
+  const isSeen = e => { const s = styleOf(e); return shown(e, s) && s.visibility === 'visible'; };
+  function glass(e) {
+    const s = styleOf(e), up = parent(e);
+    if (!/^(INPUT|SELECT)$/.test(tagOf(e)) || !(tagOf(e) === 'SELECT' || /^(checkbox|radio|file|range)$/.test(e.type)) || parseFloat(s.opacity) >= .1 || s.visibility !== 'visible' || s.pointerEvents === 'none') return false;
+    const r = boxOf(e);
+    return r.width > 3 && r.height > 3 && !!up && isSeen(up);
+  }
+  const labelOf = e => [...(e.labels || [])].find(l => { const b = boxOf(l); return b.width > 3 && b.height > 3 && isSeen(l); });
+  const standIn = e => isSeen(e) || glass(e) ? e : labelOf(e) || e;
 
   const children = e => isForm(e) ? kidsOf(e) : e.shadowRoot ? e.shadowRoot.childNodes : e.tagName === 'SLOT' && e.assignedNodes().length ? e.assignedNodes() : e.childNodes;
 
@@ -211,10 +300,13 @@
 
   // -- reading ------------------------------------------------------------------------------------------------------------
 
+  const NAMED = new Set(['field', 'choice', 'check', 'file']); // their labels are their names
+
   function look(limit) {
     round++;
+    const told = new Set();
     const lines = [], frames = [], hidden = [], began = performance.now();
-    let line = [], row = null, size = 0, dark = 0, full = false, zone = '';
+    let line = [], row = null, size = 0, dark = 0, full = false, zone = '', cage = false;
     const page = { password: false, card: false, secret: false, loose: false };
 
     const flush = kind => {
@@ -236,6 +328,24 @@
       if (t.length > 12) { hidden.push(t.slice(0, 4000)); dark += Math.min(t.length, 4000); }
     };
 
+    // A control takes its place in the line.
+    const put = (n, s, kind, whole = true, large = false, at = n) => {
+      if (told.has(n)) return;
+      last = null;
+      told.add(n);
+      const c = describe(n, kind, whole);
+      if (PRIVATE.has(c.t)) { page[c.t] = true; if (!c.own) page.loose = true; }
+      if (c.k === 'thing' && !c.n && !small(n)) return;
+      if (large) { c.large = true; c.n = cut(c.n, 160); }
+      const block = !s.display.startsWith('inline') && c.k !== 'link';
+      size += (c.n || '').length + 12;
+      if (large || (block && !['flex', 'table-cell'].includes(s.display) && !/^(BUTTON|INPUT|LABEL)$/.test(tagOf(at)))) flush();
+      line.push(c);
+    };
+    // Something without a name that reacts to the mouse is a button when it is as large as one.
+    const small = n => { const b = boxOf(n); return b.width >= 12 && b.width <= 90 && b.height >= 12 && b.height <= 90 && !!(n.querySelector('svg, img, i') || styleOf(n).backgroundImage !== 'none' || tagOf(n) === 'IMG'); };
+    const nested = (x, top) => { for (let p = parent(x); p && p !== top; p = parent(p)) if (p.matches && !isForm(p) && p.matches(INSIDE)) return true; return false; };
+
     // Menus and the foot of a page are marked, so that a reader can leave them out. Lists of pages and steps are no menus.
     const zoneOf = n => {
       const t = tagOf(n), role = attr(n, 'role');
@@ -245,25 +355,44 @@
     };
 
     function go(n, depth) {
-      if (size > limit || depth > 400 || performance.now() - began > 2500) { full = true; return; }
+      if (size > limit || depth > 400 || performance.now() - began > 4000) { full = true; return; }
       if (n.nodeType === 3) {
         if (!n.data.trim()) { if (line.length) say(' '); return; }
         const p = parent(n);
-        if (p && (styleOf(p).visibility !== 'visible' || !legible(p))) unseen(n); else say(n.data);
+        if (cage || (p && (styleOf(p).visibility !== 'visible' || away(p) || !legible(p)))) unseen(n); else { if (apart(n)) say(' '); say(n.data); }
         return;
       }
       if (n.nodeType === 8) { if (dark < 20000 && n.data.length > 12) { hidden.push(n.data.slice(0, 2000)); dark += Math.min(2000, n.data.length); } return; }
       if (n.nodeType !== 1 && !(n instanceof Element) || SKIP.has(tagOf(n))) return;
       const s = styleOf(n), t = tagOf(n);
-      if (s.display === 'none' || !shown(n, s)) { unseen(n); return; }
+      if (s.display === 'none' || !drawn(n, s)) { if (s.display !== 'none' && glass(n)) put(n, s, kindOf(n, s)); else unseen(n); return; }
+      // What is cut off by a box is gone, except parts that are placed by another box further up.
+      if (cage && /absolute|fixed/.test(s.position)) { const was = cage; cage = false; try { go(n, depth); } finally { cage = was; } return; }
+      if (!cage && cutOff(n, s)) {
+        if (s.position !== 'static' || s.clipPath !== 'none' || !n.firstElementChild) { unseen(n); return; }
+        cage = true;
+        try { for (const c of children(n)) go(c, depth + 1); } finally { cage = false; }
+        return;
+      }
+      if ((cage || away(n)) && (kindOf(n, s) || /^(IMG|VIDEO|svg|IFRAME)$/.test(t))) { unseen(n); return; }
       if (!zone && !isForm(n)) {
         const z = zoneOf(n);
         if (z) { flush(); zone = z; try { go(n, depth); flush(); } finally { zone = ''; } return; }
       }
       if (t === 'FORM') { flush(); for (const c of kidsOf(n)) go(c, depth + 1); flush(); return; }
-      if (t === 'IMG' || t === 'VIDEO' || t === 'svg') { const a = n.alt || n.getAttribute('aria-label'); if (a && a.trim()) say(` (picture: ${cut(squeeze(a).trim(), 120)}) `); return; }
+      const kind = kindOf(n, s);
+      if (!kind && (t === 'IMG' || t === 'VIDEO' || t === 'svg')) {
+        const a = t === 'VIDEO' ? attr(n, 'aria-label') || attr(n, 'title') : pictured(n);
+        if (a && a.trim()) say(` (picture: ${cut(squeeze(a).trim(), 120)}) `);
+        if (t === 'svg') { say(' '); for (const c of kidsOf(n)) go(c, depth + 1); say(' '); } // a chart has words too
+        return;
+      }
       if (t === 'BR') { flush(); return; }
-      if (t === 'SUP' && /^\s*\[\s*\w{1,3}\s*\]\s*$/.test(n.textContent || '')) return; // the number of a footnote
+      if (t === 'SUP') {
+        const w = squeeze(n.textContent || '').trim(), note = /^\[?\s*(\w{1,4}|\W)\s*\]?$/.exec(w), a = note && n.querySelector('a[href]');
+        if (a && isSeen(a)) { const c = describe(a, 'link'); c.n = '^' + note[1]; size += 6; line.push(c); return; } // the number of a footnote
+        if (/^[-−+]?\d{1,4}$/.test(w) && line.length) say('^'); // 10⁶ is not 106
+      }
       if (t === 'IFRAME' || t === 'FRAME') {
         const r = n.getBoundingClientRect(), d = inside(n);
         if (r.width < 40 || r.height < 20) return;
@@ -272,23 +401,21 @@
         else { let h = ''; try { h = new URL(n.src).hostname; } catch { } frames.push(h); line.push({ frame: h }); flush(); }
         return;
       }
-      const kind = kindOf(n, s);
       if (kind) {
-        const holdsMore = n.querySelector && n.querySelector('a[href], button, input, select, textarea');
-        const container = holdsMore && (kind === 'thing' || (kind === 'button' && t !== 'BUTTON') || t === 'LI');
-        if (!container && s.visibility === 'visible') {
-          const c = describe(n, kind);
-          if (PRIVATE.has(c.t)) { page[c.t] = true; if (!c.own) page.loose = true; }
-          if (c.n || c.k !== 'thing') {
-            const block = !s.display.startsWith('inline') && c.k !== 'link';
-            size += (c.n || '').length + 12;
-            if (block && !['flex', 'table-cell'].includes(s.display) && t !== 'BUTTON' && t !== 'INPUT') flush();
-            line.push(c);
-          }
-          return;
+        const more = !isForm(n) && n.querySelector(INSIDE), native = /^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(t);
+        if (s.visibility === 'visible') {
+          // A card or a row that is a button as a whole: it gets a number, and what is in it is said like the rest of the page.
+          const words = native && t !== 'A' && t !== 'BUTTON' ? 0 : (n.textContent || '').length;
+          const large = !NAMED.has(kind) && ((more && !native) || (words > (native ? 400 : 120) && !!n.querySelector('p, h1, h2, h3, h4, h5, h6, li, table, div')));
+          put(n, s, kind, !more, large);
+          if (!large) { if (more && !NAMED.has(kind)) for (const x of n.querySelectorAll(INSIDE)) if (!nested(x, n)) go(x, depth + 1); return; }
         }
       }
-      if (t === 'LABEL' && n.control && !n.querySelector('a, button')) { if (!n.contains(n.control)) return; for (const c of children(n)) if (c.nodeType === 1) go(c, depth + 1); return; }
+      if (t === 'LABEL' && n.control && NAMED.has(kindOf(n.control, styleOf(n.control)))) { // its words are the name of the control
+        if (!isSeen(n.control) && !glass(n.control)) put(n.control, s, kindOf(n.control, styleOf(n.control)), true, false, n); // only the label can be seen, so it stands for the box
+        for (const x of n.querySelectorAll(INSIDE)) if (!nested(x, n) && !told.has(x)) go(x, depth + 1);
+        return;
+      }
       const h = /^H([1-6])$/.exec(t) || (n.getAttribute('role') === 'heading' && [0, n.getAttribute('aria-level') || 2]);
       const cell = t === 'TD' || t === 'TH', block = !cell && !s.display.startsWith('inline') && s.display !== 'contents';
       if (block || h) flush();
@@ -327,20 +454,24 @@
 
   const within = (inner, outer) => { for (let n = inner; n; n = parent(n)) if (n === outer) return true; return false; };
 
+  // Whether a place belongs to a control. A press on its label counts, but not on a link in the label.
+  const reaches = (hit, e) => within(hit, e) || [...(e.labels || [])].some(l => within(hit, l) && !(hit.closest('a[href], button') && within(hit.closest('a[href], button'), l)));
+
   function aim(r, move) {
+    round++;
     const e = find(r);
     if (!e) return { why: 'gone' };
-    if (move) e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-    const s = styleOf(e), c = describe(e, kindOf(e, s) || 'thing');
-    if (!shown(e, s) || s.visibility !== 'visible') return { ...c, why: 'hidden' };
-    const d = docOf(e), v = d.defaultView, [ox, oy] = corner(d);
+    const t = standIn(e), s = styleOf(e), c = describe(e, kindOf(e, s) || 'thing', !e.querySelector(INSIDE));
+    if (move) { const b = boxOf(t), v = docOf(t).defaultView; if (move === 'always' || b.top < 0 || b.left < 0 || b.bottom > v.innerHeight || b.right > v.innerWidth || docOf(t) !== document) t.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); }
+    if (!isSeen(t) && !glass(t)) return { ...c, why: 'hidden' };
+    const d = docOf(t), v = d.defaultView, [ox, oy] = corner(d);
     watch(d);
-    for (const b of [...e.getClientRects(), e.getBoundingClientRect()]) {
+    for (const b of [...t.getClientRects(), boxOf(t)]) {
       const l = Math.max(b.left, 0), t = Math.max(b.top, 0), right = Math.min(b.right, v.innerWidth), low = Math.min(b.bottom, v.innerHeight);
       if (right - l < 2 || low - t < 2) continue;
       for (const [fx, fy] of [[.5, .5], [.25, .5], [.75, .5], [.5, .25], [.5, .75]]) {
         const x = l + (right - l) * fx, y = t + (low - t) * fy, hit = deepest(d, x, y);
-        if (hit && (within(hit, e) || (hit.tagName === 'LABEL' && hit.control === e))) return { ...c, x: x + ox, y: y + oy };
+        if (hit && reaches(hit, e)) return { ...c, x: x + ox, y: y + oy };
       }
     }
     return { ...c, why: 'covered' };
@@ -357,7 +488,7 @@
     watch(docOf(e));
     for (let n = e; n; n = parent(n)) {
       const k = kindOf(n, styleOf(n));
-      if (k) return describe(n, k);
+      if (k) return describe(n, k, !n.querySelector(INSIDE));
       if (n.tagName === 'LABEL' && n.control) return describe(n.control, kindOf(n.control, styleOf(n.control)) || 'thing');
     }
     return { r: number(e), k: e.tagName === 'IFRAME' || e.tagName === 'FRAME' ? 'frame' : 'spot', n: '' };
@@ -382,7 +513,9 @@
     const e = find(r), l = landed;
     landed = null;
     if (!l) return { none: true };
-    return { x: l.x, y: l.y, on: !!e && l.at && (within(l.at, e) || (l.at.tagName === 'LABEL' && l.at.control === e)) };
+    if (!e || !l.at || l.at.nodeType !== 1 || !reaches(l.at, e)) return { x: l.x, y: l.y, on: false };
+    const [ox, oy] = corner(docOf(e)), now = deepest(docOf(e), l.x - ox, l.y - oy); // some things run away as soon as the mouse is there
+    return { x: l.x, y: l.y, on: !!now && reaches(now, e) };
   };
 
   function ready(r) { // the field has the keyboard, and it is one that may be typed into
@@ -394,6 +527,9 @@
     if (a !== e && !(e.isContentEditable && a && within(a, e))) return { why: 'focus' };
     return { t: fieldType(e) };
   }
+
+  // Whether a field holds what was typed. Many fields give it another form, such as a phone number, so it only has to hold something.
+  const kept = (r, text) => { const e = find(r); return !!e && (text.trim() ? !!holds(e).trim() : true); };
 
   function clear(r, keep) { // marks what is there, so that typing replaces it, or goes to its end
     const e = find(r);
@@ -418,7 +554,7 @@
     if (!e || e.tagName !== 'SELECT') return false;
     const want = squeeze(text).trim().toLowerCase(), o = [...e.options], names = o.map(x => squeeze(x.text).trim().toLowerCase());
     let i = names.indexOf(want);
-    if (i < 0) i = names.findIndex(n => n.startsWith(want));
+    if (i < 0) i = names.findIndex(n => n.startsWith(want.replace(/…$/, '').trim()));
     if (i < 0 || o[i].disabled) return false;
     e.selectedIndex = i; told(e);
     return true;
@@ -430,14 +566,14 @@
     unpoint();
     const e = find(r), spot = x !== undefined;
     if (!e) return false;
-    if (!spot) e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    if (!spot) standIn(e).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     const nameless = spot && !kindOf(e, styleOf(e));
     mark = document.createElement('bebrow-mark');
     mark.style.cssText = 'all:initial;position:fixed;pointer-events:none;border:3px solid #d97b06;border-radius:8px;box-shadow:0 0 0 2px #fff,0 0 0 9999px rgba(0,0,0,.12);z-index:2147483647;margin:0;padding:0;background:none;inset:auto;box-sizing:border-box';
     document.documentElement.append(mark);
     const place = () => {
       if (!mark || !e.isConnected) return unpoint();
-      const b = nameless ? { left: x - 14, top: y - 14, width: 28, height: 28 } : e.getBoundingClientRect(), [ox, oy] = nameless ? [0, 0] : corner(docOf(e));
+      const b = nameless ? { left: x - 14, top: y - 14, width: 28, height: 28 } : boxOf(standIn(e)), [ox, oy] = nameless ? [0, 0] : corner(docOf(e));
       Object.assign(mark.style, { left: b.left + ox - 5 + 'px', top: b.top + oy - 5 + 'px', width: b.width + 10 + 'px', height: b.height + 10 + 'px' });
       mark.timer = requestAnimationFrame(place);
     };
@@ -470,10 +606,13 @@
     const e = r && find(r);
     if (!r) return all;
     if (!e) return null;
-    e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    const b = boxOf(e), [ox, oy] = corner(docOf(e)), x = Math.max(0, b.left + ox - 4), y = Math.max(0, b.top + oy - 4);
+    const t = standIn(e);
+    t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    const b = boxOf(t), [ox, oy] = corner(docOf(t)), x = Math.max(0, b.left + ox - 4), y = Math.max(0, b.top + oy - 4);
     return { ...all, x, y, w: Math.min(innerWidth, b.right + ox + 4) - x, h: Math.min(innerHeight, b.bottom + oy + 4) - y, sx: scrollX, sy: scrollY };
   }
 
-  globalThis.eyes = { doc, look, aim, at, focused, arrived, ready, clear, put, choose, point, unpoint, calm, scroll, view };
+  const has = e => numbers.has(e);
+
+  globalThis.eyes = { doc, has, look, aim, at, focused, arrived, ready, kept, clear, put, choose, point, unpoint, calm, scroll, view };
 })();

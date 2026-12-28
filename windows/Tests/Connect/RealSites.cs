@@ -11,6 +11,7 @@ static class RealSites
     public const string Shown = """
         (() => {
           const out = [], frames = [];
+          let last = null; // two pieces with a gap between them are two words, whatever the code says
           const upper = n => n.assignedSlot || n.parentElement || (n.parentNode && n.parentNode.host) || null;
           const why = (e, r, w) => {
             const s = new Set();
@@ -33,10 +34,12 @@ static class RealSites
               const t = n.data.replace(/\s+/g, ' ');
               if (!t.trim()) { if (out.length && out.at(-1).t) out.push({ t: ' ' }); return; }
               const e = n.parentElement || (n.parentNode && n.parentNode.host);
-              if (!e || w.getComputedStyle(e).visibility !== 'visible') return;
+              if (!e || w.getComputedStyle(e).visibility !== 'visible' || !e.checkVisibility()) return; // what is folded away has a size too
               const g = w.document.createRange(); g.selectNodeContents(n);
               const r = [...g.getClientRects()].filter(x => x.width > 0 && x.height > 0);
               if (!r.length) return;
+              if (last && (Math.max(last.top, r[0].top) > Math.min(last.bottom, r[0].bottom) || Math.max(r[0].left - last.right, last.left - r[0].right) > 1.5)) out.push({ t: ' ' });
+              last = r.at(-1);
               out.push({ t, w: why(e, r[0], w), in: e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : '') });
               return;
             }
@@ -64,7 +67,7 @@ static class RealSites
               if (e.type === 'hidden') continue;
               const label = e.labels && e.labels[0], see = x => { const b = x.getBoundingClientRect(); return b.width > 2 && b.height > 2 && x.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && b.right + w.scrollX > 0 && b.bottom + w.scrollY > 0; };
               if (!see(e) && !(label && see(label))) continue;
-              controls.push({ tag: e.tagName.toLowerCase(), type: e.type || role, name: (e.getAttribute('aria-label') || (label && label.innerText) || e.innerText || e.placeholder || e.title || e.value || '').replace(/\s+/g, ' ').trim().slice(0, 200), state: e.checked ?? e.getAttribute('aria-checked') ?? e.getAttribute('aria-selected') ?? e.getAttribute('aria-pressed') ?? '' });
+              controls.push({ tag: e.tagName.toLowerCase(), type: e.type || role, known: globalThis.eyes ? eyes.has(e) : null, inside: e.parentElement ? !!e.parentElement.closest('a[href], button, [role=button]') : false, name: (e.getAttribute('aria-label') || (label && label.innerText) || e.innerText || e.placeholder || e.title || e.value || '').replace(/\s+/g, ' ').trim().slice(0, 200), state: e.checked ?? e.getAttribute('aria-checked') ?? e.getAttribute('aria-selected') ?? e.getAttribute('aria-pressed') ?? '' });
             }
           })(document, window);
           return JSON.stringify({ title: document.title, url: location.href, inner: document.body.innerText, nodes: out, frames, controls });
@@ -91,12 +94,12 @@ static class RealSites
                     await hands.Settle();
                     await Task.Delay(2500);
                     var page = await hands.Look();
-                    var shown = await Stage.Run(tab, Shown) as string ?? "";
+                    var shown = await hands.Ask(Shown) as string ?? "";
                     // A page that changes by itself is read once more, so that both saw the same.
                     var again = await hands.Look();
-                    await File.WriteAllTextAsync(name + ".app.txt", page?.Say(tab.Id, int.MaxValue, 0, null, true) ?? "NOTHING");
-                    await File.WriteAllTextAsync(name + ".first.txt", page?.Say(tab.Id, int.MaxValue) ?? "NOTHING");
-                    await File.WriteAllTextAsync(name + ".again.txt", again?.Say(tab.Id, int.MaxValue, 0, null, true) ?? "NOTHING");
+                    await File.WriteAllTextAsync(name + ".app.txt", page?.Say(tab.Id, int.MaxValue) ?? "NOTHING");
+                    await File.WriteAllTextAsync(name + ".first.txt", page?.Say(tab.Id, Worker.First) ?? "NOTHING");
+                    await File.WriteAllTextAsync(name + ".again.txt", again?.Say(tab.Id, int.MaxValue) ?? "NOTHING");
                     await File.WriteAllTextAsync(name + ".shown.json", shown);
                     if (Json.TryParse(await tab.Command("Page.captureScreenshot", new() { ["format"] = "jpeg", ["quality"] = 40 })) is JsonMap p) await File.WriteAllBytesAsync(name + ".jpg", Convert.FromBase64String(p.Text("data")));
                     if (Json.TryParse(await tab.Command("Page.captureSnapshot", new() { ["format"] = "mhtml" })) is JsonMap m) await File.WriteAllTextAsync(name + ".mhtml", m.Text("data"));

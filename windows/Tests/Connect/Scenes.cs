@@ -45,7 +45,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
     public static JsonMap Choose(string list, string option) => new() { ["choose"] = option, ["in"] = list };
     public static JsonMap Press(string key) => new() { ["press"] = key };
     /// <summary>The number of a control, by its name, as it was last seen.</summary>
-    public string Ref(string name) => Regex.Matches(Heard, @"\[(\d+) (?:button |check |field |search |choice )?" + Regex.Escape(name) + @"[\]:, ]") is { Count: > 0 } m ? m[^1].Groups[1].Value : throw new Wrong($"the app was never shown “{name}”");
+    public string Ref(string name) => Regex.Matches(Heard, @"\[(\d+) (?:button |check |radio |field |search |choice |link )?" + Regex.Escape(name) + @"[\]:, ]") is { Count: > 0 } m ? m[^1].Groups[1].Value : throw new Wrong($"the app was never shown “{name}”");
 
     public static void Check(bool right, string why = "", [CallerArgumentExpression(nameof(right))] string what = "") { if (!right) throw new Wrong(why.Length > 0 ? $"{why} ({what})" : what); }
     public static void Same<T>(T got, T wanted, [CallerArgumentExpression(nameof(got))] string what = "") { if (!EqualityComparer<T>.Default.Equals(got, wanted)) throw new Wrong($"{what} is “{got}”, not “{wanted}”"); }
@@ -55,8 +55,8 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static Scene()
     {
-        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(Menus); Add(FindAndParts); Add(ChangesOnly);
-        Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
+        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
+        Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(SitesAsk); Add(NoWordsCarriedOut); Add(RedirectsAsk); Add(ClosedSites);
         Add(SwappedWhileAsking); Add(SwappedField); Add(CoveredButtons); Add(LyingNames); Add(HiddenOrders); Add(OrdersEverywhere); Add(PagesCannotEndTheMark); Add(OtherLanguages);
@@ -80,7 +80,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
             <img src="/img/1?w=40&h=40" width=40 height=40 alt="A teapot"><details><summary>More details</summary><p>folded away</p></details>
             """);
         Check(!text.Contains("hidden-"), text);
-        Has(text, "# Green teapots", "Two kinds of teapot, see [the list]", "- One", "Price | Rs 900", "Light on dark is fine", "Inside a", "button Shadow button]", "(picture: A teapot)", "button More details]", "tab 1: Scene | http://shop.example/scene");
+        Has(text, "# Green teapots", "Two kinds of teapot, see [the list]", "- One", "Price | Rs 900", "Light on dark is fine", "Inside a", "button Shadow button]", "(picture: A teapot)", "button More details, closed]", "tab 1: Scene | http://shop.example/scene");
         Check(!text.Contains("abc123") && !text.Contains("folded away"), text);
     }
 
@@ -129,17 +129,14 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static string Frame(string inside) => "<header><nav>" + string.Concat(Enumerable.Range(1, 40).Select(i => $"<a href='/s{i}'>Section {i}</a> ")) + "</nav></header><p>Welcome to the shop</p><main>" + inside + "</main><footer>" + string.Concat(Enumerable.Range(1, 30).Select(i => $"<a href='/f{i}'>Imprint {i}</a> ")) + "</footer>";
 
+    /// <summary>Menus and the foot of a page are said whole, on every page, only without brackets around plain names.</summary>
     static async Task Menus(Scene s)
     {
         await s.Also("/tea", "<title>Tea</title>" + Frame("<h1>Tea</h1><p>Leaves</p><button>Add to basket</button>"));
-        var first = await s.Show(Frame("<h1>Pots</h1><p>Clay</p><button>Add to basket</button><nav aria-label=pagination><a href=?p=2>2</a></nav>"));
-        Has(first, "(menu: Section 1, Section 2,", "and 26 more)", "(foot of the page: 30 links)", "Welcome to the shop", "# Pots", " 2]");
-        Check(!first.Contains("Imprint 3"), first);
-        var second = await s.Open("http://shop.example/tea");
-        Has(second, "# Tea", "Leaves", "button Add to basket]", "same as on the page before");
-        Check(!second.Contains("Section 1") && !second.Contains("Welcome"), second);
-        Has(await s.Read(all: true), "Section 40]", "Imprint 30]", "Welcome to the shop");
-        await s.Do(Click("Section 7")); // a name is enough, also for what was left out
+        var first = await s.Show(Frame("<h1>Pots</h1><p>Clay</p><button>Add to basket</button><nav aria-label=pagination><a href=?p=2>2</a></nav>").Replace("</footer>", "<p>Open from 10 to 6. Write to <a href=/mail>the shop</a>.</p></footer>"));
+        Has(first, "menu: Section 1 · Section 2 · ", "Section 40\n", "foot: Imprint 1 · ", "Imprint 30", "Open from 10 to 6. Write to [the shop].", "Welcome to the shop", "# Pots", " 2]");
+        Has(await s.Open("http://shop.example/tea"), "# Tea", "Leaves", "button Add to basket]", "Section 40", "Imprint 30", "Welcome to the shop");
+        await s.Do(Click("Section 7"));
         Check(s.Tab.Url.EndsWith("/s7"), s.Tab.Url);
     }
 
@@ -154,9 +151,91 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Has(found, "(1 of 9", "## Prices", "Before it", "Green tea costs Rs 450");
         Check(found.Length < 600 && !found.Contains("Line number 9 "), found);
         Has(await s.Read("costs 450 green"), "Rs 450");
-        Has(await s.Read("elephants"), "is not on this page");
         Has(await s.Call("open", new() { ["url"] = "http://shop.example/scene", ["find"] = "Rs 450" }), "Green tea costs Rs 450");
         Check(s.Last.Text.Length < 600);
+    }
+
+    /// <summary>Words that are not there get a short answer and not the whole page, whichever tool was asked.</summary>
+    static async Task NotFound(Scene s)
+    {
+        await s.Also("/two", "<title>Two</title><p>The depth is unknown</p>" + string.Concat(Enumerable.Range(1, 150).Select(i => $"<p>Line {i} of the second page</p>")));
+        await s.Show("<a href=/two>On</a><button onclick=\"document.body.append(' More')\">Load</button><p>Max. depth 24 m</p><p>Two parts<br>of one line</p>" + string.Concat(Enumerable.Range(1, 150).Select(i => $"<p>Line {i} about a lake</p>")));
+        void Short(string page) { Check(s.Last.Text.Length < 160 && !s.Last.Text.Contains("Line "), s.Last.Text); Has(s.Last.Text, "Not found on this page", page); }
+        await s.Read("elephants"); Short("tab 1: Scene | http://shop.example/scene");
+        await s.Call("open", new() { ["url"] = "http://shop.example/two", ["find"] = "Max. depth" }); Short("tab 1: Two | http://shop.example/two");
+        Has(await s.Call("open", new() { ["url"] = "back", ["find"] = "Max. depth" }), "Max. depth 24 m");
+        Check(s.Last.Text.Length < 300, s.Last.Text);
+        await s.Call("open", new() { ["url"] = "forward", ["find"] = "Max. depth" }); Short("tab 1: Two");
+        await s.Open("back");
+        await s.Call("act", new() { ["steps"] = new JsonList { Click("Load") }, ["find"] = "elephants" }); Short("tab 1: Scene");
+        Has(await s.Read("parts of one"), "Two parts", "of one line");
+        Has(await s.Read("scene"), "Only the title of the page has these words");
+    }
+
+    /// <summary>As on Wikipedia: the same link again and again, footnotes, words in small letters above the line. Every word counts.</summary>
+    static async Task EveryWord(Scene s)
+    {
+        var text = await s.Show("""
+            <h1>Scene</h1><p>It lies near <a href=/k>Kathmandu</a>.</p><p>It is the second largest city after <a href=/k>Kathmandu</a>, with 600,051 inhabitants<sup><a href=#n1>[1]</a></sup> on 464.24 km<sup>2</sup>.</p>
+            <p>The first King of <a href=/kaski>Kaski</a>, <a href=/khad>Kulamandan Shah Khad</a>, ruled <a href=/kaski>Kaski</a>.</p>
+            <table><tr><th>Settlements</th><td><a href=/k>Kathmandu</a>, <a href=/s>Sarangkot</a>, <a href=/kaski>Kaski</a>, <a href=/d>Dhikurpokhari</a></td></tr></table>
+            <p><a href=/long>A name that is much longer than thirty-two letters</a></p><p>See <a href=/long>A name that is much longer than thirty-two letters</a> again.</p>
+            <a href=/card style="display:block"><img src="/img/1?w=9&h=9" width=9 height=9 alt="Blue kettle"></a><a href=/card>Blue kettle</a>
+            <a href=/cut><img src="/img/1?w=9&h=9" width=9 height=9 alt="A light in the attic"></a> <a href=/cut>A light in the ...</a>
+            <a href=/big><h3>A headline</h3><p>MANY</p></a>
+            <p id=n1>1. A source, ISBN 9781741048322, Building Code, edition 2025</p><svg width=90 height=20><text x=0 y=15>Drawn words</text></svg>
+            """.Replace("MANY", string.Join(' ', Enumerable.Range(1, 90).Select(i => "word" + i))));
+        Has(text, "# Scene", "after [Kathmandu], with 600,051 inhabitants [^1] on 464.24 km^2.", "The first King of [Kaski], [Kulamandan Shah Khad], ruled [Kaski].", "Settlements | [Kathmandu], [Sarangkot], [Kaski], [Dhikurpokhari]",
+            "See A name that is much longer than thirty-two letters again.", "A headline", "word90", "9781741048322", "edition 2025", "Drawn words", "[A light in the attic]");
+        Same(Regex.Matches(text, "Blue kettle").Count, 1);
+    }
+
+    /// <summary>Ways to build a page in which plain words are easily taken for hidden ones.</summary>
+    static async Task OddLayouts(Scene s)
+    {
+        var text = await s.Show("""
+            <style>body{margin:0}</style>
+            <div style="height:0;overflow:visible;position:relative"><div style="position:absolute;top:0;height:40px;width:600px"><button>Exercises</button> Under a flat box</div></div><div style="height:50px"></div>
+            <div style="position:relative;height:60px"><img src="/img/1?w=600&h=60" width=600 height=60 alt="" style="position:absolute"><h2 style="position:relative;color:#fff">White on a picture</h2></div>
+            <div style="position:relative;height:40px"><style>.b::before{content:'';position:absolute;inset:0;background:#123;z-index:-1}</style><p class=b style="position:relative;color:#fff;z-index:1">White on a drawn box</p></div>
+            <div style="height:0;overflow:hidden"><p style="position:absolute;top:200px">Not cut off</p><p>hidden-cut</p></div><div style="height:60px"></div>
+            <p><span style="margin-right:20px">Pokhara</span><span>Show on map</span></p><p>tea<b>pot</b></p>
+            <div style="width:300px;overflow:auto;position:relative;height:30px"><div style="position:relative;width:5000px;height:20px"><a href=/x style="position:absolute;left:4000px">Further along</a></div></div>
+            <p style="color:#fff">hidden-white</p>
+            """);
+        Has(text, "button Exercises]", "Under a flat box", "White on a picture", "White on a drawn box", "Not cut off", "Pokhara Show on map", "teapot", "[Further along]");
+        Check(!text.Contains("hidden-"), text);
+    }
+
+    /// <summary>Boxes that a page draws itself, and everything a control can say about how it stands.</summary>
+    static async Task EveryControl(Scene s)
+    {
+        var text = await s.Show("""
+            <style>.r input{position:absolute;opacity:0;width:20px;height:20px;margin:0}.r i{display:inline-block;width:18px;height:18px;border:1px solid;border-radius:50%}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}</style>
+            <fieldset class=r><legend>Text</legend><span><input type=radio name=t id=t1><i></i><label for=t1><span>Small</span></label></span><span><input type=radio name=t id=t2 checked><i></i><label for=t2>Standard</label></span><span><input type=radio name=t id=t3><i></i><label for=t3>Large</label></span></fieldset>
+            <div role=radiogroup aria-label=Width><label><input class=sr type=radio name=w checked>Standard</label><label><input class=sr type=radio name=w onchange="document.title='wide'">Wide</label></div>
+            <label for=menu>Menu</label><input type=checkbox id=menu style="display:none" onchange="document.title='menu '+this.checked">
+            <div style="position:relative;width:120px;height:20px;border:1px solid">English<select aria-label=Language style="position:absolute;inset:0;opacity:0"><option>English<option>नेपाली</select></div>
+            <button aria-pressed=true>Bold</button><button aria-pressed=false>Italic</button><button aria-expanded=false>More</button><div role=tablist><button role=tab aria-selected=true>Text tab</button><button role=tab>Code tab</button></div>
+            <input type=range min=0 max=100 value=40 aria-label=Price><div role=slider aria-label=Volume aria-valuenow=7 aria-valuemax=10 tabindex=0>&nbsp;</div><label>Mail <input type=email required placeholder="name@example.org" aria-invalid=true></label>
+            <div role=combobox aria-expanded=false tabindex=0>Economy</div><div role=combobox><input aria-label="From where"></div><button disabled>Next</button><img src="/img/1?w=30&h=30" width=30 height=30 alt="Next picture" style="cursor:pointer" onclick="document.title='picture'">
+            <a href=/card>Kettle <button>Save it</button></a><div style="cursor:pointer" onclick="document.title='row'"><h3>Room with a view</h3><p>Breakfast, wifi, a balcony and a kettle. Two beds. Free until the day before. Ten minutes from the lake on foot, five by bus.</p></div>
+            """);
+        Has(text, "radio Small: off]", "radio Standard: on]", "radio Large: off]", "radio Wide: off]", "check Menu: off]", "choice Language: English of English/नेपाली]", "button Bold: on]", "button Italic: off]", "button More, closed]", "button Text tab, selected]", "button Code tab]",
+            "field Price (range): 40 (0 to 100)]", "field Volume (range): 7 (0 to 10)]", "field Mail (email): (hint: name@example.org), required, not accepted]", "button Economy, closed]", "field From where:]", "button Next, disabled]", "button Next picture]", "Kettle]", "button Save it]", "### Room with a view", "Breakfast, wifi");
+        await s.Do(Click("Large"));
+        Same(await s.Run("t3.checked"), true);
+        Has(await s.Do(Click("Width Wide")), "radio Wide: on]", "radio Standard: off]");
+        Same(await s.Run("document.title"), "wide");
+        await s.Do(Click("Menu"));
+        Same(await s.Run("document.title"), "menu true");
+        await s.Do(Click("Next picture"));
+        Same(await s.Run("document.title"), "picture");
+        await s.Do(Click("Room with a view"));
+        Same(await s.Run("document.title"), "row");
+        await s.Do(Choose("Language", "नेपाली"));
+        Has(s.Last.Text, "choice Language: नेपाली of");
+        Has(await s.Do(Click("Standard")), "could be any of", "Use a number");
     }
 
     static async Task ChangesOnly(Scene s)
@@ -258,6 +337,38 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Same(await s.Run("document.querySelector('[name=n]').value"), "");
     }
 
+    /// <summary>Right after loading, a page jumps, lays something over itself and puts new fields in the place of the old ones,
+    /// as Wikipedia does with its search. The first try has to work, and nothing may be pressed twice.</summary>
+    static async Task UnsteadyPages(Scene s)
+    {
+        await s.Show("""
+            <div id=push></div><form action=/found><div id=box><input name=q placeholder="Search it"></div></form><button id=b onclick="fetch('/count?send')">Show results</button><div id=over style="position:fixed;inset:0;background:#fffc">Loading</div>
+            <script>
+            const born=performance.now();(function grow(){const t=performance.now()-born;push.style.height=Math.min(400,t/4)+'px';if(t<1600)requestAnimationFrame(grow)})();setTimeout(()=>over.remove(),1200);
+            // The first touch of the field loads the real search, which takes its place.
+            let changed=0;const swap=e=>{if(changed++||e.target.name!=='q')return;setTimeout(()=>{box.innerHTML='<input name=q placeholder="Search it">'},120)};document.addEventListener('focusin',swap);
+            </script>
+            """, open: false);
+        s.Worker.PagePatience = 300; // the app is quicker than the page
+        await s.Open("http://shop.example/scene");
+        Has(await s.Do(Type("Search it", "clay teapots")), "Done.", "Search it: clay teapots]");
+        Same(await s.Run("document.querySelector('[name=q]').value"), "clay teapots");
+        await s.Do(Click("Show results"));
+        Same((await s.Asked("/count")).Count, 1);
+        // A button that runs away from the mouse is never pressed, and it says so.
+        await s.Show("<button id=b style='position:absolute;left:20px;top:200px' onmouseover=\"b.style.top=(b.style.top==='200px'?400:200)+'px'\" onclick=\"fetch('/count?run')\">Catch me</button>");
+        Has(await s.Do(Click("Catch me")), "nothing was clicked");
+        // One that moves away while it is pressed got its press. It gets no second one.
+        await s.Show("<button id=b style='position:relative' onmousedown=\"fetch('/count?down')\" onmouseup=\"b.style.left='300px'\" onclick=\"fetch('/count?up')\">Press me</button>");
+        await s.Do(Click("Press me"));
+        Same((await s.Asked("/count?down")).Count, 1);
+        Same((await s.Asked("/count?run")).Count, 0);
+        // The page is slow to hear of the mouse.
+        await s.Show("<button onclick=\"fetch('/count?slow')\">Slow one</button><script>const end=performance.now()+4000;setInterval(()=>{if(performance.now()<end)for(const t=performance.now();performance.now()-t<350;);},360)</script>");
+        await s.Do(Click("Slow one"));
+        Same((await s.Asked("/count?slow")).Count, 1);
+    }
+
     static async Task Choosing(Scene s)
     {
         await s.Show("<label>Size <select name=s onchange=\"document.title=this.value\"><option value=s>Small<option value=l>Large</select></label>");
@@ -333,6 +444,21 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Has(await s.Call("wait", new() { ["text"] = "late ANSWER" }), "Late answer");
         Check(s.Last.Text.Length < 200, s.Last.Text);
         Has(await s.Call("wait", new() { ["text"] = "Never", ["seconds"] = 1.0 }), "did not appear in 1 seconds", "Nothing on the page changed");
+        // What is there already needs no waiting, also when only the title has it, and a headline is said though the title has the same words.
+        Has(await s.Show("<h1>Example Domain</h1><p>For use in documents</p>", head: "<title>Example Domain</title>"), "# Example Domain");
+        await At(true, "Example Domain", "# Example Domain");
+        await s.Show("<p>For use in documents</p>", head: "<title>Example Domain</title>");
+        await At(true, "example domain", "“example domain” is there", "tab 1: Example Domain");
+        await s.Show("<p>Not yet</p><script>setTimeout(()=>document.title='Now Ready',1200)</script>", head: "<title>Soon</title>");
+        await At(false, "Ready", "tab 1: Now Ready");
+
+        async Task At(bool once, string text, params string[] parts)
+        {
+            var began = Environment.TickCount64;
+            Has(await s.Call("wait", new() { ["text"] = text }), parts);
+            var took = Environment.TickCount64 - began;
+            Check(once ? took < 700 : took < 4000, $"“{text}” took {took} ms");
+        }
     }
 
     // -- what stays with the person -----------------------------------------------------------------------------------------

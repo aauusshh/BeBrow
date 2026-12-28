@@ -24,6 +24,17 @@ public sealed record Control(int Ref, string Kind, string Name)
     public bool NewTab { get; init; }
     public bool Saves { get; init; }
     public bool? Open { get; init; }
+    /// <summary>Chosen among several, like the tab of a page or the page of a list.</summary>
+    public bool Now { get; init; }
+    public bool Must { get; init; }
+    /// <summary>The page does not take what stands in it.</summary>
+    public bool Wrong { get; init; }
+    /// <summary>What an empty field shows in grey.</summary>
+    public string Hint { get; init; } = "";
+    /// <summary>The name stands for a picture. There are no words of it on the page.</summary>
+    public bool Picture { get; init; }
+    /// <summary>A whole card or row that can be pressed. What is written on it follows as text of the page.</summary>
+    public bool Large { get; init; }
 
     /// <summary>Another control on the page has the same name but does something else, or the name is long: then it goes by its number.</summary>
     public bool Numbered { get; init; } = true;
@@ -36,7 +47,7 @@ public sealed record Control(int Ref, string Kind, string Name)
         Also = Quoted(m.Text("a")), Href = m.Text("h"), Type = m.Text("t"), State = Quoted(m.Text("v")),
         Options = [.. m.List("o").OfType<string>().Select(Quoted)], MoreOptions = (int)m.Number("more"), Form = m.Text("f"), Submits = m.Flag("s"), Alone = m.Flag("alone"),
         Personal = m.Flag("own"), Disabled = m.Flag("d"), ReadOnly = m.Flag("ro"), NewTab = m.Flag("new"), Saves = m.Flag("save"),
-        Open = m.TryGetValue("open", out var o) ? o as bool? : null,
+        Open = m.TryGetValue("open", out var o) ? o as bool? : null, Now = m.Flag("now"), Must = m.Flag("must"), Wrong = m.Flag("bad"), Hint = Quoted(m.Text("hint")), Picture = m.Flag("pic"), Large = m.Flag("large"),
     };
 
     /// <summary>The same control as a moment ago, as far as anybody can tell from outside.</summary>
@@ -45,7 +56,7 @@ public sealed record Control(int Ref, string Kind, string Name)
     /// <summary>A link without a text, such as an arrow, is known by where it leads.</summary>
     public string Named()
     {
-        if (Name.Length > 0) return Guard.Shorten(Name, 160);
+        if (Name.Length > 0) return Name;
         if (Kind != "link") return Kind is "button" or "thing" ? "(no name)" : "";
         var way = Guard.Bare(Address.Split(Href).Rest).Trim('/');
         return $"({(way.Length > 0 ? Guard.Shorten(way[(way.LastIndexOf('/') + 1)..], 24) : "no name")})";
@@ -57,14 +68,18 @@ public sealed record Control(int Ref, string Kind, string Name)
     {
         var s = new StringBuilder("[");
         if (number && Numbered) s.Append(Ref).Append(' ');
-        s.Append(Kind switch { "link" or "jump" => "", "thing" => "button ", "field" => Type == "search" ? "search " : "field ", _ => Kind + " " });
-        s.Append(Named());
+        s.Append(Kind switch { "link" or "jump" => Large ? "link " : "", "thing" => "button ", "field" => Type == "search" ? "search " : "field ", "check" => Type == "radio" ? "radio " : "check ", _ => Kind + " " });
+        if (Large) s.Length--; else s.Append(Named());
         if (Kind == "link" && Address.Host(Href) is { Length: > 0 } there && Blocker.Site(there) != site) s.Append(" > ").Append(there.StartsWith("www.", StringComparison.Ordinal) ? there[4..] : there);
         if (Kind == "field") s.Append(Type is "text" or "long" or "search" ? "" : $" ({Type})").Append(':').Append(State.Length > 0 ? " " + State : "");
-        if (Kind == "check") s.Append(State == "on" ? ": on" : ": off");
+        if (Hint.Length > 0) s.Append(" (hint: ").Append(Hint).Append(')');
+        if (Kind is "check" or "button" or "thing" && State.Length > 0) s.Append(": ").Append(State);
         if (Kind == "choice") s.Append($": {State} of {string.Join("/", Options)}{(MoreOptions > 0 ? $" and {MoreOptions} more" : "")}");
         if (Disabled) s.Append(", disabled");
         if (Open is { } o) s.Append(o ? ", open" : ", closed");
+        if (Now) s.Append(", selected");
+        if (Must) s.Append(", required");
+        if (Wrong) s.Append(", not accepted");
         return s.Append(']').ToString();
     }
 }
@@ -112,35 +127,49 @@ public sealed class Outline
         foreach (var f in m.List("frames").OfType<string>()) o.Frames.Add(f.ToLowerInvariant());
         var site = Blocker.Site(Address.Host(url));
         var all = new StringBuilder();
+        var told = new HashSet<(string, string)>();
         var row = false; // the line before is an entry of a list that holds nothing but links, so the next one can join it
         var lines = m.List("lines").OfType<JsonList>().ToList();
-        var twins = o.Sort(lines);
+        var spare = o.Sort(lines);
         foreach (var l in lines)
         {
             StringBuilder s = new(), k = new();
             string lead = "", zone = "";
             var words = false;
+            // Names alone, as in a menu, need no brackets. In a sentence they show what can be pressed.
+            var names = !l.OfType<string>().Any(t => t.Any(char.IsLetterOrDigit));
             foreach (var part in l)
             {
-                if (part is string text) { all.Append(text); text = Guard.Plain(text); words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); if (text.Length > 0 && text[0] is ',' or '.' or ';' or ':' or '!' or '?' or ')') { Close(s); Close(k); } s.Append(text); k.Append(text); }
+                if (part is string text) { all.Append(text); if (zone.Length > 0 && names) continue; text = Guard.Plain(text); words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); if (text.Length > 0 && text[0] is ',' or '.' or ';' or ':' or '!' or '?' or ')') { Close(s); Close(k); } s.Append(text); k.Append(text); }
                 else if (part is JsonMap c && c.ContainsKey("is")) (lead, zone) = (c.Text("is") switch { "li" => "- ", ['h', var n] => new string('#', n - '0') + " ", _ => "" }, c.Text("z"));
                 else if (part is JsonMap f && f.ContainsKey("frame")) { words = true; var said = f.Text("frame") is { Length: > 0 } host ? $"(a part from {host} that was not read)" : "(a part that was not read)"; s.Append(said); k.Append(said); }
                 else if (part is JsonMap map)
                 {
                     var control = o.Controls[(int)map.Number("r")];
                     all.Append(' ').Append(control.Name).Append(' ').Append(control.Also).Append(' ').AppendJoin(" . ", control.Options).Append(' ');
-                    if (twins.Contains(control.Ref)) continue;
+                    if (spare.Contains(control.Ref)) continue;
+                    // A long name that was a link a moment ago already is said again in plain words, without number and brackets.
+                    var again = control is { Kind: "link", Numbered: true, Large: false } && !told.Add((control.Href, control.Name));
+                    var bare = again || (zone.Length > 0 && names && control is { Kind: "link" or "jump", Numbered: false });
                     foreach (var (to, number) in ((StringBuilder, bool)[])[(s, true), (k, false)])
                     {
                         if (to.Length > 0 && to[^1] is not (' ' or '(')) to.Append(' ');
-                        to.Append(control.Say(site, number)).Append(' ');
+                        to.Append(bare ? control.Named() : control.Say(site, number)).Append(zone.Length > 0 && names ? " · " : " ");
                     }
                 }
             }
             all.Append(" . ");
-            var line = Guard.Clean(s.ToString().Trim(), rules);
+            var line = Guard.Clean(s.ToString().Trim(' ', '·'), rules);
             if (line.Length == 0) continue;
             var key = k.ToString().Trim();
+            if (zone.Length > 0)
+            {
+                // A menu and the foot of a page are all said, but close together.
+                if (o.Lines.Count > 0 && o.Lines[^1] is var before && before.Zone == zone && before.Text.Length + line.Length < 400) o.Lines[^1] = new(before.Text + " · " + line, before.Key + " " + key, zone);
+                else o.Lines.Add(new($"{zone}: {line}", key, zone));
+                row = false;
+                continue;
+            }
             var plain = !words && lead == "- " && line.Length < 90;
             if (plain && row && o.Lines[^1] is var last && last.Zone == zone && last.Text.Length + line.Length < 260) o.Lines[^1] = new(last.Text + " " + line, last.Key + " " + key, zone);
             else o.Lines.Add(new((plain ? "" : lead) + line, key, zone));
@@ -152,12 +181,12 @@ public sealed class Outline
         return o;
     }
 
-    /// <summary>Takes in all controls. Decides which need a number, and which links say the same as the one beside them, like the
-    /// picture and the title of one thing in a shop.</summary>
+    /// <summary>Takes in all controls. Decides which need a number, and which links are only the picture of the one beside them,
+    /// such as the photo above the name of a thing in a shop. Words that stand on the page are never left out.</summary>
     /// <returns>The links that need not be said.</returns>
     HashSet<int> Sort(List<JsonList> lines)
     {
-        var twins = new HashSet<int>();
+        var spare = new HashSet<int>();
         var near = new Dictionary<string, (Control C, int Line)>(StringComparer.Ordinal);
         for (var i = 0; i < lines.Count; i++)
             foreach (var part in lines[i])
@@ -166,83 +195,48 @@ public sealed class Outline
                 var c = Control.From(m);
                 if (c.Kind == "link" && c.Href.Length > 0)
                 {
-                    if (near.TryGetValue(c.Href, out var other) && i - other.Line <= 4)
+                    if (near.TryGetValue(c.Href, out var other) && i - other.Line <= 4 && (c.Picture || other.C.Picture))
                     {
-                        // One of the two may be cut short, like “A Light in the …”. Two different texts are both said.
-                        string mine = c.Name.TrimEnd('.', '…', ' '), before = other.C.Name.TrimEnd('.', '…', ' ');
-                        if (mine.Length == 0) twins.Add(c.Ref);
-                        else if (before.StartsWith(mine, StringComparison.Ordinal) || mine.StartsWith(before, StringComparison.Ordinal))
-                        {
-                            twins.Add(other.C.Ref);
-                            if (other.C.Name.Length > c.Name.Length) c = c with { Name = other.C.Name };
-                        }
+                        // A name cut short on the page, like “A Light in the …”, is completed with that of the picture.
+                        static string Whole(Control words, Control picture) => words.Name.TrimEnd('.', '…', ' ') is { Length: > 3 } cut && cut.Length < words.Name.Length && picture.Name.StartsWith(cut, StringComparison.Ordinal) ? picture.Name : words.Name;
+                        if (c.Picture) { spare.Add(c.Ref); if (Whole(other.C, c) is var w && w != other.C.Name) Controls[other.C.Ref] = other.C with { Name = w }; }
+                        else { spare.Add(other.C.Ref); c = c with { Name = Whole(c, other.C) }; }
                     }
-                    if (!twins.Contains(c.Ref)) near[c.Href] = (c, i);
+                    if (!spare.Contains(c.Ref)) near[c.Href] = (c, i);
                 }
                 Controls[c.Ref] = c;
             }
-        foreach (var same in Controls.Values.Where(c => c.Name.Length is > 1 and <= 32).GroupBy(c => string.Join(' ', Rules.Words(c.Name))).ToList())
-            if (same.Key.Length > 1 && !same.Key.All(char.IsAsciiDigit) && same.All(c => c.Kind == "link" && c.Href == same.First().Href))
+        foreach (var same in Controls.Values.Where(c => c.Name.Length is > 1 and <= 32).GroupBy(c => c.Name[0] == '^' ? c.Name : string.Join(' ', Rules.Words(c.Name))).ToList())
+            if (same.Key.Length > 1 && !same.Key.All(char.IsAsciiDigit) && same.All(c => c.Kind is "link" or "jump" && !c.Large && c.Href == same.First().Href))
                 foreach (var c in same) Controls[c.Ref] = c with { Numbered = false };
-        return twins;
+        return spare;
     }
 
     string More => Math.Ceiling(Below) is var n && n > 1 ? $"{n:0} more screens" : "1 more screen";
-    string Head(int tab) => $"tab {tab}: {Guard.Shorten(Title, 100)} | {Guard.Shorten(Url, 160)}\n";
+    string Head(int tab) => $"tab {tab}: {Guard.Shorten(Title, 200)} | {Guard.Shorten(Url, 300)}\n";
 
-    /// <summary>The page as text.</summary>
+    /// <summary>The page as text. All of it, in parts if it is long: nothing is left out without a word.</summary>
     /// <param name="from">The line to begin with, for the next part of a long page.</param>
-    /// <param name="before">The page that was read before this one. What both begin and end with, a site's own frame, is not said again.</param>
-    /// <param name="whole">With all menus and the foot of the page.</param>
-    public string Say(int tab, int limit, int from = 0, Outline? before = null, bool whole = false)
+    public string Say(int tab, int limit, int from = 0)
     {
         var s = new StringBuilder(Head(tab));
-        int first = Math.Clamp(from, 0, Lines.Count), end = Lines.Count;
-        // Several conversations of an app can share one connection, so what was read long ago may be new to this one.
-        if (first == 0 && !whole && before is not null && before.Url != Url && At - before.At < 600_000 && Address.Host(before.Url) == Address.Host(Url))
+        int first = Math.Clamp(from, 0, Lines.Count), i = first;
+        if (first > 0) s.Append($"(from line {first})\n");
+        for (; i < Lines.Count; i++)
         {
-            while (first < Math.Min(Lines.Count, before.Lines.Count) && Lines[first].Key == before.Lines[first].Key) first++;
-            var tail = 0;
-            while (tail < Math.Min(Lines.Count, before.Lines.Count) - first && Lines[^(tail + 1)].Key == before.Lines[^(tail + 1)].Key) tail++;
-            if (tail > 1) end -= tail;
-            if (first + Lines.Count - end is > 0 and var same) s.Append($"({same} lines at the top and bottom are the same as on the page before)\n");
-        }
-        if (from > 0) s.Append($"(from line {first})\n");
-        var i = first;
-        while (i < end)
-        {
-            var zone = Lines[i].Zone;
-            if (zone.Length > 0 && !whole)
-            {
-                var next = i;
-                while (next < end && Lines[next].Zone == zone) next++;
-                if (Folded(i, next, zone) is { } folded) { s.Append(folded); i = next; continue; }
-            }
             if (s.Length + Lines[i].Text.Length > limit && i > first) break;
             s.Append(Lines[i].Text).Append('\n');
-            i++;
         }
-        if (i < end) s.Append($"(line {i} of {end}; read with from={i} for more)\n");
+        if (i < Lines.Count) s.Append($"(line {i} of {Lines.Count}; read with from={i} for more)\n");
         else if (Full) s.Append("(the page is longer than what can be read)\n");
         else if (Below >= .5) s.Append($"({More} below; some pages load more when scrolled)\n");
         return s.ToString();
     }
 
-    /// <summary>A long menu as its first names, the foot of a page as a count. Names are enough to click them.</summary>
-    string? Folded(int from, int to, string zone)
-    {
-        var names = new List<string>();
-        for (var i = from; i < to; i++)
-            foreach (var part in Lines[i].Text.Split('[').Skip(1))
-                if (part.IndexOf(']') is > 0 and var close) names.Add(Guard.Shorten(part[..close].TrimStart("0123456789".ToCharArray()).Trim(), 24));
-        if (zone == "foot") return names.Count > 3 ? $"(foot of the page: {names.Count} links)\n" : null;
-        return names.Count > 10 ? $"(menu: {string.Join(", ", names.Distinct().Take(14))}{(names.Count > 14 ? $" and {names.Count - 14} more" : "")})\n" : null;
-    }
-
     /// <summary>Only what is new since the page was last read. A step usually changes little.</summary>
     public string Since(Outline? old, int tab, int limit)
     {
-        if (old is null || old.Doc != Doc || Lines.Count == 0) return Say(tab, limit, 0, old);
+        if (old is null || old.Doc != Doc || Lines.Count == 0) return Say(tab, limit);
         var before = new Dictionary<string, int>();
         foreach (var l in old.Lines) before[l.Text] = before.GetValueOrDefault(l.Text) + 1;
         var fresh = new List<string>();
@@ -254,11 +248,22 @@ public sealed class Outline
             size += l.Text.Length;
         }
         var gone = before.Values.Sum();
-        if (size > limit || (size > 1500 && size * 2 > Lines.Sum(l => l.Text.Length))) return Say(tab, limit, 0, old);
+        if (size > limit || (size > 1500 && size * 2 > Lines.Sum(l => l.Text.Length))) return Say(tab, limit);
         var head = old.Url != Url || old.Title != Title ? Head(tab) : "";
         if (fresh.Count == 0) return head + (gone == 0 ? "Nothing on the page changed.\n" : $"{gone} lines are gone, nothing is new.\n");
         return $"{head}New or changed:\n{string.Join('\n', fresh)}\n{(gone > fresh.Count ? $"({gone - fresh.Count} other lines are gone)\n" : "")}";
     }
+
+    List<string>? _plain;
+    /// <summary>The lines as words alone, to look for some.</summary>
+    List<string> Bare => _plain ??= [.. Lines.Select(l => string.Join(' ', Rules.Words(l.Text)))];
+
+    /// <summary>Whether these words are on the page, in its title or its text.</summary>
+    /// <param name="words">In lower case, with single blanks.</param>
+    public bool Holds(string words) => string.Join(' ', Rules.Words(Title)).Contains(words, StringComparison.Ordinal) || Bare.Any(l => l.Contains(words, StringComparison.Ordinal)) || Broken(words).Count > 0;
+
+    /// <summary>Words with a line break in the middle.</summary>
+    List<int> Broken(string words) => [.. Enumerable.Range(0, Math.Max(0, Bare.Count - 1)).Where(i => (Bare[i] + ' ' + Bare[i + 1]).Contains(words, StringComparison.Ordinal))];
 
     /// <summary>The lines with these words, each with the heading above it and its neighbours.</summary>
     public string Find(string words, int tab, int limit)
@@ -266,12 +271,12 @@ public sealed class Outline
         var want = Rules.Words(words);
         if (want.Count == 0) return "Say what to look for.";
         var phrase = string.Join(' ', want);
-        var plain = Lines.Select(l => string.Join(' ', Rules.Words(l.Text))).ToList();
+        var plain = Bare;
         List<int> Hits(Func<string, bool> f) => [.. Enumerable.Range(0, plain.Count).Where(i => f(plain[i]))];
         var hits = Hits(l => l.Contains(phrase, StringComparison.Ordinal));
         if (hits.Count == 0) hits = Hits(l => want.All(w => l.Contains(w, StringComparison.Ordinal)));
-        if (hits.Count == 0 && want.Where(w => w.Length > 3).ToList() is { Count: > 0 } some) hits = Hits(l => some.Any(w => l.Contains(w, StringComparison.Ordinal)));
-        if (hits.Count == 0) return $"“{Guard.Shorten(words, 80)}” is not on this page ({Lines.Count} lines{(Below >= .5 ? $", {More} below" : "")}).\n";
+        if (hits.Count == 0) hits = Broken(phrase);
+        if (hits.Count == 0) return Head(tab) + (string.Join(' ', Rules.Words(Title)).Contains(phrase, StringComparison.Ordinal) ? "Only the title of the page has these words\n" : "Not found on this page\n");
         var show = new SortedSet<int>();
         foreach (var h in hits)
         {
