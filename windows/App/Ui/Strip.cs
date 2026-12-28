@@ -29,6 +29,8 @@ sealed class TabElement : Element
         Selected = Tab == _strip.Window.Current;
         Status = Tab.Blank ? "" : !Tab.Awake ? "asleep" : Tab.Cost.Memory > 0 ? Address.Bytes(Tab.Cost.Memory) + (Tab.Level == Level.Frozen ? ", paused" : "") : "";
         if (Tab.Pinned) Status = Status.Length > 0 ? "pinned, " + Status : "pinned";
+        if (Tab.Group is { } g) Status = Status.Length > 0 ? $"in {g.Label}, {Status}" : $"in {g.Label}";
+        if (Tab.Partner is not null) Status = Status.Length > 0 ? "side by side, " + Status : "side by side";
         Tip = _strip.Window.Describe(Tab);
         var sound = Tab.Audible || Tab.Muted;
         _sound.Visible = sound && !Narrow;
@@ -60,7 +62,9 @@ sealed class TabElement : Element
         var within = Surface!.HotElement is { } h && (h == this || h.Parent == this);
         if (active) c.Round(side ? Box : new(Box.Left, Box.Top, Box.Right, Box.Bottom), side ? Sizes.Radius : 6, p.Surface, topOnly: !side);
         if (active && p.Contrast) c.Round(side ? Box : new(Box.Left, Box.Top + 1, Box.Right, Box.Bottom), side ? Sizes.Radius : 6, 0, p.Ink, 1, topOnly: !side);
-        if (!active && within) c.Round(side ? Box : Box.Shrink(c.S(1), c.S(2)), Sizes.Radius, p.Hover);
+        // The one that is shown beside it belongs to the same sheet.
+        if (!active && _strip.Window.Beside == Tab) c.Round(side ? Box : new(Box.Left, Box.Top + c.S(3), Box.Right, Box.Bottom), side ? Sizes.Radius : 6, p.Surface, p.Contrast ? p.Ink : 0, topOnly: !side);
+        else if (!active && within) c.Round(side ? Box : Box.Shrink(c.S(1), c.S(2)), Sizes.Radius, p.Hover);
 
         var asleep = !Tab.Awake && !Tab.Blank && !Tab.Making && Tab.Problem is null;
         var icon = Rect.At(Box.Left + (Tab.Pinned || Narrow ? (Box.Width - c.S(16)) / 2 : c.S(10)), Box.Top + (Box.Height - c.S(16)) / 2, c.S(16), c.S(16));
@@ -98,6 +102,7 @@ sealed class TabElement : Element
             var y = side ? Box.Bottom - thick - c.S(1) : Box.Bottom - thick - (active ? c.S(3) : c.S(2));
             c.Round(Rect.At(Box.Left + c.S(10), y, length, thick), 1, active ? p.Accent : Tab.BusySince is not null ? p.Warn : p.Meter);
         }
+        if (Tab.Group is { } g) c.Fill(side ? Rect.At(Box.Left - c.S(6), Box.Top, c.S(3), Box.Height + c.S(2)) : Rect.At(Box.Left, Box.Top - c.S(3), Box.Width, Math.Max(2, c.S(2))), p.Contrast ? p.Ink : g.Fill);
         PaintFocus(c, p, side ? Sizes.Radius : 6, 1);
     }
 
@@ -149,6 +154,56 @@ sealed class TabElement : Element
     }
 }
 
+/// <summary>The name of a group, before its tabs. A press closes the group up or opens it.</summary>
+sealed class GroupElement : Element
+{
+    readonly Strip _strip;
+    public TabGroup Group { get; }
+
+    public GroupElement(Strip strip, TabGroup g)
+    {
+        (_strip, Group) = (strip, g);
+        (Role, Focusable) = (Role.Button, true);
+        Clicked = () => strip.Window.Toggle(g);
+        MenuAsked = at => strip.Window.GroupMenu(g, at);
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        var n = _strip.Window.Of(Group).Count;
+        (Name, Expanded, Status) = (Group.Label, !Group.Closed, n == 1 ? "1 tab" : $"{n} tabs");
+        Tip = $"{Group.Label}: {Status}. Click to {(Group.Closed ? "open" : "close up")}, right-click for more";
+    }
+
+    string Shown => Group.Closed ? $"{Group.Label} {_strip.Window.Of(Group).Count}" : Group.Name;
+    public int Wants(Canvas c) => Shown.Length == 0 ? c.S(22) : Math.Min(c.S(150), c.Measure(Shown, Font.Small) + c.S(18));
+
+    public override void Paint(Canvas c, Palette p)
+    {
+        var r = _strip.Side ? Box : new(Box.Left + c.S(2), Box.Top + c.S(6), Box.Right - c.S(2), Box.Bottom - c.S(6));
+        if (!_strip.Side && Shown.Length == 0) r = r.Middle(c.S(12), c.S(12));
+        c.Round(r, Sizes.Radius, p.Contrast ? p.Surface : Group.Fill, p.Contrast ? p.Ink : 0);
+        if (Hot || Down) c.Round(r, Sizes.Radius, 0x26FFFFFF);
+        var ink = p.Contrast ? p.Ink : 0xFFFFFFFF;
+        if (_strip.Side)
+        {
+            c.Icon(Group.Closed ? "chevron-right" : "chevron-down", Rect.At(r.Right - c.S(26), r.Top, c.S(18), r.Height), ink, 12);
+            c.Text(Group.Closed ? Shown : Group.Label, new(r.Left + c.S(10), r.Top, r.Right - c.S(30), r.Bottom), Font.Normal, ink);
+        }
+        else c.Text(Shown, r.Shrink(c.S(4), 0), Font.Small, ink, Align.Center);
+        if (Focused) c.Round(r.Shrink(-c.S(2), -c.S(2)), Sizes.Radius + 2, 0, p.Ink, 2);
+    }
+
+    public override bool Key(int vk)
+    {
+        if (!Win.Ctrl || !Win.Shift || vk is not (0x25 or 0x26 or 0x27 or 0x28)) return false;
+        _strip.Window.MoveGroup(Group, vk is 0x25 or 0x26 ? -1 : 1);
+        if (_strip.For(Group) is { } now) Surface?.Focus(now);
+        return true;
+    }
+}
+
 /// <summary>All tabs, along the top or down the side.</summary>
 sealed class Strip : Element
 {
@@ -179,6 +234,9 @@ sealed class Strip : Element
     public IconButton AllButton => _all;
     IEnumerable<TabElement> Elements => (Side ? _side.Kids : Kids).OfType<TabElement>();
 
+    IEnumerable<GroupElement> Names => (Side ? _side.Kids : Kids).OfType<GroupElement>();
+    public GroupElement? For(TabGroup g) => Names.FirstOrDefault(n => n.Group == g);
+
     /// <summary>The tabs that can be seen now, in their order.</summary>
     public IEnumerable<TabElement> Shown => Elements.Where(e => !e.Box.Empty);
 
@@ -189,13 +247,23 @@ sealed class Strip : Element
         if (Side && _side.Parent is null) { Clear(); Add(_side); _side.Visible = true; }
         if (!Side && _side.Parent is not null) { _side.Clear(); Remove(_side); }
         var have = Elements.ToDictionary(e => e.Tab);
-        var same = have.Count == Window.Tabs.Count && Elements.Select(e => e.Tab).SequenceEqual(Window.Tabs);
+        // What the strip shows, in its order: each tab, and before the first one of a group the group's name.
+        var want = new List<object>();
+        foreach (var t in Window.Tabs)
+        {
+            if (t.Group is { } g && !want.Contains(g)) want.Add(g);
+            want.Add(t);
+        }
+        var same = holder.Kids.Select(k => k is TabElement e ? e.Tab : k is GroupElement n ? (object)n.Group : k).Where(o => o is Tab or TabGroup).SequenceEqual(want);
         if (!same)
         {
             foreach (var (t, e) in have) if (!Window.Tabs.Contains(t)) holder.Remove(e);
-            holder.Kids.RemoveAll(k => k is TabElement);
-            foreach (var t in Window.Tabs)
-                if (have.TryGetValue(t, out var e)) holder.Kids.Add(e); else holder.Add(new TabElement(this, t));
+            var names = Names.ToDictionary(n => n.Group);
+            foreach (var (g, n) in names) if (!want.Contains(g)) holder.Remove(n);
+            holder.Kids.RemoveAll(k => k is TabElement or GroupElement);
+            foreach (var o in want)
+                if (o is Tab t) { if (have.TryGetValue(t, out var e)) holder.Kids.Add(e); else holder.Add(new TabElement(this, t)); }
+                else if (o is TabGroup g) { if (names.TryGetValue(g, out var n)) holder.Kids.Add(n); else holder.Add(new GroupElement(this, g)); }
         }
         RovingDown = Side;
         Place();
@@ -207,7 +275,9 @@ sealed class Strip : Element
     {
         Longest = Math.Max(512L << 20, Window.Tabs.Select(t => t.Cost.Memory).DefaultIfEmpty().Max());
         foreach (var e in Elements) e.Refresh();
-        var spinning = Window.Tabs.Any(t => t.Moving);
+        foreach (var n in Names) n.Refresh();
+        // Where movement is not wanted, the sign for loading stands still.
+        var spinning = Window.Tabs.Any(t => t.Moving) && Win.Animates && !Window.Browser.Settings.On("less_motion");
         if (spinning && _spin is not { Active: true }) _spin = Later.Every(50, Spin);
         else if (!spinning) _spin?.Dispose();
         Redraw();
@@ -232,8 +302,11 @@ sealed class Strip : Element
             {
                 foreach (var e in _side.Kids)
                 {
-                    e.Box = Rect.At(x, y, w - (_side.Scrolls ? s.S(6) : 0), s.S(34));
-                    y += s.S(36);
+                    var inside = e is TabElement { Tab.Group: not null } ? s.S(10) : 0;
+                    if (e is TabElement { Tab.Group.Closed: true }) { e.Box = default; continue; }
+                    var high = e is GroupElement ? s.S(26) : s.S(34);
+                    e.Box = Rect.At(x + inside, y, w - inside - (_side.Scrolls ? s.S(6) : 0), high);
+                    y += high + s.S(2);
                 }
                 return y;
             };
@@ -241,9 +314,11 @@ sealed class Strip : Element
             if (Window.Current is { } cur && For(cur) is { } shown) _side.Reveal(shown);
             return;
         }
-        var tabs = Elements.ToList();
+        foreach (var e in Elements) e.Box = default;
+        var tabs = Elements.Where(e => e.Tab.Group is not { Closed: true }).ToList();
         var pinned = tabs.Count(t => t.Tab.Pinned);
-        var room = Box.Width - s.S(38); // the button for a new tab
+        var names = Names.ToDictionary(n => n.Group, n => Math.Min(n.Wants(s.Canvas), Box.Width / 5));
+        var room = Box.Width - s.S(38) - Math.Min(names.Values.Sum(), Box.Width / 2); // the button for a new tab
         int pin = s.S(40), most = s.S(240), least = s.S(34);
         var others = tabs.Count - pinned;
         _all.Visible = others * least > room - pinned * pin;
@@ -255,17 +330,28 @@ sealed class Strip : Element
         if (fits >= others) _firstShown = 0;
         else if (at >= 0) _firstShown = Math.Clamp(at < _firstShown ? at : at >= _firstShown + fits ? at - fits + 1 : _firstShown, 0, others - fits);
         var x = Box.Left;
-        for (var i = 0; i < tabs.Count; i++)
+        var end = Box.Right - s.S(38) - (_all.Visible ? s.S(34) : 0);
+        var at_ = 0;
+        foreach (var k in Kids)
         {
-            var e = tabs[i];
-            var w = e.Tab.Pinned ? pin : each;
-            var shown = i < pinned || (i - pinned >= _firstShown && i - pinned < _firstShown + fits);
-            e.Box = shown ? Rect.At(x, Box.Top, w, Box.Height) : default;
-            if (shown) x += w;
+            // The name of a group stands where its tabs are, also when those are out of sight.
+            var inView = at_ < pinned || (at_ - pinned >= _firstShown && at_ - pinned < _firstShown + fits);
+            if (k is GroupElement n)
+            {
+                var wide = names[n.Group];
+                n.Box = (inView || at_ >= tabs.Count && _firstShown + fits >= others) && x + wide <= end ? Rect.At(x, Box.Top, wide, Box.Height) : default;
+                x += n.Box.Width;
+            }
+            else if (k is TabElement { Tab.Group: not { Closed: true } } e)
+            {
+                var w = e.Tab.Pinned ? pin : each;
+                if (inView) { e.Box = Rect.At(x, Box.Top, w, Box.Height); x += w; }
+                at_++;
+            }
         }
         _new.Box = Rect.At(x + s.S(4), Box.Top + (Box.Height - s.S(28)) / 2, s.S(30), s.S(28));
         _all.Box = Rect.At(_new.Box.Right + s.S(2), _new.Box.Top, s.S(30), s.S(28));
-        if (_all.Visible) _all.Name = $"All {tabs.Count} tabs";
+        if (_all.Visible) _all.Name = $"All {Window.Tabs.Count} tabs";
     }
 
     public override bool Wheel(int steps)
@@ -302,7 +388,7 @@ sealed class Strip : Element
         TabElement? before = null;
         foreach (var e in Elements.Where(e => !e.Box.Empty))
         {
-            if (before is not null && !before.Selected && !e.Selected && !before.Hot && !e.Hot) c.Fill(Rect.At(e.Box.Left, e.Box.Top + c.S(9), 1, e.Box.Height - c.S(18)), p.Line);
+            if (before is not null && before.Box.Right == e.Box.Left && !before.Selected && before.Tab.Partner != e.Tab && !e.Selected && !before.Hot && !e.Hot) c.Fill(Rect.At(e.Box.Left, e.Box.Top + c.S(9), 1, e.Box.Height - c.S(18)), p.Line);
             before = e;
         }
     }

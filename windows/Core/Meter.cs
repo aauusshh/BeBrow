@@ -17,13 +17,16 @@ public sealed record Snapshot
     public int HelperCount { get; init; }
     public Cost Core { get; init; }
     public long Total { get; init; }
+    /// <summary>The part of it that is in memory at this moment, which is what the Task Manager shows. 0 when not known.</summary>
+    public long Present { get; init; }
     public double Cpu { get; init; }
 }
 
 public interface IProcessReader
 {
-    /// <summary>Private memory in bytes and total processor time in seconds, or null when the process is gone.</summary>
-    (long Memory, double Seconds)? Read(int pid);
+    /// <summary>Private memory in bytes, total processor time in seconds, and how much of the memory is present and not
+    /// moved to the disk. Null when the process is gone.</summary>
+    (long Memory, double Seconds, long Present)? Read(int pid);
 }
 
 /// <summary>One page process: which tabs draw their page in it, and which only have a frame there.</summary>
@@ -44,7 +47,7 @@ public sealed class Meter(IProcessReader reader, Func<double> clock)
         var tabs = new Dictionary<int, Cost>();
         var frames = new Dictionary<int, Cost>();
         Cost core = default, helpers = default, idle = default;
-        long total = 0;
+        long total = 0, present = 0;
         double cpuTotal = 0;
         var helperCount = 0;
         var seen = new HashSet<int>();
@@ -58,6 +61,7 @@ public sealed class Meter(IProcessReader reader, Func<double> clock)
                 cpu = Math.Max(0, (got.Seconds - was.Seconds) / (now - was.At) * 100);
             _before[pid] = (got.Seconds, now);
             total += got.Memory;
+            present += got.Present;
             cpuTotal += cpu;
             if (pid == own) core = new(got.Memory, cpu, 1, pid);
             else if (byPid.TryGetValue(pid, out var page) && page.Tabs.Count > 0)
@@ -81,6 +85,6 @@ public sealed class Meter(IProcessReader reader, Func<double> clock)
             }
         }
         foreach (var gone in _before.Keys.Where(p => !seen.Contains(p)).ToList()) _before.Remove(gone);
-        return new() { Tabs = tabs, Frames = frames, Helpers = helpers, Idle = idle, HelperCount = helperCount, Core = core, Total = total, Cpu = cpuTotal };
+        return new() { Tabs = tabs, Frames = frames, Helpers = helpers, Idle = idle, HelperCount = helperCount, Core = core, Total = total, Present = present, Cpu = cpuTotal };
     }
 }

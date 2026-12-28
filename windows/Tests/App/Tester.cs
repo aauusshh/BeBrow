@@ -198,6 +198,8 @@ sealed class Tester
     public string Question => W.Info.Visible ? W.Info.Name : "";
     public Task Asked(string part = "", double seconds = 8) => Until(() => W.Info.Visible && W.Info.Name.Contains(part), $"a question about {(part.Length > 0 ? part : "something")}", seconds);
     public void Answer(string button) => Press(W.Info, button);
+    /// <summary>Yes to a page's question. Where the answer may be kept, the button says for how long.</summary>
+    public void Allow() => Answer(W.Info.All.Any(e => e is TextButton && e.Name == "Allow") ? "Allow" : "Allow this time");
     public static void Press(Element within, string button) =>
         (within.All.FirstOrDefault(e => e is TextButton && e.Name == button) ?? throw new Wrong($"there is no button “{button}”, only {string.Join(", ", within.All.OfType<TextButton>().Select(b => b.Name))}")).Click();
 

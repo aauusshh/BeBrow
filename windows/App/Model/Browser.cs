@@ -20,6 +20,7 @@ sealed class Browser
     public LitePictures Lite { get; }
     public ListUpdater Lists { get; }
     public InternalPages Pages { get; }
+    public Extensions Extensions { get; }
     public SessionStore Session { get; }
     public List<MainWindow> Windows { get; } = [];
     public int BlockedTotal;
@@ -62,6 +63,7 @@ sealed class Browser
         Folder = folder;
         Directory.CreateDirectory(folder);
         Settings = new(Path.Combine(folder, "settings.json"));
+        Surface.Enlarged = Settings.Number("interface_size") / 100;
         Engine = new(Path.Combine(folder, "engine"));
         Session = new(Path.Combine(folder, "session"));
         var files = new FilterFiles(Path.Combine(AppContext.BaseDirectory, "lists"), Path.Combine(folder, "filters"));
@@ -70,6 +72,7 @@ sealed class Browser
         Downloads = new(this);
         Lite = new(this);
         Pages = new(this);
+        Extensions = new(this);
         _save = new(1500, SaveSession);
         _saveSettings = new(800, () => Keep(Settings.Save));
         Settings.Changed += OnSetting;
@@ -108,11 +111,38 @@ sealed class Browser
         }
     }
 
-    /// <summary>What the person answered to a site's question. Kept until Bebrow closes.</summary>
-    public bool? Granted(string origin, COREWEBVIEW2_PERMISSION_KIND kind) => _granted.TryGetValue((origin, kind), out var yes) ? yes : null;
-    public void Grant(string origin, COREWEBVIEW2_PERMISSION_KIND kind, bool yes) => _granted[(origin, kind)] = yes;
-    public void Forget(string origin, COREWEBVIEW2_PERMISSION_KIND kind) => _granted.Remove((origin, kind));
-    public IEnumerable<(COREWEBVIEW2_PERMISSION_KIND Kind, bool Yes)> GrantedTo(string origin) => _granted.Where(g => g.Key.Item1 == origin).Select(g => (g.Key.Item2, g.Value));
+    /// <summary>What the person answered to a site's question: until Bebrow closes, or for good if they said so. An answer kept
+    /// for good does not count in a private window.</summary>
+    public bool? Granted(string origin, COREWEBVIEW2_PERMISSION_KIND kind, bool isPrivate) =>
+        _granted.TryGetValue((origin, kind), out var yes) ? yes : !isPrivate && RightName(kind) is { } r ? Settings.Right(origin, r) : null;
+
+    public void Grant(string origin, COREWEBVIEW2_PERMISSION_KIND kind, bool yes, bool always = false)
+    {
+        if (always && RightName(kind) is { } r)
+        {
+            _granted.Remove((origin, kind));
+            Settings.SetRight(origin, r, yes);
+        }
+        else _granted[(origin, kind)] = yes;
+    }
+
+    public void Forget(string origin, COREWEBVIEW2_PERMISSION_KIND kind)
+    {
+        _granted.Remove((origin, kind));
+        if (RightName(kind) is { } r) Settings.SetRight(origin, r, null);
+    }
+
+    public IEnumerable<(COREWEBVIEW2_PERMISSION_KIND Kind, bool Yes, bool Always)> GrantedTo(string origin, bool isPrivate)
+    {
+        foreach (var (k, yes) in _granted.Where(g => g.Key.Item1 == origin)) yield return (k.Item2, yes, false);
+        if (isPrivate) yield break;
+        foreach (var (r, yes) in Settings.RightsOf(origin).ToList())
+            if (Array.IndexOf(RightKinds, r) is > 0 and var k && !_granted.ContainsKey((origin, (COREWEBVIEW2_PERMISSION_KIND)k))) yield return ((COREWEBVIEW2_PERMISSION_KIND)k, yes, true);
+    }
+
+    // The names in the settings file, in the order of the engine's numbers. 0 is unknown, 9 is sound without a click, which has a switch of its own.
+    static readonly string[] RightKinds = ["", "microphone", "camera", "location", "notifications", "sensors", "clipboard", "downloads", "files", "", "fonts", "midi", "windows", "storage", "network", "programs"];
+    public static string? RightName(COREWEBVIEW2_PERMISSION_KIND k) => (int)k is > 0 and var i && i < RightKinds.Length && RightKinds[i].Length > 0 ? RightKinds[i] : null;
 
     /// <summary>A message from a page's script: Bebrow's own pages, or the picture buttons of lite mode.</summary>
     public void PageMessage(Tab tab, string json, string key)
@@ -123,6 +153,7 @@ sealed class Browser
     public void PageDone(Tab t)
     {
         t.Window.PageDone(t);
+        Extensions.Arrived(t);
         if (Manager.Blind) Manager.Measure();
         if (_spelling || !Settings.On("spellcheck")) return;
         _spelling = true;
@@ -157,9 +188,21 @@ sealed class Browser
     {
         var w = new MainWindow(this, isPrivate, place);
         Windows.Add(w);
+        _hadWindow = true;
         foreach (var u in urls ?? []) w.NewTab(u);
         if (w.Tabs.Count == 0 && blank) w.NewTab();
         w.Appear(place?.Flag("maximized") == true);
+        return w;
+    }
+
+    /// <summary>A site in a window of its own, without tabs and address field.</summary>
+    public MainWindow OpenApp(string url)
+    {
+        if (Windows.FirstOrDefault(w => w.App.Length > 0 && Address.Split(w.App).Origin == Address.Split(url).Origin) is { } open) { open.Raise(); return open; }
+        var w = new MainWindow(this, false, null, url);
+        Windows.Add(w);
+        w.NewTab(url);
+        w.Appear(false);
         return w;
     }
 
@@ -168,14 +211,14 @@ sealed class Browser
     /// <summary>Keeps the last window's tabs in the saved session; a window closed earlier is really closed.</summary>
     public void WindowClosing(MainWindow w)
     {
-        var ordinary = Windows.Count(x => !x.Private);
+        var ordinary = Windows.Count(x => x.Kept);
         var last = Windows.Count == 1;
-        if (last || (!w.Private && ordinary == 1)) SaveSession();
+        if (last || (w.Kept && ordinary == 1)) SaveSession();
         if (last) { Quit(); return; }
         Windows.Remove(w);
         w.Dismantle();
         if (w.Private && !Windows.Any(x => x.Private)) Downloads.DropPrivate();
-        if (!(ordinary == 1 && !w.Private)) SaveSoon();
+        if (!(ordinary == 1 && w.Kept)) SaveSoon();
     }
 
     public void SaveSoon()
@@ -183,10 +226,17 @@ sealed class Browser
         if (!Quitting) _save.Ask();
     }
 
+    /// <summary>Sites the person opened without encryption although they want it everywhere. Only until Bebrow closes.</summary>
+    public HashSet<string> Unencrypted { get; } = [];
+
+    bool _hadWindow;
+
     public void SaveSession()
     {
+        // With nothing but a site in a window of its own, the tabs from last time are not here, so what is saved of them stays.
+        if (!_hadWindow && Windows.All(w => w.App.Length > 0)) return;
         var all = new JsonList();
-        foreach (var w in EachWindow.Where(w => !w.Private))
+        foreach (var w in EachWindow.Where(w => w.Kept))
             if (w.ToJson() is { } m && m.List("tabs").Count > 0) all.Add(m);
         Keep(() => Session.Save(all));
     }
@@ -252,7 +302,9 @@ sealed class Browser
             if (tabs.Count == 0) continue;
             var w = new MainWindow(this, false, saved);
             Windows.Add(w);
+            _hadWindow = true;
             foreach (var t in tabs) w.RestoreTab(t);
+            w.RestorePairs([.. tabs.Select(t => t.Number("pair"))]);
             n += tabs.Count;
             var at = (int)saved.Number("current");
             w.Appear(saved.Flag("maximized"));
@@ -261,17 +313,18 @@ sealed class Browser
         return n;
     }
 
-    public void Start(IReadOnlyList<string> urls, bool isPrivate)
+    public void Start(IReadOnlyList<string> urls, bool isPrivate, string app = "")
     {
         var crashed = Session.Begin();
         var restored = 0;
-        if (!isPrivate && (crashed || Settings.Text("startup") == "restore") && Session.Load() is { } data) restored = Restore(data);
-        if (isPrivate) NewWindow(true, urls);
+        if (!isPrivate && app.Length == 0 && (crashed || Settings.Text("startup") == "restore") && Session.Load() is { } data) restored = Restore(data);
+        if (app.Length > 0) OpenApp(app);
+        else if (isPrivate) NewWindow(true, urls);
         else if (Windows.Count == 0) NewWindow(false, urls);
         else foreach (var u in urls) Windows[0].NewTab(u);
         Trace.Mark("window shown");
         ExtensionsMoved();
-        Engine.Start(Settings, HasExtensions);
+        Engine.Start(Settings, Extensions.Wanted);
         if (crashed && restored > 0) Windows[0].Info.Ask($"Bebrow did not close properly last time. Your {restored} {(restored > 1 ? "tabs are" : "tab is")} back.", [("Close message", () => Windows[0].Info.Hide())]);
         // Everything else waits until the window has been drawn.
         Kit.Later.Run(() =>
@@ -286,7 +339,7 @@ sealed class Browser
                 Downloads.Load();
                 Lists.Start();
                 Updates.Start(this);
-                Engine.When(Pages.AddWaiting);
+                Engine.When(Extensions.AfterStart);
                 foreach (var w in EachWindow) w.Settled();
             });
         });
@@ -296,12 +349,10 @@ sealed class Browser
     double _extensionsMoved = double.MinValue;
     /// <summary>An extension was added, switched or started with the engine. While it sets up its rules, the engine cuts off
     /// pages that are on their way.</summary>
-    public void ExtensionsMoved() { if (HasExtensions) _extensionsMoved = Clock.Now; }
+    public void ExtensionsMoved() { if (Extensions.Wanted) _extensionsMoved = Clock.Now; }
     public bool ExtensionsJustMoved => Clock.Now - _extensionsMoved < 15;
 
-    /// <summary>Extensions cost time at the start, so the engine is only told about them when there are some.</summary>
     public string ExtensionsFolder => Path.Combine(Folder, "extensions");
-    bool HasExtensions => Directory.Exists(ExtensionsFolder) && Directory.EnumerateDirectories(ExtensionsFolder).Any();
 
     /// <summary>The engine's main process ended. Every page went with it. Start it again and bring back the page in front.</summary>
     public void EngineLost()
@@ -329,7 +380,7 @@ sealed class Browser
         if (Quitting) return;
         if (tries > 0 && Engine.Left > 0) { Kit.Later.After(100, () => StartAgain(tries - 1)); return; }
         ExtensionsMoved();
-        Engine.Start(Settings, HasExtensions);
+        Engine.Start(Settings, Extensions.Wanted);
         foreach (var w in EachWindow) { if (w.Current is { } t) w.ShowTab(t); w.Toast.Say("The page engine stopped and was started again."); }
     }
 
@@ -349,8 +400,14 @@ sealed class Browser
 
     public void OpenFromOutside(IReadOnlyList<string> urls, bool isPrivate)
     {
-        var w = Windows.FirstOrDefault(x => x.Private == isPrivate && x.Active) ?? Windows.FirstOrDefault(x => x.Private == isPrivate);
-        if (w is null) { NewWindow(isPrivate, urls).Raise(); return; }
+        var w = Windows.FirstOrDefault(x => x.Private == isPrivate && x.Active && x.App.Length == 0) ?? Windows.FirstOrDefault(x => x.Private == isPrivate && x.App.Length == 0);
+        if (w is null)
+        {
+            // Until now there was only a site in a window of its own. The tabs from last time come with the first ordinary window.
+            if (!isPrivate && !_hadWindow && Settings.Text("startup") == "restore" && Session.Load() is { } data && Restore(data) > 0) { foreach (var u in urls) Front!.NewTab(u); Windows.First(x => x.App.Length == 0).Raise(); return; }
+            NewWindow(isPrivate, urls).Raise();
+            return;
+        }
         foreach (var u in urls)
             if (w.Current is { Blank: true }) w.OpenUrl(u); else w.NewTab(u);
         if (urls.Count == 0) w.NewTab();
@@ -367,16 +424,26 @@ sealed class Browser
             Lists.Load();
             if (Settings.On(name)) Lists.UpdateNow();
         }
+        else if (name is "own_rules") Lists.Load();
         else if (name is "live_tab_limit" or "live_tabs" or "sleep_enabled" or "freeze_minutes" or "discard_minutes" or "memory_budget_mb" or "battery_mode") Manager.Nudge();
         else if (name is "save_passwords" or "save_addresses")
             foreach (var t in Tabs) t.Page?.Saves(Settings.On("save_passwords"), Settings.On("save_addresses"));
         else if (name is "smartscreen")
             foreach (var p in Tabs.Select(t => t.Page).OfType<Page>()) p.Reputation = Settings.On(name);
         else if (name is "theme")
-            foreach (var t in Tabs) t.Page?.Scheme(Settings.Text("theme"));
+            foreach (var t in Tabs) t.Page?.Scheme(Scheme);
+        else if (name is "page_zoom" or "dark_pages" || Reading.Names.Contains(name))
+        {
+            if (name == "dark_pages") foreach (var t in Tabs) t.Page?.Scheme(Scheme);
+            foreach (var t in Tabs) t.ReadAnew(name);
+        }
+        else if (name is "interface_size") Surface.Enlarged = Settings.Number(name) / 100;
         foreach (var w in EachWindow) w.SettingChanged(name);
         Pages.SettingChanged(name);
     }
+
+    /// <summary>What pages are told about light and dark. Where they should all be dark, those with dark colours of their own are asked for them.</summary>
+    public string Scheme => Settings.On("dark_pages") ? "dark" : Settings.Text("theme");
 
     /// <summary>The look for the interface, from the setting or from Windows.</summary>
     public Palette Look(bool isPrivate)

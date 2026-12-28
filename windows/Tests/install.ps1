@@ -240,10 +240,12 @@ $tests['the data folder itself is a link'] = {
 $tests['personal files in the folders'] = {
   Install; Browse
   Set-Content "$Prog\my notes.txt" 'x'; New-Item -ItemType Directory "$Prog\photos" | Out-Null; Set-Content "$Prog\photos\cat.jpg" 'x'; Set-Content "$Data\diary.txt" 'x'; Set-Content "$Local\Bebrow\letter.txt" 'x'
+  New-Item -ItemType Directory "$Local\Bebrow\Profiles\Work\engine\EBWebView" -Force | Out-Null; foreach ($f in 'library.db', 'engine\EBWebView\x', 'poem.txt') { Set-Content "$Local\Bebrow\Profiles\Work\$f" 'x' }
   $h = Remover; Find $h "Not Bebrow's*" | Out-Null; $n = Names $h
   foreach ($f in 'my notes.txt', 'photos', 'diary.txt', 'letter.txt') { Check (@($n | Where-Object { $_ -like "*$f" }).Count -gt 0) "$f is listed" }
   Press $h 'Remove everything'; Find $h '*removed*' 60 | Out-Null; Shot 'remove-6-personal' $h; Press $h 'Close'; Start-Sleep 4
-  foreach ($f in "$Prog\my notes.txt", "$Prog\photos\cat.jpg", "$Data\diary.txt", "$Local\Bebrow\letter.txt") { Check (Test-Path $f) "$f stays" }
+  foreach ($f in "$Prog\my notes.txt", "$Prog\photos\cat.jpg", "$Data\diary.txt", "$Local\Bebrow\letter.txt", "$Local\Bebrow\Profiles\Work\poem.txt") { Check (Test-Path $f) "$f stays" }
+  Check (-not (Test-Path "$Local\Bebrow\Profiles\Work\library.db") -and -not (Test-Path "$Local\Bebrow\Profiles\Work\engine")) 'the other profile is gone too'
   Check (-not (Test-Path "$Prog\Bebrow.exe") -and -not (Test-Path "$Prog\Remove Bebrow completely.exe") -and -not (Test-Path "$Data\library.db")) 'and the rest is gone'
 }
 

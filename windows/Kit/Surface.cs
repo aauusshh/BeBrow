@@ -84,7 +84,10 @@ public abstract unsafe class Surface
     /// <summary>What to do with an error nobody caught. A window must not vanish silently.</summary>
     public static Action<Exception> Crash { get; set; } = e => Environment.FailFast(e.ToString());
 
-    int DpiFor(uint screen) => (int)Math.Round(screen * Win.TextSize);
+    /// <summary>How much larger than usual everything in Bebrow's own windows is, on top of what Windows says.</summary>
+    public static double Enlarged { get; set; } = 1;
+
+    int DpiFor(uint screen) => (int)Math.Round(screen * Win.TextSize * Enlarged);
 
     /// <summary>After a change of the text size in Windows' settings.</summary>
     protected void TakeTextSize()

@@ -14,12 +14,22 @@ sealed unsafe partial class MainWindow
         var i = at ?? Tabs.Count;
         i = t.Pinned ? Math.Min(i, pinned) : Math.Max(i, pinned);
         Tabs.Insert(Math.Clamp(i, 0, Tabs.Count), t);
+        Settle(t);
     }
 
     public Tab NewTab(string? url = null, bool background = false, Tab? after = null)
     {
+        // A site with a window of its own has one tab. Everything else belongs into a window with tabs.
+        if (App.Length > 0 && Tabs.Count > 0)
+        {
+            var other = Browser.Windows.FirstOrDefault(w => w.Kept) ?? Browser.NewWindow(false, blank: false);
+            var there = other.NewTab(url, background);
+            if (!background) other.Raise();
+            return there;
+        }
         var t = new Tab(Browser, this, Private);
-        Take(t, after is not null && Tabs.Contains(after) ? Tabs.IndexOf(after) + 1 : null);
+        if (after is { Pinned: false, Group: { } its } && Tabs.Contains(after)) t.Group = its; // a link opened from a tab of a group stays in the group
+        Take(t, after is not null && Tabs.Contains(after) ? PlaceAfter(after) : null);
         if (!string.IsNullOrEmpty(url))
         {
             if (background && !Browser.Manager.RoomForOne()) t.WaitWith(url); else t.Load(url);
@@ -44,8 +54,12 @@ sealed unsafe partial class MainWindow
         var t = new Tab(Browser, this, Private);
         t.FromJson(data);
         Take(t, at);
+        if (t.Group is not null) Gather();
         return t;
     }
+
+    /// <summary>Behind a tab, and not between the two that are shown side by side.</summary>
+    int PlaceAfter(Tab t) => Tabs.IndexOf(t) + (t.Partner is { } p && Tabs.IndexOf(p) == Tabs.IndexOf(t) + 1 ? 2 : 1);
 
     /// <param name="passing">The person may be on the way to another tab, so a sleeping one gets a moment.</param>
     public void ShowTab(Tab t, bool passing = false)
@@ -60,7 +74,8 @@ sealed unsafe partial class MainWindow
             if (_unsent is not null) KeepOpen();
         }
         Current = t;
-        if (before is not null && before != t && !before.Gone) before.SetVisible(false);
+        if (t.Group is { Closed: true } closed) closed.Closed = false;
+        foreach (var x in Tabs.Where(x => x.Visible && x != t && x != t.Partner).ToArray()) x.SetVisible(false);
         if (passing && !t.Awake && !t.Blank)
         {
             t.Visible = true; // so it is not put to sleep, and drawn as the one in front
@@ -74,6 +89,7 @@ sealed unsafe partial class MainWindow
     {
         if (t != Current || t.Gone) return;
         t.SetVisible(true);
+        Beside?.SetVisible(true);
         ShowCurrent();
         if (before != t && !t.Blank && Address.Box.HasFocus) FocusPage();
         Browser.Manager.Nudge();
@@ -90,7 +106,8 @@ sealed unsafe partial class MainWindow
         if (problem) Notice.Show(t, t.Problem!); else Notice.Forget();
         (Notice.Visible, NewPage.Visible) = (problem, blank);
         if (blank) NewPage.Refresh();
-        if (t.Page is { Gone: false } p) p.Visible = !problem && !blank;
+        t.ShowPage();
+        Beside?.ShowPage();
         Arrange();
         ShowQuestion();
         Sync();
@@ -110,6 +127,7 @@ sealed unsafe partial class MainWindow
         var here = A.IsThisComputer(t.Host);
         var failed = t.Problem is { Kind: not "certificate" };
         var secure = (!t.Url.StartsWith("http:", StringComparison.Ordinal) || here) && t.Problem?.Kind != "certificate";
+        _site.Name = A.ShownHost(t.Host) == A.ShownHost(A.Host(App)) ? t.Label : $"{t.Label}, on {A.ShownHost(t.Host)}"; // another site says who it is
         var s = Address.Site;
         s.Enabled = web && !failed;
         s.Icon = t.Blank ? "search" : failed ? "globe" : !web || here ? t.Internal ? "settings" : "document" : secure ? "lock" : "warning";
@@ -158,17 +176,22 @@ sealed unsafe partial class MainWindow
         Browser.SaveSoon();
     }
 
-    public void ViewChanged(Tab t) { if (t == Current) ShowCurrent(); }
+    public void ViewChanged(Tab t)
+    {
+        if (t == Current) ShowCurrent();
+        else if (t == Beside) { t.ShowPage(); Redraw(); }
+    }
 
     public void PageMade(Tab t)
     {
         if (t.Page is not { } p) return;
         if (t == Current)
         {
-            p.Place(Area);
-            p.Visible = t.Problem is null;
+            p.Place(Half(t));
+            t.ShowPage();
             if (Active && !Address.Box.HasFocus && Panel is null && Finder is null) p.Focus();
         }
+        else if (t == Beside) { p.Place(Half(t)); t.ShowPage(); }
         else { p.Place(Area); p.Visible = false; }
     }
 
@@ -191,8 +214,13 @@ sealed unsafe partial class MainWindow
         to = t.Pinned ? Math.Clamp(to, 0, pinned - 1) : Math.Clamp(to, pinned, Tabs.Count - 1);
         var from = Tabs.IndexOf(t);
         if (from < 0 || from == to) return;
+        to = Groups.Over(Numbers, id => AllGroups.First(g => g.Id == id).Closed, from, to);
         Tabs.RemoveAt(from);
         Tabs.Insert(to, t);
+        Settle(t);
+        Gather();
+        to = Tabs.IndexOf(t);
+        Arrange();
         Strip.Sync();
         if (Strip.For(t) is { } e) Announce($"{e.Name}, {to + 1} of {Tabs.Count}");
         Browser.SaveSoon();
@@ -228,6 +256,9 @@ sealed unsafe partial class MainWindow
     public void MoveOut(Tab t)
     {
         if (!Tabs.Contains(t) || Tabs.Count < 2) return;
+        if (t == Beside) EndSplit();
+        Part(t);
+        t.Group = null;
         var i = Tabs.IndexOf(t);
         if (t == Current) ShowTab(i + 1 < Tabs.Count ? Tabs[i + 1] : Tabs[i - 1]);
         Tabs.Remove(t);
@@ -277,16 +308,20 @@ sealed unsafe partial class MainWindow
         if (t == Current)
         {
             var others = Tabs.Where(x => x != t).ToList();
+            if (others.Count == 0 && App.Length > 0) { Later.Run(AskCloseWindow); return; }
             if (others.Count == 0) NewTab();
             else
             {
                 // Back to the tab this one came from, or a neighbour, one that is awake first: closing a tab should not cost a reload.
                 var near = Tabs.Skip(i + 1).Concat(Tabs.Take(i).Reverse()).ToList();
-                ShowTab(t.Opener is { Gone: false } o && Tabs.Contains(o) ? o : near.Take(2).FirstOrDefault(x => x.Awake) ?? near[0]);
+                near = [.. near.OrderBy(x => x.Group is { Closed: true })]; // a group that was closed up stays closed
+                ShowTab(t.Opener is { Gone: false } o && Tabs.Contains(o) ? o : t.Partner is { Gone: false } q && Tabs.Contains(q) ? q : near.Take(2).FirstOrDefault(x => x.Awake) ?? near[0]);
             }
         }
+        var beside = t == Beside;
         Tabs.Remove(t);
         t.Dispose();
+        if (beside) ShowCurrent();
         Sync();
         Browser.SaveSoon();
         Browser.Manager.Nudge();
@@ -302,13 +337,18 @@ sealed unsafe partial class MainWindow
 
     public void StepTab(int by)
     {
-        if (Current is not null && Tabs.Count > 1) ShowTab(Tabs[(Tabs.IndexOf(Current) + by + Tabs.Count) % Tabs.Count], true);
+        var seen = Seen;
+        if (Current is not null && seen.Count > 1) ShowTab(seen[(seen.IndexOf(Current) + by + seen.Count) % seen.Count], true);
     }
+
+    /// <summary>The tabs that are not in a closed group.</summary>
+    List<Tab> Seen => [.. Tabs.Where(t => t.Group is not { Closed: true } || t == Current)];
 
     void Nth(int n)
     {
-        if (n < 0) n += Tabs.Count;
-        if (n >= 0 && n < Tabs.Count) ShowTab(Tabs[n]);
+        var seen = Seen;
+        if (n < 0) n += seen.Count;
+        if (n >= 0 && n < seen.Count) ShowTab(seen[n]);
     }
 
     public void SleepOthers()
@@ -326,7 +366,9 @@ sealed unsafe partial class MainWindow
 
     public void Pin(Tab t)
     {
+        if (t.Partner is not null) { if (t == Current || t == Beside) EndSplit(); Part(t); }
         t.Pinned = !t.Pinned;
+        t.Group = null;
         Tabs.Remove(t);
         Tabs.Insert(Tabs.Count(x => x.Pinned), t);
         Sync();
@@ -401,8 +443,9 @@ sealed unsafe partial class MainWindow
     }
 
     /// <summary>The page has the keyboard now, so nothing in Bebrow's own part shows it.</summary>
-    public void PageGotFocus()
+    public void PageGotFocus(Tab t)
     {
+        if (t == Beside) OtherHalf(t);
         if (FocusElement is not null && FocusElement is not TextBox) Focus(null, false);
         CloseFlyout();
         Menu.Open?.CloseAll();
@@ -456,7 +499,9 @@ sealed unsafe partial class MainWindow
 
     public void TryHttp()
     {
-        if (Current?.Problem is { } p) OpenUrl("http://" + p.Url["https://".Length..]);
+        if (Current?.Problem is not { } p) return;
+        Browser.Unencrypted.Add(A.Host(p.Url));
+        OpenUrl("http://" + p.Url["https://".Length..]);
     }
 
     void Escape()
@@ -478,6 +523,7 @@ sealed unsafe partial class MainWindow
             return;
         }
         if (Browser.Settings.BlockingOn(from.Host) && Browser.Blocker.Blocks(w.Url, A.Host(w.Url), from.Host, Kind.Popup, from.Rules)) { answer(null); BlockedChanged(from); return; }
+        if (App.Length > 0 && !w.Small) { answer(null); NewTab(w.Url); return; } // log-ins in small windows stay here
         var background = !w.Small && !Win.Shift && (Win.GetAsyncKeyState(0x11) < 0 || MiddleClicked());
         if (background && !Browser.Manager.RoomForOne())
         {
@@ -486,7 +532,8 @@ sealed unsafe partial class MainWindow
             return;
         }
         var t = new Tab(Browser, this, Private);
-        Take(t, Tabs.Contains(from) ? Tabs.IndexOf(from) + 1 : null);
+        if (from is { Pinned: false, Group: { } its }) t.Group = its;
+        Take(t, Tabs.Contains(from) ? PlaceAfter(from) : null);
         if (w.Small) // as log-ins with another account do
         {
             t.Opener = from;

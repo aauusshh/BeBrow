@@ -79,7 +79,7 @@ sealed unsafe partial class Engine(string folder)
         return string.Join(' ', a);
     }
 
-    /// <summary>Spell checking on or off: a choice that WebView2 has no call for. The engine reads it from its own settings
+    /// <summary>Choices that WebView2 has no call for, such as spell checking on or off. The engine reads them from its own settings
     /// file, which lies in Bebrow's folder, so it is written there before the start, and only when it has changed.</summary>
     void Prefer(Settings s)
     {
@@ -88,11 +88,24 @@ sealed unsafe partial class Engine(string folder)
         {
             // Not there on the first start. The engine has to make it, or it sets up no languages for spelling.
             if (!File.Exists(file) || Json.TryParse(File.ReadAllText(file)) is not JsonMap all) return;
-            var on = s.On("spellcheck");
-            if ((all.Map("browser")?.Flag("enable_spellchecking", true) ?? true) == on) return;
-            if (all.Map("browser") is not { } m) all["browser"] = m = [];
-            m["enable_spellchecking"] = on;
-            File.WriteAllText(file, Json.Write(all));
+            JsonMap In(params string[] path)
+            {
+                var at = all;
+                foreach (var p in path) { if (at.Map(p) is not { } next) at[p] = next = []; at = next; }
+                return at;
+            }
+            var changed = false;
+            void Set(object value, object usual, params string[] path)
+            {
+                var (at, name) = (In(path[..^1]), path[^1]);
+                if ((at.GetValueOrDefault(name) ?? usual).Equals(value)) return;
+                at[name] = value;
+                changed = true;
+            }
+            Set(s.On("spellcheck"), true, "browser", "enable_spellchecking");
+            Set(s.Number("minimum_text"), 0.0, "webkit", "webprefs", "minimum_font_size");
+            Set(s.On("less_motion") ? "none" : "allowed", "allowed", "settings", "a11y", "animation_policy"); // moving pictures (GIF)
+            if (changed) File.WriteAllText(file, Json.Write(all));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }

@@ -103,6 +103,36 @@ sealed class AddressField : Element
         _list ??= new(_w, Use);
         _list.Show(rows);
         PlaceList();
+        if (!address && !_w.Private && text.Length is > 1 and < 100) AskSearch(text, rows);
+    }
+
+    int _asked;
+
+    /// <summary>What the search engine suggests, for those who switched that on. It is asked when the typing pauses.</summary>
+    void AskSearch(string text, List<Suggestion> rows)
+    {
+        var url = _w.Browser.Settings.SuggestUrl(text);
+        var mine = ++_asked;
+        if (url.Length == 0) return;
+        Later.After(180, () =>
+        {
+            if (mine != _asked || _list is null) return;
+            Task.Run(() =>
+            {
+                List<string> found;
+                try { found = Settings.Suggested(Net.Text(url, "Mozilla/5.0", 100_000)); }
+                catch (Net.Failed) { return; }
+                Later.Run(() =>
+                {
+                    // Nothing moves once the person has begun to choose.
+                    if (mine != _asked || _list is not { AtFirst: true } l) return;
+                    var more = found.Where(f => !f.Equals(text, StringComparison.OrdinalIgnoreCase)).Select(f => new Suggestion("search", f, "", f, null)).ToList();
+                    if (more.Count == 0) return;
+                    l.Show([.. rows.Take(1), .. rows.Skip(1).Take(4), .. more]);
+                    PlaceList();
+                });
+            });
+        });
     }
 
     public void PlaceList()
@@ -224,6 +254,7 @@ sealed class Suggestions : Floating
         (Root.Role, Root.Name) = (Role.List, "Suggestions");
     }
 
+    public bool AtFirst => _at == 0;
     public Suggestion? Chosen => _at < Root.Kids.Count ? ((Row)Root.Kids[_at]).S : null;
     public IEnumerable<Suggestion> Rows => Root.Kids.Cast<Row>().Select(r => r.S);
 

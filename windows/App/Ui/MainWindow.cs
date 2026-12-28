@@ -9,6 +9,10 @@ sealed unsafe partial class MainWindow : Surface
     const string Name = "Bebrow";
     public Browser Browser { get; }
     public bool Private { get; }
+    /// <summary>The address of the site that has this window for itself. Empty for a window with tabs.</summary>
+    public string App { get; }
+    /// <summary>Its tabs come back at the next start.</summary>
+    public bool Kept => !Private && App.Length == 0;
     public List<Tab> Tabs { get; } = [];
     public Tab? Current { get; private set; }
     public List<(int At, JsonMap Data)> Closed { get; } = [];
@@ -16,6 +20,8 @@ sealed unsafe partial class MainWindow : Surface
     /// <summary>Looks active: this window or a panel of it has the keyboard.</summary>
     public bool Lit => Active || (Win.GetForegroundWindow() is not 0 and var f && Win.GetWindow(f, 4) == Hwnd);
     public bool Shown { get; private set; }
+    /// <summary>Down in the taskbar. Its page is not drawn then.</summary>
+    public bool Minimised { get; private set; }
     /// <summary>The first picture is on the screen, so slower things may be read now.</summary>
     public bool IsSettled { get; private set; }
     /// <summary>Where pages are shown.</summary>
@@ -31,20 +37,20 @@ sealed unsafe partial class MainWindow : Surface
     public Notice Notice { get; }
     public FindBar? Finder { get; private set; }
     public Flyout? Panel { get; private set; }
-    readonly IconButton _back, _forward, _reload, _down, _menu;
+    readonly IconButton _back, _forward, _reload, _down, _menu, _extensions;
     readonly MeterButton _meter;
     readonly CaptionButton _min, _max, _close;
     readonly Element _bar, _caption;
-    readonly Label _mark;
+    readonly Label _mark, _site;
     CaptionButton? _pressedCaption;
     Tab? _unsent; // the tab we asked about before closing it
     bool _mayClose, _closing, _fullPage, _full;
     Win.Placement _before;
     Rect _start;
 
-    public MainWindow(Browser b, bool isPrivate, JsonMap? place = null)
+    public MainWindow(Browser b, bool isPrivate, JsonMap? place = null, string app = "")
     {
-        (Browser, Private) = (b, isPrivate);
+        (Browser, Private, App) = (b, isPrivate, app);
         Look = b.Look(isPrivate);
         Root.Name = Name;
         _caption = Root.Add(new Element());
@@ -58,13 +64,16 @@ sealed unsafe partial class MainWindow : Surface
         _reload = _bar.Add(new IconButton("reload", "Reload", "Ctrl+R", ReloadOrStop) { MiddleClicked = () => { if (Current is { Blank: false } t) RestoreTab(t.ToJson(), Tabs.IndexOf(t) + 1); } });
         Address = _bar.Add(new AddressField(this));
         _meter = _bar.Add(new MeterButton(() => ToggleCosts()));
+        _extensions = _bar.Add(new IconButton("extension", "Extensions", "", ToggleExtensions) { Visible = false });
         _down = _bar.Add(new IconButton("download", "Downloads", "Ctrl+J", () => ToggleDownloads()));
         _menu = _bar.Add(new IconButton("menu", "Menu", "Alt+F", MainMenu));
         Marks = Root.Add(new BookmarkBar(this));
         Info = Root.Add(new InfoBar(this));
+        _divider = Root.Add(new Divider(this));
         NewPage = Root.Add(new NewTabPage(this));
         Notice = Root.Add(new Notice(this) { Visible = false });
-        _mark = Root.Add(new Label("Private", Font.Small, true) { Visible = isPrivate });
+        _mark = Root.Add(new Label(isPrivate ? "Private" : Profiles.Mine, Font.Small, true));
+        _site = Root.Add(new Label("", Font.Normal, true) { Visible = app.Length > 0 });
         _min = Root.Add(new CaptionButton(0, "Minimise", () => Win.ShowWindow(Hwnd, 6)));
         _max = Root.Add(new CaptionButton(1, "Maximise", ToggleMaximised));
         _close = Root.Add(new CaptionButton(2, "Close", () => Win.PostMessageW(Hwnd, 0x10, 0, 0)));
@@ -112,6 +121,7 @@ sealed unsafe partial class MainWindow : Surface
         if (Browser.Manager.Snapshot.Total > 0) Figures(); // a second window need not wait for the next measurement
         if (Current is null && Tabs.Count > 0) return;
         if (Browser.Windows.Any(w => w.IsSettled)) Settled();
+        ExtensionsChanged();
     }
 
     public void Settled()
@@ -141,12 +151,16 @@ sealed unsafe partial class MainWindow : Surface
         base.Layout(width, height);
         var c = Canvas;
         var bars = !_full;
-        foreach (var e in (Element[])[Strip, Strip.NewButton, _bar, _min, _max, _close, _caption]) e.Visible = bars;
-        Marks.Visible = bars && Marks.Wanted;
-        Address.Box.ShowEdit(bars);
+        foreach (var e in (Element[])[_bar, _min, _max, _close, _caption]) e.Visible = bars;
+        var alone = App.Length > 0;
+        Strip.Visible = Strip.NewButton.Visible = bars && !alone;
+        foreach (var e in (Element[])[Address, _down]) e.Visible = !alone;
+        _site.Visible = bars && alone;
+        Marks.Visible = bars && !alone && Marks.Wanted;
+        Address.Box.ShowEdit(bars && !alone);
         Strip.AllButton.Visible = false; // the strip shows it when it is needed
-        _mark.Visible = bars && Private;
-        var side = Strip.Side;
+        _mark.Visible = bars && _mark.Name.Length > 0;
+        var side = Strip.Side || alone;
         int y = 0, left = 0;
         if (bars)
         {
@@ -157,9 +171,9 @@ sealed unsafe partial class MainWindow : Surface
             _max.Box = Rect.At(width - 2 * bw, captionTop, bw, _close.Box.Height);
             _min.Box = Rect.At(width - 3 * bw, captionTop, bw, _close.Box.Height);
             var right = _min.Box.Left;
-            if (Private)
+            if (_mark.Visible)
             {
-                var w = c.Measure("Private", Font.Small) + S(20);
+                var w = Math.Min(c.Measure(_mark.Name, Font.Small), S(140)) + S(20);
                 _mark.Align = Align.Center;
                 _mark.Box = Rect.At(right - w, 0, w, head);
                 right -= w;
@@ -177,12 +191,12 @@ sealed unsafe partial class MainWindow : Surface
                 Bar(Rect.At(0, 0, right - S(40), head));
                 y = head;
                 PlaceMarks();
-                left = Math.Min(S(Sizes.Side), width / 3);
+                left = alone ? 0 : Math.Min(S(Sizes.Side), width / 3);
                 Strip.Box = new(S(8), y + S(44), left - S(8), height - S(8));
                 Strip.NewButton.Box = Rect.At(S(8), y + S(8), left - S(16), S(32));
             }
             Strip.Place();
-            if (side) Strip.NewButton.Box = Rect.At(S(8), y + S(8), S(32), S(32));
+            if (side && !alone) Strip.NewButton.Box = Rect.At(S(8), y + S(8), S(32), S(32));
         }
         var info = Info.Visible && bars ? Info.Wants(c, width - left) : 0;
         Info.Place(c, info > 0 ? Rect.At(left, y, width - left, info) : default);
@@ -194,7 +208,9 @@ sealed unsafe partial class MainWindow : Surface
         }
         Area = new(left, bars && !side ? y + 1 : y, width, height);
         NewPage.Place(c, NewPage.Visible ? Area : default);
-        Notice.Place(c, Notice.Visible ? Area : default);
+        Notice.Place(c, Notice.Visible && Current is { } shown ? Half(shown) : default);
+        _divider.Visible = Beside is not null;
+        _divider.Box = Beside is { } other && Half(OnLeft ? Current! : other) is var half ? new(half.Right, Area.Top, half.Right + S(8), Area.Bottom) : default;
         PlacePage();
         Follow();
     }
@@ -211,6 +227,7 @@ sealed unsafe partial class MainWindow : Surface
         var end = r.Right - S(8);
         foreach (var b in (IconButton[])[_menu, _down])
         {
+            if (!b.Visible) continue;
             end -= w;
             b.Box = Rect.At(end, y, w, h);
             end -= S(2);
@@ -219,12 +236,19 @@ sealed unsafe partial class MainWindow : Surface
         _meter.Visible = _meter.Figure.Length > 0;
         end -= meter;
         _meter.Box = Rect.At(end, y, meter, h);
-        Address.Place(Canvas, new(x + S(4), y, end - S(6), y + h));
+        foreach (var b in _pinned.Prepend(_extensions).Where(b => b.Visible))
+        {
+            end -= S(2) + w;
+            b.Box = Rect.At(end, y, w, h);
+        }
+        if (App.Length > 0) _site.Box = new(x + S(8), r.Top, end - S(8), r.Bottom);
+        else Address.Place(Canvas, new(x + S(4), y, end - S(6), y + h));
     }
 
     void PlacePage()
     {
-        if (Current?.Page is { Gone: false } p && !NewPage.Visible && !Notice.Visible) p.Place(Area);
+        if (Current?.Page is { Gone: false } p && !NewPage.Visible && !Notice.Visible) p.Place(Half(Current));
+        if (Beside is { Page: { Gone: false } q } b) q.Place(Half(b));
     }
 
     void Follow()
@@ -239,12 +263,16 @@ sealed unsafe partial class MainWindow : Surface
     {
         base.Draw(area);
         if (_full) return;
-        var side = Strip.Side;
+        var side = Strip.Side || App.Length > 0;
         var r = _bar.Box with { Bottom = Math.Max(_bar.Box.Bottom, Marks.Box.Bottom), Right = Math.Max(_bar.Box.Right, Marks.Box.Right) };
         var c = Client;
         // The toolbar and the tab in front are one sheet.
         Canvas.Fill(side ? new(0, 0, c.Right, r.Bottom) : r, side ? Look.Frame : Look.Surface);
         if (side)
+        {
+            if (Area.Left > 0) DrawSide();
+        }
+        void DrawSide()
         {
             var strip = new Rect(0, r.Bottom, Area.Left, c.Bottom);
             Canvas.Fill(strip, Look.Frame);
@@ -255,7 +283,8 @@ sealed unsafe partial class MainWindow : Surface
         Root.PaintAll(Canvas, Look);
         if (!side) Canvas.Fill(new(0, Info.Visible ? Info.Box.Bottom : r.Bottom, c.Right, (Info.Visible ? Info.Box.Bottom : r.Bottom) + 1), Look.Line);
         else Canvas.Fill(new(0, r.Bottom - 1, c.Right, r.Bottom), Look.Line);
-        if (Current is { Page: null, Blank: false, Problem: null } || (Current?.Page is not null && !NewPage.Visible && !Notice.Visible)) Canvas.Fill(Area, Look.Page);
+        if (Current is { Page: null, Blank: false, Problem: null } || (Current?.Page is not null && !NewPage.Visible && !Notice.Visible)) Canvas.Fill(Half(Current), Look.Page);
+        DrawSplit();
         if (!Win.Is11 && !Zoomed_) Canvas.Fill(new(0, 0, c.Right, 1), Lit ? Look.Soft : Look.PopupLine);
     }
 
@@ -296,11 +325,16 @@ sealed unsafe partial class MainWindow : Surface
                 if (m == 6 && Active && _refocus) { _refocus = false; Later.Run(() => { if (Active) FocusPage(); }); }
                 break;
             case 0x0018 when w == 0: break;
+            case 0x0005 when Minimised != (w == 1): // WM_SIZE: into the taskbar, or back
+                Minimised = w == 1;
+                foreach (var t in Tabs.ToArray()) if (t.Visible) t.ShowPage();
+                break;
             case 0x0024: // WM_GETMINMAXINFO
                 ((Win.MinMax*)l)->MinTrack = new() { X = S(420), Y = S(300) };
                 return 0;
             case 0x0003: // WM_MOVE
                 Current?.Page?.Moved();
+                Beside?.Page?.Moved();
                 Follow();
                 return 0;
             case 0x001A or 0x0015: // WM_SETTINGCHANGE, WM_SYSCOLORCHANGE
@@ -398,7 +432,7 @@ sealed unsafe partial class MainWindow : Surface
     {
         if (x < 0 || y < 0) return null;
         bool Over(Element e) => e.Visible && x >= e.Box.Left && x < e.Box.Right;
-        if (Strip.Side)
+        if (Strip.Side || App.Length > 0)
         {
             if (y < _bar.Box.Bottom) return _bar.Kids.Find(e => e is IconButton or MeterButton && y < e.Box.Top && Over(e));
             return x < Strip.Box.Left && y < Strip.Box.Bottom ? Strip.Shown.Where(_ => y >= Strip.Box.Top).Append<Element>(Strip.NewButton).FirstOrDefault(e => y >= e.Box.Top && y < e.Box.Bottom) : null;
@@ -438,7 +472,7 @@ sealed unsafe partial class MainWindow : Surface
         if (_close.Box.Has(x, y)) return 20;
         if (_max.Box.Has(x, y)) return 9;
         if (_min.Box.Has(x, y)) return 8;
-        var head = Strip.Side ? _bar.Box.Bottom : S(Sizes.Strip);
+        var head = Strip.Side || App.Length > 0 ? _bar.Box.Bottom : S(Sizes.Strip);
         if (y < head && !CanPress(hit)) return 2;
         return 1;
     }
@@ -476,7 +510,12 @@ sealed unsafe partial class MainWindow : Surface
     {
         var tabs = Tabs.Where(t => !t.Blank).ToList();
         var list = new JsonList();
-        list.AddRange(tabs.Select(t => t.ToJson()));
+        foreach (var t in tabs)
+        {
+            var m = t.ToJson();
+            if (t.Partner is { } pair && Tabs.IndexOf(pair) == Tabs.IndexOf(t) + 1) m["pair"] = t.Share; // with the next one
+            list.Add(m);
+        }
         var p = new Win.Placement { Length = (uint)sizeof(Win.Placement) };
         if (_full) p = _before; else Win.GetWindowPlacement(Hwnd, &p);
         var r = p.Normal;

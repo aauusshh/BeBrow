@@ -4,7 +4,9 @@
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\page.js" LogicalName="page.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\quiet.js" LogicalName="quiet.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\reader.js" LogicalName="reader.js" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\popup.js" LogicalName="popup.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\Readability.js" LogicalName="Readability.js" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\scripts\*.js" LogicalName="%(Filename).js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\index.html" LogicalName="index.html" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.css" LogicalName="page.css" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.js" LogicalName="page.js.internal" />
@@ -13,6 +15,7 @@
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\logo.svg" LogicalName="logo.svg" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Core\Bebrow.Core.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Kit\Bebrow.Kit.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Install\Bebrow.Install.csproj" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" ExcludeAssets="all" GeneratePathProperty="true" />
     <DirectPInvoke Include="WebView2LoaderStatic" />
     <NativeLibrary Include="$(PkgMicrosoft_Web_WebView2)\build\native\$(BebrowArch)\WebView2LoaderStatic.lib" />

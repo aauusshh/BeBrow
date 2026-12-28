@@ -27,10 +27,13 @@ static class Built
 
 static class Scripts
 {
-    static string? _page, _quiet, _reader, _readability;
+    static string? _page, _quiet, _reader, _readability, _popup;
     public static string Page => _page ??= Built.Text("page.js");
     public static string Quiet => _quiet ??= Built.Text("quiet.js");
     public static string Reader => _reader ??= Built.Text("reader.js");
+    public static string Popup => _popup ??= Built.Text("popup.js");
+    /// <summary>One that is only needed now and then: captions, hints, caret, aloud, pick or outline.</summary>
+    public static string Now(string name) => Built.Text(name + ".js");
     public static string Readability => _readability ??= Built.Text("Readability.js");
 }
 
@@ -42,7 +45,7 @@ sealed unsafe partial class WindowsProcesses : IProcessReader
         public uint Size, Faults; public nuint PeakWorkingSet, WorkingSet, A, B, C, D, Pagefile, PeakPagefile, Private, PrivateWorkingSet; public ulong SharedCommit;
     }
 
-    public (long Memory, double Seconds)? Read(int pid)
+    public (long Memory, double Seconds, long Present)? Read(int pid)
     {
         var h = Win.OpenProcess(0x1000, 0, (uint)pid); // limited information, also for sandboxed processes
         if (h == 0) return null;
@@ -57,7 +60,7 @@ sealed unsafe partial class WindowsProcesses : IProcessReader
             }
             long created, exited, kernel, user;
             if (Win.GetProcessTimes(h, &created, &exited, &kernel, &user) == 0) return null;
-            return ((long)m.Private, (kernel + user) / 1e7);
+            return ((long)m.Private, (kernel + user) / 1e7, (long)m.PrivateWorkingSet);
         }
         finally { Win.CloseHandle(h); }
     }
@@ -122,7 +125,13 @@ sealed class ListUpdater(Browser b, FilterFiles files, string folder)
     string[] Keys => ["easylist", "easyprivacy", .. b.Settings.On("block_cookie_notices") ? new[] { "cookies" } : []];
 
     /// <summary>Puts the lists to use. They are compiled files that are looked up in place, so this takes about a millisecond.</summary>
-    public void Load() => b.Blocker.Use(files.Open(Keys));
+    public void Load()
+    {
+        var all = files.Open(Keys);
+        try { if (files.Own(b.Settings.Text("own_rules")) is { } own) all.Add(own); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        b.Blocker.Use(all);
+    }
 
     public void Start()
     {

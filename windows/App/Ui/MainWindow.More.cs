@@ -31,6 +31,7 @@ sealed unsafe partial class MainWindow
         {
             Tabs.Clear();
             Tabs.AddRange(order);
+            Gather();
             Strip.Sync();
             Browser.SaveSoon();
         }
@@ -51,12 +52,14 @@ sealed unsafe partial class MainWindow
     }
 
     /// <summary>All pages of this window in a folder of their own, to be opened together again.</summary>
-    public void BookmarkAll()
+    public void BookmarkAll() => BookmarkThese(Tabs, $"Tabs of {DateTime.Now:d MMMM}");
+
+    void BookmarkThese(IEnumerable<Tab> tabs, string day)
     {
-        var pages = Tabs.Where(t => t.Web).DistinctBy(t => t.Url).ToList();
+        var pages = tabs.Where(t => t.Web).DistinctBy(t => t.Url).ToList();
         if (pages.Count == 0) return;
-        var lib = Browser.Library;
-        var (day, taken) = ($"Tabs of {DateTime.Now:d MMMM}", lib.Folders());
+        var (lib, taken) = (Browser.Library, Browser.Library.Folders());
+        day = EditBookmark.Tidy(day);
         var folder = day;
         for (var i = 2; taken.Contains(folder); i++) folder = $"{day} ({i})";
         // A page that is bookmarked already stays where the person put it.

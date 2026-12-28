@@ -35,6 +35,16 @@ sealed class Tab
     public Picture? Icon { get => _icon ?? (Private || Blank || Internal ? null : _b.Icons.Of(Url)); set => _icon = value; }
     Picture? _icon;
     public bool Pinned, Visible, Reader;
+    /// <summary>The group it belongs to in its window, if any.</summary>
+    public TabGroup? Group;
+    /// <summary>The tab that is shown beside this one, and how much of the width the left one of the two has.</summary>
+    public Tab? Partner;
+    public double Share = 0.5;
+    /// <summary>Its window is minimised, so nobody sees it.</summary>
+    bool Away => Window.Minimised;
+    /// <summary>The engine was told to spare memory for this page. Its scripts and its sound go on.</summary>
+    public bool Lean { get; private set; }
+    double _hiddenSince = Clock.Now;
     public bool Loading { get => _loading; set { if (value && !_loading) _movedAt = Clock.Now; _loading = value; } }
     bool _loading;
     double _movedAt;
@@ -50,6 +60,9 @@ sealed class Tab
     public Dictionary<string, int> BlockedHosts = [];
     public int Downloads;
     public bool Form, FilesGiven, Call, Small, Posted, Listening, Tools;
+    /// <summary>The page is being read aloud; it has a text cursor.</summary>
+    public bool Aloud { get; private set; }
+    public bool Caret { get; private set; }
     /// <summary>A password field was used on this page.</summary>
     public bool PasswordSeen;
     public bool TypedWithoutScheme;
@@ -103,11 +116,11 @@ sealed class Tab
             var w = Why.None;
             if (Visible) w |= Why.Visible;
             if (Pinned) w |= Why.Pinned;
-            if (Audible) w |= Why.Audio;
+            if (Audible || Aloud) w |= Why.Audio;
             if (Downloads > 0) w |= Why.Download;
             if (Form) w |= Why.Form;
             if (FilesGiven) w |= Why.Files;
-            if (_b.Granted(Origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS) == true) w |= Why.Notify;
+            if (_b.Granted(Origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, Private) == true) w |= Why.Notify;
             if (Call || Listening) w |= Why.Call;
             if (Posted) w |= Why.Posted;
             if (ChildrenOpen > 0) w |= Why.Opener;
@@ -156,10 +169,13 @@ sealed class Tab
         Level = Level.Live;
         var s = _b.Settings;
         p.Prepare(Window.Look.Page, s.On("smartscreen"), s.On("save_passwords"), s.On("save_addresses"));
-        p.Scheme(s.Text("theme"));
+        p.Scheme(_b.Scheme);
+        p.Still = s.On("less_motion");
+        if (s.On("captions")) p.Always(Scripts.Now("captions"));
         p.Always(Scripts.Page.Replace("KEY", Key).Replace("GPC", s.On("blocking") ? "true" : "false"));
         if (s.On("sound_needs_click")) p.Always(Scripts.Quiet);
-        p.Visible = Visible;
+        p.Visible = Visible && !Away;
+        Lean = false;
         p.Starting = OnStarting;
         p.FrameStarting = url => !(Web && s.BlockingOn(PageHost) && Refused(url, Kind.Subdocument));
         p.Loading = OnContent;
@@ -190,12 +206,13 @@ sealed class Tab
             if (_becameFile) return;
             if (p.Source is "" or "about:blank") Window.OnlyDownloaded(this); else StayHere(p);
         };
+        p.EngineTakes = url => _b.Extensions.TakenByEngine(this, url);
         p.MenuAsked = m => Window.PageMenu(this, m);
         p.CloseAsked = () => Window.CloseTab(this);
         p.FullScreenChanged = () => Window.PageFullScreen(this, p.FullScreen);
         p.KeyFirst = vk => Window.Shortcut(vk) || Window.PageKey(vk);
         p.FocusLeaves = back => Window.FocusFromPage(back);
-        p.GotFocus = () => Window.PageGotFocus();
+        p.GotFocus = () => Window.PageGotFocus(this);
         p.ZoomChanged = OnZoom;
         p.Found = (i, n) => Window.Found(this, i, n);
         Window.PageMade(this);
@@ -388,11 +405,26 @@ sealed class Tab
     void SetZoom(string url)
     {
         if (Page is null) return;
-        var z = _b.Settings.Site(Address.Host(url), "zoom") as double? ?? 1;
+        var z = _b.Settings.Site(Address.Host(url), "zoom") as double? ?? UsualZoom;
         if (Math.Abs(Page.Zoom - z) <= 0.001) return;
         _zoomSet = z;
         Page.Zoom = z;
     }
+
+    /// <summary>The size of pages where nothing else was chosen for the site.</summary>
+    public double UsualZoom => _b.Settings.Number("page_zoom") / 100;
+
+    /// <summary>A setting for reading changed, so the page takes it on without loading again.</summary>
+    public void ReadAnew(string name)
+    {
+        if (Page is not { Gone: false } p) return;
+        if (name == "page_zoom") { if (Url.Length > 0) SetZoom(Url); return; }
+        p.Still = _b.Settings.On("less_motion");
+        Darken(p, Url);
+        if (Level == Level.Live && Web) p.Run(Asked("style", "reading", Reading.Css(_b.Settings)));
+    }
+
+    void Darken(Page p, string url) => p.Darkened = _b.Settings.On("dark_pages") && url.StartsWith("http", StringComparison.Ordinal) && _b.Settings.Site(Address.Host(url), "dark") is not false;
 
     public void Zoom(double z)
     {
@@ -413,7 +445,7 @@ sealed class Tab
     void KeepZoom(double z)
     {
         _zoomSet = z;
-        if (Web && !Private) _b.Settings.SetSite(Host, "zoom", z == 1 ? null : z);
+        if (Web && !Private) _b.Settings.SetSite(Host, "zoom", Math.Abs(z - UsualZoom) < 0.005 ? null : z);
         Window.Zoomed(this, z);
     }
 
@@ -431,6 +463,7 @@ sealed class Tab
         Window.PageLeft(this);
         if (Page is not { } p) return;
         SetZoom(p.Source);
+        if (Web && Reading.Css(_b.Settings) is { Length: > 0 } reading) p.Run(Asked("style", "reading", reading));
         if (!Web || !_b.Settings.BlockingOn(Host)) return;
         Rules = _b.Blocker.ForPage(Url);
         var css = _b.Blocker.PageCss(Host, Rules);
@@ -561,7 +594,7 @@ sealed class Tab
         p.Suspend(ok =>
         {
             if (!ok || Page != p || Visible) { if (ok && Page == p) p.Resume(); then(false); return; }
-            p.LowMemory = true;
+            Lean = false; // pausing does the same by itself, and resuming takes it back
             (Level, SleepReason, BusySince) = (Level.Frozen, reason, null);
             Changed();
             then(true);
@@ -595,7 +628,6 @@ sealed class Tab
         if (Page is null) EnsurePage();
         else if (Level != Level.Live)
         {
-            Page.LowMemory = false;
             Page.Resume();
             Level = Level.Live;
         }
@@ -612,7 +644,35 @@ sealed class Tab
             BusySince = null;
             Wake();
         }
-        if (Page is { Gone: false } p) p.Visible = on && Problem is null;
+        ShowPage();
+    }
+
+    /// <summary>Tells the engine whether the page can be seen. One that nobody sees need not be drawn, and that includes the
+    /// page in front of a minimised window.</summary>
+    public void ShowPage()
+    {
+        var seen = Visible && !Away && !Blank && Problem is null;
+        if (!seen) { if (_hiddenSince == 0) _hiddenSince = Clock.Now; }
+        else
+        {
+            _hiddenSince = 0;
+            Spare(false);
+        }
+        if (Page is { Gone: false } p) p.Visible = seen;
+    }
+
+    /// <summary>A page behind the others that has to stay awake, for its music or because it is pinned, gives back what it can
+    /// do without. Only after a moment, because going back and forth between two tabs should cost nothing.</summary>
+    public void SpareWhenHidden()
+    {
+        if (Page is not null && Level == Level.Live && !Lean && !Loading && !Tools && _hiddenSince > 0 && Clock.Now - _hiddenSince >= 10) Spare(true);
+    }
+
+    void Spare(bool on)
+    {
+        if (Lean == on || Page is not { Gone: false } p) return;
+        Lean = on;
+        p.LowMemory = on;
     }
 
     // -- what the page tells -------------------------------------------------------------------------------------------------------
@@ -689,7 +749,23 @@ sealed class Tab
             Later.Run(() => { if (Page == p) { _ownGo = true; p.Go(url); } });
             return false;
         }
+        if (_b.Settings.On("https_only") && Address.Split(url) is { Scheme: "http" } open && !Address.IsLocal(open.Host) && !_b.Unencrypted.Contains(open.Host))
+        {
+            var safe = "https" + url[4..];
+            // Once with encryption. A site that sends the visit back to the open address, or a form, is for the person to decide.
+            var again = !redirected && !form && _raised != safe;
+            _raised = safe;
+            Later.Run(() =>
+            {
+                if (Page != p) return;
+                if (again) { _ownGo = true; p.Go(safe); }
+                else { _raised = ""; p.Stop(); Explain(safe); }
+            });
+            return false;
+        }
+        if (!url.StartsWith(_raised, StringComparison.Ordinal)) _raised = "";
         p.Messages = _b.Settings.LiteOn(Address.Host(url));
+        Darken(p, url);
         _navigating = url;
         _becameFile = false;
         if (!redirected)
@@ -701,7 +777,7 @@ sealed class Tab
             DenyQuestions();
             ClearProblem();
             _stopped = false;
-            if (Visible && !p.Visible) p.Visible = true;
+            if (Visible && !p.Visible) ShowPage();
         }
         Loading = true;
         Changed();
@@ -746,12 +822,24 @@ sealed class Tab
         SetZoom(p.Source);
         if (error is null || error.Value.Http >= 400)
         {
+            if (Caret && Visible) PutCaret(p);
             HideLeftovers();
             Later.After(1500, HideLeftovers);
             if (_scroll is { } s && (s.X != 0 || s.Y != 0)) RestoreScroll(p, s, 6);
             _scroll = null;
         }
         _b.PageDone(this);
+        Changed();
+    }
+
+    string _raised = ""; // the encrypted form of an address that came without encryption
+
+    void Explain(string safe)
+    {
+        Url = safe;
+        Loading = false;
+        var host = Address.ShownHost(Address.Host(safe));
+        Show(new("open", "This site has no encrypted connection", $"What you read and type at {host} could be seen and changed on the way. You chose to open sites only with encryption.", "", safe));
         Changed();
     }
 
@@ -772,9 +860,11 @@ sealed class Tab
                 5 => "Its certificate comes from nobody this computer trusts.",
                 _ => "Someone may be intercepting the connection, or the site's certificate is out of date.",
             };
+            if (_raised.Length > 0 && tried.StartsWith(_raised, StringComparison.Ordinal)) { _raised = ""; Explain(tried); return; } // it was never offered as an encrypted site
             Show(new("certificate", "The connection to this site is not safe", $"{host} could not prove that it is the real site, so Bebrow did not open it. {reason}", Words(e.Status), url));
             return;
         }
+        if (_raised.Length > 0 && tried.StartsWith(_raised, StringComparison.Ordinal) && (int)e.Status is not (11 or 13)) { _raised = ""; Explain(tried); return; }
         var text = (int)e.Status switch
         {
             13 => $"No site was found at {host}. Check the spelling.",
@@ -807,7 +897,7 @@ sealed class Tab
         if (kind == COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_PERSISTENT_STORAGE)
         {
             // Only about what goes first when the disk is full. Other browsers decide this without a question too.
-            answer(_b.Library.IsBookmarked(Url) || _b.Granted(origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS) == true);
+            answer(_b.Library.IsBookmarked(Url) || _b.Granted(origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, Private) == true);
             return;
         }
         void Give(bool? yes)
@@ -815,7 +905,7 @@ sealed class Tab
             if (yes == true && kind is COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_CAMERA or COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_MICROPHONE) Listening = true;
             answer(yes);
         }
-        if (_b.Granted(origin, kind) is { } known) { Give(known); return; }
+        if (_b.Granted(origin, kind, Private) is { } known) { Give(known); return; }
         Questions.Add(new(origin, kind, Give));
         Window.Asked(this);
     }
@@ -860,6 +950,67 @@ sealed class Tab
 
     /// <summary>Puts the page's video into a small window over everything else, or back. Answers "out", "back", "none", "frame"
     /// when the video belongs to another site inside this page, or "no" when the site does not allow it.</summary>
+    // -- help with reading and with the keyboard ------------------------------------------------------------------------------
+
+    /// <summary>Reads the page aloud, or stops. The answer comes at the end: "end", "stopped" or "voice" when there is none.</summary>
+    public void ReadAloud(Action<string> done)
+    {
+        if (Page is not { } p || !p.Scripts) { done("none"); return; }
+        if (Aloud) { Steer("stop"); return; }
+        Aloud = true;
+        var s = _b.Settings;
+        var script = Scripts.Now("aloud").Replace("KEY", Key).Replace("VOICE", Json.Quote(s.Text("reading_voice"))).Replace("RATE", Json.Write(s.Number("reading_speed")));
+        p.RunAndWait(script, a => { Aloud = false; Changed(); done(Json.TryParse(a) as string ?? "stopped"); });
+        Changed();
+    }
+
+    /// <summary>pause, stop, next or back.</summary>
+    public void Steer(string how) => Page?.Run($"dispatchEvent(new CustomEvent(\"{Key}-aloud\",{{detail:{Json.Quote(how)}}}))");
+
+    public void ShowHints(Action<string> done)
+    {
+        if (Page is not { } p || !p.Scripts) { done("off"); return; }
+        p.Focus();
+        p.RunAndWait(Scripts.Now("hints"), a => done(Json.TryParse(a) as string ?? ""));
+    }
+
+    public void ToggleCaret()
+    {
+        if (Page is not { } p) return;
+        Caret = !Caret;
+        if (Caret) PutCaret(p); else p.Run($"dispatchEvent(new Event(\"{Key}-caret\"))");
+    }
+
+    void PutCaret(Page p)
+    {
+        p.Focus();
+        p.Run(Scripts.Now("caret").Replace("KEY", Key));
+    }
+
+    /// <summary>The headings of the page: level and text.</summary>
+    public void Outline(Action<List<(int Level, string Text)>> done)
+    {
+        if (Page is not { } p) { done([]); return; }
+        p.Run(Scripts.Now("outline").Replace("TO", "-1"), a => done([.. (Json.TryParse(a) as JsonList ?? []).OfType<JsonList>().Where(h => h is [double, string]).Select(h => ((int)(double)h[0]!, (string)h[1]!))]));
+    }
+
+    public void GoToHeading(int i)
+    {
+        Page?.Focus();
+        Page?.Run(Scripts.Now("outline").Replace("TO", i.ToString()));
+    }
+
+    /// <summary>The person points at something on the page. The answer is a style selector for it, or empty.</summary>
+    public void Pick(Action<string> done)
+    {
+        if (Page is not { } p || !p.Scripts) { done(""); return; }
+        p.Focus();
+        p.RunAndWait(Scripts.Now("pick"), a => done(Json.TryParse(a) as string ?? ""));
+    }
+
+    /// <summary>Hides something now. The rule for the next visit is in the settings.</summary>
+    public void HideNow(string selector) => Page?.Run(Asked("style", "picked", selector + "{display:none!important}"));
+
     public void SmallVideo(Action<string> done)
     {
         if (Page is not { } p) return;
@@ -901,6 +1052,7 @@ sealed class Tab
         if (_gone) return;
         _gone = true;
         DenyQuestions();
+        if (Partner is { } other) (Partner, other.Partner) = (null, null);
         if (Opener is not null) Opener.ChildrenOpen--;
         Opener = null;
         var p = Page;
@@ -917,6 +1069,7 @@ sealed class Tab
     {
         var m = new JsonMap { ["url"] = Url, ["title"] = Title };
         if (Pinned) m["pinned"] = true;
+        if (Group is { } g) m["group"] = g.ToJson();
         var (all, at) = Trail();
         if (all.Count > 1)
         {
@@ -935,6 +1088,7 @@ sealed class Tab
         Url = m.Text("url");
         Title = m.Text("title");
         Pinned = m.Flag("pinned");
+        if (!Pinned && m.Map("group") is { } g) Group = Window.GroupFrom(g);
         var trail = m.List("trail").OfType<JsonMap>().Select(x => new Stop(x.Text("url"), x.Text("title"))).ToList();
         var at = (int)m.Number("at", -1);
         if (at < 0 || at >= trail.Count) return;

@@ -29,6 +29,8 @@ NAMES = {
     "undo": "arrow_undo_20_regular", "open": "open_16_regular", "copy": "copy_20_regular", "side": "panel_left_20_regular",
     "find": "document_search_20_regular", "broom": "broom_20_regular", "battery": "battery_5_20_regular", "zoom": "zoom_in_20_regular", "minus": "subtract_20_regular", "play": "play_16_regular",
     "edit": "edit_20_regular", "chevrons-right": "chevron_double_right_16_regular",
+    "group": "tab_group_20_regular", "split": "layout_column_two_20_regular", "person": "person_20_regular", "accessibility": "accessibility_20_regular",
+    "later": "book_clock_20_regular", "app": "apps_20_regular", "aloud": "read_aloud_20_regular", "qr": "qr_code_20_regular", "keyboard": "keyboard_20_regular", "target": "target_20_regular",
 }
 
 

@@ -143,32 +143,38 @@ sealed class Toast(MainWindow w)
     {
         readonly Label _text;
         readonly TextButton? _button;
-        public Bubble(MainWindow w, string text, string action, Action? run, Action close) : base(w, false)
+        readonly IconButton? _close;
+        public Bubble(MainWindow w, string text, string action, Action? run, Action close, bool stays) : base(w, false)
         {
             NoTips = true;
             Root.Role = Role.Alert;
             _text = Root.Add(new Label(text) { Wrap = true });
             if (action.Length > 0) _button = Root.Add(new TextButton(action, () => { close(); run?.Invoke(); }) { Plain = true });
+            if (stays) _close = Root.Add(new IconButton("close", "Close message", "", close) { Size = 12, Quiet = true });
         }
+
+        int Buttons => (_button is { } b ? b.Wants(Canvas) + S(6) : 0) + (_close is null ? 0 : S(32));
 
         public void Place(Rect area)
         {
             Canvas.Resize(1, 1, Dpi / 96f);
-            var b = _button?.Wants(Canvas) ?? 0;
+            var b = Buttons;
             var most = Math.Min(S(560), area.Width - S(32));
             var text = Math.Min(Canvas.Measure(_text.Name, Font.Normal) + 1, most - b - S(32));
             var h = Math.Max(S(40), _text.HeightFor(Canvas, text) + S(22));
-            var width = text + S(28) + (b > 0 ? b + S(6) : 0);
+            var width = text + S(28) + b;
             ShowAt(area.Left + (area.Width - width) / 2, area.Bottom - h - S(20), width, h, false);
         }
 
         protected override void Layout(int width, int height)
         {
             base.Layout(width, height);
-            var b = _button?.Wants(Canvas) ?? 0;
-            var h = _text.HeightFor(Canvas, width - S(28) - (b > 0 ? b + S(6) : 0));
-            _text.Box = Rect.At(S(14), (height - h) / 2, width - S(28) - (b > 0 ? b + S(6) : 0), h);
-            if (_button is not null) _button.Box = Rect.At(width - b - S(6), (height - S(30)) / 2, b, S(30));
+            var b = Buttons;
+            var h = _text.HeightFor(Canvas, width - S(28) - b);
+            _text.Box = Rect.At(S(14), (height - h) / 2, width - S(28) - b, h);
+            var right = width - S(6);
+            if (_close is not null) { _close.Box = Rect.At(right - S(28), (height - S(28)) / 2, S(28), S(28)); right -= S(32); }
+            if (_button is not null) _button.Box = Rect.At(right - _button.Wants(Canvas), (height - S(30)) / 2, _button.Wants(Canvas), S(30));
         }
     }
 
@@ -184,10 +190,12 @@ sealed class Toast(MainWindow w)
         Hide();
         if (w.Hwnd == 0 || !w.Shown || Win.IsIconic(w.Hwnd) != 0) return;
         (Text, Action, _run) = (text, action, run);
-        _now = new(w, text, action, run, Hide);
+        // Some people need longer to read, or to reach the button.
+        var time = w.Browser.Settings.Text("message_time");
+        _now = new(w, text, action, run, Hide, time == "stay");
         _now.Place(w.ToScreen(w.Area));
         w.Announce(action.Length > 0 ? $"{text}. {action}" : text);
-        _timer = Later.After((int)(seconds * 1000), Hide);
+        if (time != "stay") _timer = Later.After((int)(seconds * (time == "long" ? 3000 : 1000)), Hide);
     }
 
     public void Press() { var r = _run; Hide(); r?.Invoke(); }
@@ -286,7 +294,7 @@ sealed class FindBar : Floating
 
     public void Place()
     {
-        var a = _w.ToScreen(_w.Area);
+        var a = _w.ToScreen(_w.Current is { } t ? _w.Half(t) : _w.Area);
         ShowAt(a.Right - S(360) - S(18), a.Top + S(6), S(360), S(44), true);
     }
 

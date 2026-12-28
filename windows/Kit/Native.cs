@@ -112,6 +112,8 @@ public static unsafe partial class Win
     [LibraryImport(U)] public static partial int EmptyClipboard();
     [LibraryImport(U)] public static partial nint SetClipboardData(uint format, nint data);
     [LibraryImport(U)] public static partial nint GetClipboardData(uint format);
+    /// <summary>Windows' own switch for movement, under Accessibility, Visual effects.</summary>
+    public static bool Animates { get { var on = 1; return SystemParametersInfoW(0x1042, 0, &on, 0) == 0 || on != 0; } }
     [LibraryImport(U)] public static partial int SystemParametersInfoW(uint what, uint n, void* p, uint flags);
     // 32-bit Windows knows these two only by their older names.
     [LibraryImport(U, EntryPoint = "SetWindowLongPtrW")] private static partial nint SetLong64(nint h, int i, nint v);

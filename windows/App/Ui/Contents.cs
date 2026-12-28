@@ -222,9 +222,10 @@ sealed class Notice : Element
         _p = p;
         Name = p.Title;
         (_title.Name, _text.Name, _detail.Name) = (p.Title, p.Text, p.Detail);
-        _again.Visible = true;
+        _again.Visible = p.Kind != "open";
+        _plain.Name = p.Kind == "open" ? "Open without encryption" : "Try without encryption";
         _back.Name = t.CanBack ? "Go back" : "Close tab";
-        _plain.Visible = p.Kind == "load" && t.TypedWithoutScheme && p.Url.StartsWith("https://", StringComparison.Ordinal);
+        _plain.Visible = p.Kind == "open" || p.Kind == "load" && t.TypedWithoutScheme && p.Url.StartsWith("https://", StringComparison.Ordinal);
     }
 
     public void Forget() => _p = null;

@@ -188,6 +188,18 @@ public sealed class FilterFiles(string shipped, string downloaded)
         return lists;
     }
 
+    /// <summary>The rules the person wrote, as one more list. Null when there are none.</summary>
+    public FilterList? Own(string rules)
+    {
+        if (rules.Trim().Length == 0) return null;
+        var path = Path.Combine(downloaded, $"own-{Fingerprint(rules):x16}{Suffix}");
+        if (!File.Exists(path)) Files.WriteSafely(path, FilterList.Compile(rules));
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+        return FilterList.Open(path);
+    }
+
+    static ulong Fingerprint(string s) => BitConverter.ToUInt64(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(s)));
+
     /// <summary>Keeps a downloaded list. False when it is not one.</summary>
     public bool Store(string key, string text, DateTime utc)
     {
@@ -208,7 +220,7 @@ public sealed class FilterFiles(string shipped, string downloaded)
     {
         if (!Directory.Exists(downloaded)) return;
         foreach (var g in Directory.GetFiles(downloaded, "*" + Suffix).GroupBy(p => Path.GetFileName(p).Split('-')[0]))
-            foreach (var old in g.OrderByDescending(p => p, StringComparer.Ordinal).Skip(1))
+            foreach (var old in (g.Key == "own" ? g.OrderByDescending(File.GetLastWriteTimeUtc) : g.OrderByDescending(p => p, StringComparer.Ordinal)).Skip(1))
                 try { File.Delete(old); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }

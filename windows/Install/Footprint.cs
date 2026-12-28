@@ -25,8 +25,8 @@ public static class Footprint
     [
         "settings.json", "settings.damaged", "library.db", "library.db-wal", "library.db-shm", "library.db-journal", "library.damaged*", "import.db*", "error.txt",
         @"session\session.json", @"session\backup-*.json", @"session\running",
-        @"filters\*-??????????????.list", @"filters\easylist.json", @"filters\easyprivacy.json", @"filters\cookies.json",
-        @"update\BebrowSetup.exe", @"extensions\add.txt", @"extensions\*\", @"engine\EBWebView\",
+        @"filters\*-??????????????.list", @"filters\own-????????????????.list", @"filters\easylist.json", @"filters\easyprivacy.json", @"filters\cookies.json",
+        @"update\BebrowSetup.exe", @"extensions\add.txt", @"extensions\places.json", @"extensions\off.json", @"extensions\pins.json", @"extensions\sources.json", @"extensions\*.tmp", @"extensions\*\", @"engine\EBWebView\",
         "*.tmp", @"session\*.tmp", @"filters\*.tmp",
     ];
 
@@ -114,6 +114,8 @@ public sealed record Places(string Local, string Roaming, string Desktop, string
     public string Program => Path.Combine(Local, "Programs", "Bebrow");
     public string OldData => Path.Combine(Local, "Bebrow");
     public string Data => Path.Combine(OldData, "Data");
+    /// <summary>Each profile has a folder in here, with the same things in it as the one above.</summary>
+    public string Profiles => Path.Combine(OldData, "Profiles");
     public string OldRoaming => Path.Combine(Roaming, "Bebrow");
     public string StartMenu => Path.Combine(Roaming, @"Microsoft\Windows\Start Menu\Programs");
     public string StartLink => Path.Combine(StartMenu, "Bebrow.lnk");

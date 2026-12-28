@@ -393,7 +393,7 @@ public class MeterTests
 {
     sealed class Fake(Dictionary<int, (long, double)> table) : IProcessReader
     {
-        public (long Memory, double Seconds)? Read(int pid) => table.TryGetValue(pid, out var x) ? x : null;
+        public (long Memory, double Seconds, long Present)? Read(int pid) => table.TryGetValue(pid, out var x) ? (x.Item1, x.Item2, x.Item1 / 2) : null;
     }
 
     [Fact]

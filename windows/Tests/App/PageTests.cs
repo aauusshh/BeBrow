@@ -26,7 +26,7 @@ static class PageTests
         await Until(() => t.B.Settings.Text("tab_layout") == "side", "the setting", 5);
         await Until(() => t.W.Strip.Side, "the tabs to move", 5);
         t.B.Settings["tab_layout"] = "top";
-        foreach (var part in (string[])["tabs", "privacy", "passwords", "extensions", "sites", "clear", "about"])
+        foreach (var part in (string[])["tabs", "reading", "privacy", "passwords", "extensions", "sites", "clear", "about"])
         {
             t.W.OpenInternal("settings/" + part);
             await Until(async () => (await Str(t.W.Current!, "location.href")).TrimEnd('/').EndsWith(part), part, 5);

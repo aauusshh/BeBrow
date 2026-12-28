@@ -55,6 +55,7 @@ sealed class InternalPages(Browser b)
                 if (Bebrow.Settings.Known(ask.Text("name")) && ask.TryGetValue("value", out var v) && v is not null) b.Settings[ask.Text("name")] = v;
                 return Fine;
             case "forgetSite": b.Settings.ForgetSite(ask.Text("host")); return Fine;
+            case "forgetRight": b.Settings.SetRight(ask.Text("origin"), ask.Text("right"), null); return Fine;
             case "pickFolder": return Pick(w);
             case "openFolder": Win.Open(ask.Text("what") == "downloads" ? b.Downloads.Folder : b.Folder); return Fine;
             case "updateLists":
@@ -87,10 +88,8 @@ sealed class InternalPages(Browser b)
             case "download": Act(w, ask); return Fine;
             case "clearDownloads": b.Downloads.Clear(); return Fine;
 
-            case "extensions": return Extensions();
-            case "addExtension": return AddExtension(w);
-            case "extension": Extension(ask); return Fine;
-            case "extensionPage": if (PageOf(ask.Text("id"), ask.Flag("options")) is { } p) w.NewTab(p); return Fine;
+            case "extensions": return b.Extensions.ForPage();
+            case "extension": Later.Run(() => b.Extensions.Do(w, ask)); return Fine;
         }
         return Fine;
     }
@@ -115,13 +114,13 @@ sealed class InternalPages(Browser b)
         var when = b.Lists.LastUpdate;
         return new()
         {
-            ["values"] = values, ["engines"] = engines, ["sites"] = b.Settings.SitesJson(),
+            ["values"] = values, ["engines"] = engines, ["sites"] = b.Settings.SitesJson(), ["permissions"] = b.Settings.RightsJson(),
             ["info"] = new JsonMap
             {
                 ["platform"] = "windows", ["version"] = Browser.Version, ["engine"] = $"WebView2 Runtime {b.Engine.Version}. Windows keeps it up to date.", ["engineWaiting"] = b.EngineUpdated,
                 ["downloads"] = b.Downloads.Folder, ["folder"] = b.Folder, ["rules"] = (double)b.Blocker.Rules, ["lists"] = lists,
                 ["listState"] = b.Lists.Status.Length > 0 ? b.Lists.Status : when > 0 ? $"Last updated {DateTimeOffset.FromUnixTimeSeconds((long)when).ToLocalTime():d MMM yyyy, HH:mm}" : "Using the lists that came with Bebrow",
-                ["smartscreen"] = true, ["passwords"] = true, ["extensions"] = true, ["canDefault"] = Registration.Installed, ["isDefault"] = Registration.IsDefault, ["canPin"] = Pinning.Possible,
+                ["smartscreen"] = true, ["passwords"] = true, ["extensions"] = true, ["store"] = true, ["canDefault"] = Registration.Installed, ["isDefault"] = Registration.IsDefault, ["canPin"] = Pinning.Possible,
                 ["canUpdate"] = Updates.Possible, ["updateState"] = Updates.Status, ["updateReady"] = Updates.Ready, ["canRemove"] = Registration.Remover is not null,
                 ["fits"] = (double)Bebrow.Settings.FitsHere, ["gigabytes"] = (double)Bebrow.Settings.InstalledGigabytes, ["liveCost"] = b.Manager.LiveCost is > 0 and var each ? Address.Bytes(each) : "",
             },
@@ -199,143 +198,5 @@ sealed class InternalPages(Browser b)
             case "remove": b.Downloads.Forget(d); break;
             case "again": Later.Run(() => w.NewTab(d.Url)); break;
         }
-    }
-
-    // -- extensions -----------------------------------------------------------------------------------------------------------------------
-
-    List<(string Id, string Name, bool On)>? _extensions;
-
-    internal JsonMap Extensions()
-    {
-        if (!b.Engine.Extensions) return new() { ["items"] = new JsonList() };
-        if (_extensions is not { } all)
-        {
-            b.WithAnyPage(p => p.Extensions(got => _extensions = got));
-            return new() { ["waiting"] = true };
-        }
-        _extensions = null; // ask again next time
-        var l = new JsonList();
-        // The engine also names parts of its own, such as its PDF viewer. Those are not the person's.
-        l.AddRange(all.Where(x => PlaceOf(x.Id) is not null).Select(x => new JsonMap { ["id"] = x.Id, ["name"] = x.Name, ["on"] = x.On, ["options"] = x.On && PageOf(x.Id, true) is not null, ["popup"] = x.On && PageOf(x.Id, false) is not null }));
-        l.AddRange(Off.Where(x => PlaceOf(x.Key) is not null && !all.Any(y => y.Id == x.Key)).Select(x => new JsonMap { ["id"] = x.Key, ["name"] = x.Value as string ?? "", ["on"] = false }));
-        return new() { ["items"] = l };
-    }
-
-    // Which copy belongs to which extension. The engine does not tell.
-    string Places => Path.Combine(b.ExtensionsFolder, "places.json");
-    string? PlaceOf(string id) => (Files.ReadJson(Places) as JsonMap)?.Text(id) is { Length: > 0 } name && Path.Combine(b.ExtensionsFolder, name) is var at && Directory.Exists(at) ? at : null;
-
-    void Keep(string id, string? folder)
-    {
-        b.ExtensionsMoved();
-        var all = Files.ReadJson(Places) as JsonMap ?? [];
-        if (folder is null) all.Remove(id); else all[id] = Path.GetFileName(folder);
-        Files.WriteJson(Places, all);
-    }
-
-    // Extensions that are switched off: id and name. WebView2 158 answers that it switched one off and leaves it running, so
-    // Bebrow takes it out of the engine and puts it back from its own copy.
-    string OffFile => Path.Combine(b.ExtensionsFolder, "off.json");
-    JsonMap Off => Files.ReadJson(OffFile) as JsonMap ?? [];
-
-    internal void Switch(string id, string name, bool on, Action? done = null)
-    {
-        var off = Off;
-        if (on)
-        {
-            if (PlaceOf(id) is not { } at || !off.Remove(id)) { done?.Invoke(); return; }
-            Files.WriteJson(OffFile, off);
-            b.WithAnyPage(p => p.AddExtension(at, (said, now) =>
-            {
-                if (now.Length > 0) Keep(now, at);
-                else { off[id] = name; Files.WriteJson(OffFile, off); b.Front?.Toast.Say(said, seconds: 8); }
-                done?.Invoke();
-            }));
-            return;
-        }
-        off[id] = name;
-        Files.WriteJson(OffFile, off);
-        b.WithAnyPage(p => p.RemoveExtension(id, () => { b.ExtensionsMoved(); done?.Invoke(); }));
-    }
-
-    /// <summary>WebView2 has no toolbar for extensions. The window behind such a button, and the options, open as a tab instead.</summary>
-    string? PageOf(string id, bool options)
-    {
-        if (PlaceOf(id) is not { } at || Files.ReadJson(Path.Combine(at, "manifest.json")) is not JsonMap m) return null;
-        var page = options ? m.Map("options_ui")?.Text("page") is { Length: > 0 } p ? p : m.Text("options_page") : (m.Map("action") ?? m.Map("browser_action"))?.Text("default_popup") ?? "";
-        return page.Length == 0 ? null : $"chrome-extension://{id}/{page.TrimStart('/')}";
-    }
-
-    JsonMap AddExtension(MainWindow w)
-    {
-        Later.Run(() =>
-        {
-            if (Shell.AskFolder(w.Hwnd, "Folder of the extension") is not { } from) return;
-            if (!File.Exists(Path.Combine(from, "manifest.json"))) { w.Toast.Say("That folder holds no extension: there is no manifest.json in it", seconds: 8); return; }
-            var name = Files.ReadJson(Path.Combine(from, "manifest.json")) is JsonMap m && m.Text("name") is { Length: > 0 } n && !n.StartsWith("__", StringComparison.Ordinal) ? n : Path.GetFileName(from);
-            Dialog.Ask(w, "Add this extension?", $"“{name}” may be able to read and change the pages you visit.", "Add it only if you know who made it. Bebrow keeps a copy of its folder.", [("Cancel", null), ("Add", () => Add(w, from, name))]);
-        });
-        return Fine;
-    }
-
-    internal void Add(MainWindow w, string from, string name)
-    {
-        var to = Path.Combine(b.ExtensionsFolder, Downloads.SafeName(Path.GetFileName(from)));
-        for (var i = 2; Directory.Exists(to); i++) to = Path.Combine(b.ExtensionsFolder, $"{Downloads.SafeName(Path.GetFileName(from))} {i}");
-        try
-        {
-            foreach (var f in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
-            {
-                var t = Path.Combine(to, Path.GetRelativePath(from, f));
-                Directory.CreateDirectory(Path.GetDirectoryName(t)!);
-                File.Copy(f, t);
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { w.Toast.Say("The folder could not be copied"); return; }
-        if (b.Engine.Extensions) b.WithAnyPage(p => p.AddExtension(to, (said, id) =>
-        {
-            if (id.Length > 0) Keep(id, to);
-            w.Toast.Say(said.Length == 0 ? $"{name} was added" : said, seconds: 8);
-            if (said.Length > 0) Drop(to);
-        }));
-        else
-        {
-            // The engine has to be started with extensions switched on; the copy is added at that start.
-            File.WriteAllText(Path.Combine(b.ExtensionsFolder, "add.txt"), to);
-            w.Info.Ask($"{name} starts working when Bebrow starts next time.", [("Later", w.Info.Hide), ("Restart now", () => b.Quit(true))], w.Info.Hide);
-        }
-    }
-
-    /// <summary>After a start: extensions that were waiting for it.</summary>
-    public void AddWaiting()
-    {
-        var note = Path.Combine(b.ExtensionsFolder, "add.txt");
-        if (!b.Engine.Extensions || !File.Exists(note)) return;
-        var path = File.ReadAllText(note);
-        File.Delete(note);
-        if (Directory.Exists(path)) b.WithAnyPage(p => p.AddExtension(path, (said, id) => { if (id.Length > 0) Keep(id, path); if (said.Length > 0) { Drop(path); b.Front?.Toast.Say(said, seconds: 8); } }));
-    }
-
-    static void Drop(string folder)
-    {
-        try { Directory.Delete(folder, true); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
-
-    void Extension(JsonMap ask)
-    {
-        var id = ask.Text("id");
-        if (ask.Flag("remove")) Remove(id); else Switch(id, ask.Text("name"), ask.Flag("on"), () => Push("extensions"));
-    }
-
-    internal void Remove(string id)
-    {
-        b.WithAnyPage(p => p.RemoveExtension(id, () =>
-        {
-            if (PlaceOf(id) is { } at) Drop(at);
-            Keep(id, null);
-            var off = Off;
-            if (off.Remove(id)) Files.WriteJson(OffFile, off);
-        }));
     }
 }

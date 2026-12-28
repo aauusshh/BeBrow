@@ -14,6 +14,19 @@ public sealed class Settings
         ("custom", "Custom address", ""),
     ];
 
+    /// <summary>Where a search engine answers what others looked for. All of them answer in the same form. Empty: it is not asked.</summary>
+    static readonly Dictionary<string, string> Suggesters = new()
+    {
+        ["duckduckgo"] = "https://duckduckgo.com/ac/?type=list&q=%s", ["ecosia"] = "https://ac.ecosia.org/autocomplete?type=list&q=%s", ["brave"] = "https://search.brave.com/api/suggest?q=%s",
+        ["google"] = "https://suggestqueries.google.com/complete/search?client=firefox&q=%s", ["bing"] = "https://api.bing.com/osjson.aspx?query=%s",
+    };
+
+    /// <summary>The address that answers with suggestions for a text. Empty when the person has not asked for them, or the engine has none.</summary>
+    public string SuggestUrl(string text) => On("search_suggestions") && Suggesters.TryGetValue(Text("search_engine"), out var u) ? u.Replace("%s", Uri.EscapeDataString(text)) : "";
+
+    /// <summary>Reads such an answer: ["what was typed", ["first", "second", …], …].</summary>
+    public static List<string> Suggested(string answer) => Json.TryParse(answer) is JsonList { Count: > 1 } all && all[1] is JsonList found ? [.. found.OfType<string>().Select(s => s.Trim()).Where(s => s.Length is > 0 and < 200 && !s.Any(char.IsControl)).Take(5)] : [];
+
     sealed record Rule(object Default, string[]? Allowed = null, double Low = 0, double High = 0, bool Whole = false);
 
     static readonly Dictionary<string, Rule> Schema = new()
@@ -34,9 +47,26 @@ public sealed class Settings
         ["quiet_busy_tabs"] = new(true),
         ["memory_budget_mb"] = new(0.0, null, 0, 262144, true),
         ["battery_mode"] = new("auto", ["auto", "on", "off"]),
+        // reading and seeing, new in 0.3
+        ["page_zoom"] = new(100.0, null, 50, 300, true),
+        ["minimum_text"] = new(0.0, null, 0, 32, true),
+        ["page_font"] = new("", ["", "Segoe UI", "Verdana", "Arial", "Georgia", "Times New Roman", "Comic Sans MS", "Consolas"]),
+        ["text_spacing"] = new(false),
+        ["dark_pages"] = new(false),
+        ["less_motion"] = new(false),
+        ["focus_highlight"] = new(false),
+        ["underline_links"] = new(false),
+        ["captions"] = new(false),
+        ["interface_size"] = new(100.0, null, 75, 250, true),
+        ["message_time"] = new("normal", ["normal", "long", "stay"]),
+        ["reading_voice"] = new(""),
+        ["reading_speed"] = new(1.0, null, 0.5, 3),
         // blocking and privacy
         ["blocking"] = new(true),
         ["block_cookie_notices"] = new(false),
+        ["own_rules"] = new(""),
+        ["https_only"] = new(false),
+        ["search_suggestions"] = new(false),
         ["auto_update_lists"] = new(true),
         ["block_third_party_cookies"] = new(true),
         ["javascript"] = new(true),
@@ -49,6 +79,7 @@ public sealed class Settings
         ["save_addresses"] = new(false),
         ["asked_passwords"] = new(false),
         ["spellcheck"] = new(true),
+        ["use_extensions"] = new(false), // start the engine ready for them, though there are none yet
         // downloads
         ["download_dir"] = new(""),
         ["ask_download_location"] = new(false),
@@ -59,8 +90,16 @@ public sealed class Settings
 
     static readonly Dictionary<string, Type> SiteKeys = new()
     {
-        ["javascript"] = typeof(bool), ["blocking"] = typeof(bool), ["lite"] = typeof(bool), ["never_sleep"] = typeof(bool), ["zoom"] = typeof(double),
+        ["javascript"] = typeof(bool), ["blocking"] = typeof(bool), ["lite"] = typeof(bool), ["never_sleep"] = typeof(bool), ["zoom"] = typeof(double), ["dark"] = typeof(bool),
     };
+
+    /// <summary>What a site can ask for, by the names used in the file.</summary>
+    public static readonly string[] Rights =
+        ["microphone", "camera", "location", "notifications", "sensors", "clipboard", "downloads", "files", "fonts", "midi", "windows", "storage", "network", "programs"];
+
+    // Answers that people wanted kept: origin, right, yes or no. By origin and not by host, so that an answer given to
+    // https://a.example never counts for http://a.example or for b.a.example.
+    readonly Dictionary<string, Dictionary<string, bool>> _rights = [];
 
     readonly string? _path;
     readonly Dictionary<string, object> _values = Schema.ToDictionary(x => x.Key, x => x.Value.Default);
@@ -90,6 +129,12 @@ public sealed class Settings
             if (Schema.ContainsKey(name)) _values[name] = Clean(name, value);
         // Until 0.2.1 there was only a number, 5 for everybody. A different one was somebody's choice and stays.
         if (!raw.ContainsKey("live_tabs") && Number("live_tab_limit") != 5) _values["live_tabs"] = "number";
+        foreach (var (origin, answers) in raw.Map("permissions") ?? [])
+        {
+            if (answers is not JsonMap a || !MayKeep(origin)) continue;
+            var kept = a.Where(x => x.Value is bool && Rights.Contains(x.Key)).ToDictionary(x => x.Key, x => (bool)x.Value!);
+            if (kept.Count > 0) _rights[origin] = kept;
+        }
         if (raw.Map("sites") is not { } sites) return;
         foreach (var (host, choices) in sites)
         {
@@ -153,7 +198,50 @@ public sealed class Settings
         var map = new JsonMap();
         foreach (var (k, v) in _values) map[k] = v;
         map["sites"] = SitesJson();
+        map["permissions"] = RightsJson();
         return map;
+    }
+
+    // -- what sites may do ------------------------------------------------------------------------
+
+    /// <summary>An answer is only worth keeping for an encrypted site: on any other, everybody on the way could pose as it.</summary>
+    public static bool MayKeep(string origin) => Address.Split(origin) is var p && p.Host.Length > 0 && (p.Scheme == "https" || (p.Scheme == "http" && Address.IsThisComputer(p.Host)));
+
+    /// <summary>The kept answer, or null when there is none.</summary>
+    public bool? Right(string origin, string right) => _rights.TryGetValue(origin, out var a) && a.TryGetValue(right, out var yes) ? yes : null;
+
+    public IEnumerable<(string Right, bool Yes)> RightsOf(string origin) => _rights.TryGetValue(origin, out var a) ? a.Select(x => (x.Key, x.Value)) : [];
+
+    /// <param name="yes">Null forgets the answer.</param>
+    public void SetRight(string origin, string right, bool? yes)
+    {
+        if (!Rights.Contains(right)) return;
+        if (yes is { } sure)
+        {
+            if (!MayKeep(origin)) return;
+            if (!_rights.TryGetValue(origin, out var a)) _rights[origin] = a = [];
+            a[right] = sure;
+        }
+        else if (_rights.TryGetValue(origin, out var a))
+        {
+            a.Remove(right);
+            if (a.Count == 0) _rights.Remove(origin);
+        }
+        else return;
+        Dirty = true;
+        SiteChanged?.Invoke(Address.Host(origin), right);
+    }
+
+    public JsonMap RightsJson()
+    {
+        var all = new JsonMap();
+        foreach (var (origin, answers) in _rights.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            var m = new JsonMap();
+            foreach (var (k, v) in answers.OrderBy(x => x.Key, StringComparer.Ordinal)) m[k] = v;
+            all[origin] = m;
+        }
+        return all;
     }
 
     public JsonMap SitesJson()

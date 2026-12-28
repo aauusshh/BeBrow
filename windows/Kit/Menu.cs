@@ -12,6 +12,8 @@ public sealed class Item(string text, Action? run = null, string keys = "")
     public Action? Middle;
     public bool Enabled = true, Line, Danger;
     public bool? Checked;
+    /// <summary>What it is about is another thing each time, such as a closed tab, so it is no command that people look for.</summary>
+    public bool Changing;
     /// <summary>The menu that opens beside it. Filled only when it opens.</summary>
     public Func<List<Item>>? Sub;
     /// <summary>A row of small buttons instead of a line of text, such as the zoom.</summary>

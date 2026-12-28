@@ -37,8 +37,9 @@ let ids = 0;
 let data;
 const set = (name, value) => { data.values[name] = value; ask("set", { name, value }); };
 
+const has = (name) => name in data.values; // the versions for other systems do not have every setting
 const SECTIONS = [
-  ["general", "General", general], ["tabs", "Tabs and memory", tabs], ["privacy", "Privacy and protection", privacy], ["passwords", "Passwords and forms", passwords],
+  ["general", "General", general], ["tabs", "Tabs and memory", tabs], ["reading", "Reading and seeing", reading], ["privacy", "Privacy and protection", privacy], ["passwords", "Passwords and forms", passwords],
   ["extensions", "Extensions", extensions], ["sites", "Sites", sites], ["clear", "Clear browsing data", clear], ["about", "About", about],
 ];
 
@@ -84,13 +85,14 @@ function general() {
     row("When Bebrow starts", "", choice("startup", [["restore", "Bring back the tabs from last time"], ["new_tab", "Open a new tab"]])),
     row("Search with", "", choice("search_engine", data.engines, (v) => { ownRow.hidden = v !== "custom"; })),
     ownRow,
+    has("search_suggestions") ? check("search_suggestions", "Suggest searches while you type", "Sends what you type in the address field to the search engine you chose, before you press Enter. Not in private windows. Startpage and an address of your own are not asked.") : null,
     data.info.canDefault ? row("Default browser", data.info.isDefault ? "Links from other programs open in Bebrow." : "Windows asks you to choose in its own settings.", data.info.isDefault ? null : button("Choose in Windows", () => ask("default"))) : null,
     row("Another browser", "Bookmarks and history of Chrome, Edge, Firefox and others", button("Bring over…", () => ask("importBookmarks"))),
     data.info.canPin ? row("Taskbar", "", button("Pin to taskbar", () => ask("pin"))) : null,
     heading("Downloads"),
     el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Folder"), folder), button("Change…", async () => { const r = await ask("pickFolder"); if (r.folder) folder.textContent = r.folder; })),
     check("ask_download_location", "Ask where to save each file"),
-    heading("Text"),
+    heading("Typing"),
     check("spellcheck", "Check spelling while you type", data.info.platform === "windows" ? "Uses the languages set up in Windows. Takes effect after a restart of Bebrow." : ""),
   ];
 }
@@ -110,6 +112,42 @@ function tabs() {
   ];
 }
 
+function reading() {
+  const voices = el("select", { "aria-label": "Voice", onchange: () => set("reading_voice", voices.value) });
+  const say = () => {
+    const all = window.speechSynthesis?.getVoices() ?? [];
+    voices.replaceChildren(el("option", { value: "" }, "The one that fits the page's language"), ...all.map((v) => el("option", { value: v.name, selected: v.name === data.values.reading_voice }, `${v.name} (${v.lang})`)));
+  };
+  say();
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = say;
+  const sizes = (name, all) => { const s = el("select", { onchange: () => set(name, +s.value) }, ...[...new Set([...all, data.values[name]])].sort((a, b) => a - b).map((n) => el("option", { value: n, selected: n === data.values[name] }, name === "minimum_text" ? (n ? `${n} pixels` : "As the site has it") : `${n}%`))); return s; };
+  return [
+    heading("Size"),
+    row("Pages", "How large pages open. Ctrl and + changes it for one site.", sizes("page_zoom", [75, 90, 100, 110, 125, 150, 175, 200, 250, 300])),
+    has("interface_size") ? row("Bebrow itself", "Tabs, buttons and menus. The text size set in Windows counts as well.", sizes("interface_size", [90, 100, 110, 125, 150, 175, 200, 250])) : null,
+    row("Smallest text on pages", "Takes effect after a restart of Bebrow.", sizes("minimum_text", [0, 10, 12, 14, 16, 18, 20, 24])),
+    heading("Text on pages"),
+    row("Font", "", choice("page_font", [["", "As the site has it"], ...["Segoe UI", "Verdana", "Arial", "Georgia", "Times New Roman", "Comic Sans MS", "Consolas"].map((x) => [x, x])])),
+    check("text_spacing", "More space between letters, words and lines", "In the measure the accessibility guidelines ask every site to bear."),
+    check("underline_links", "Underline links"),
+    heading("Seeing"),
+    check("dark_pages", "Dark pages everywhere", "Also for sites that have no dark look of their own. The menu of the lock switches it off for a site where it goes wrong."),
+    check("focus_highlight", "Show clearly where the keyboard is on a page"),
+    check("less_motion", "Less movement", "Asks sites to do without animation, stops moving pictures after one round, and Bebrow itself stays still too. Windows' own switch for this counts as well."),
+    has("message_time") ? row("Messages at the bottom", "", choice("message_time", [["normal", "Go away by themselves"], ["long", "Stay three times as long"], ["stay", "Stay until you close them"]])) : null,
+    heading("Listening"),
+    check("captions", "Show subtitles whenever a video has them", "Bebrow cannot make subtitles for a video that comes without."),
+    row("Voice for reading aloud", "Ctrl+Shift+U reads the page or the marked text. The voices are those of this computer; more can be added in its settings for speech.", voices),
+    row("Speed", "", choice2("reading_speed", [[0.5, "Half"], [0.75, "Slow"], [1, "Normal"], [1.25, "A little faster"], [1.5, "Fast"], [2, "Twice"], [3, "Three times"]])),
+    heading("With the keyboard"),
+    el("p", { className: "soft" }, "F1 finds any command and its shortcut. F6 goes from one part of the window to the next. F7 puts a text cursor on the page. Ctrl+Shift+L puts letters on everything that can be clicked. Ctrl+Shift+H lists the headings."),
+  ];
+}
+function choice2(name, options) {
+  const s = el("select", { onchange: () => set(name, +s.value) }, ...options.map(([v, t]) => el("option", { value: v, selected: data.values[name] === v }, t)));
+  return s;
+}
+
 function privacy() {
   const state = el("small", {}, data.info.listState);
   data.listLabel = state;
@@ -122,7 +160,10 @@ function privacy() {
     el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Lists"), state), button("Update now", () => ask("updateLists"))),
     data.info.smartscreen ? heading("Dangerous sites and files") : null,
     data.info.smartscreen ? check("smartscreen", "Warn with Microsoft Defender SmartScreen", "Checks pages and downloads against Microsoft's lists of known scams and malware. To do that, addresses of pages you open and details of files you download are sent to Microsoft. With this off, Bebrow gives no such warnings. Applies to pages you open from now on.") : null,
+    has("own_rules") ? el("div", { className: "row stack" }, el("div", { className: "text" }, el("label", { htmlFor: "own" }, "Rules of your own"), el("small", {}, "One to a line, in the form EasyList uses. “Hide something on this page” in the menu adds one for you.")),
+      el("textarea", { id: "own", rows: 4, spellcheck: false, value: data.values.own_rules, placeholder: "example.org##.banner", onchange: (e) => set("own_rules", e.target.value) })) : null,
     heading("Pages"),
+    has("https_only") ? check("https_only", "Open sites only with encryption", "Where a site has none, Bebrow asks first. Computers in your own network are left out.") : null,
     check("javascript", "Allow JavaScript", "Turning this off breaks many sites. You can allow it for single sites from the lock beside the address."),
     check("sound_needs_click", "No sound before you click or type on a page", data.info.platform === "windows" ? "Takes effect after a restart of Bebrow." : "Applies to pages you open from now on."),
     check("lite_mode", "Lite mode", "No autoplay, no web fonts, and large pictures load only when you click them."),
@@ -142,43 +183,59 @@ function passwords() {
 }
 
 function extensions() {
-  const list = el("div");
-  const note = el("div");
+  if (!data.info.extensions) return [el("p", {}, "Extensions do not work in this version of Bebrow yet.")];
+  const list = el("div"), known = el("div");
+  const act = (what, more = {}) => ask("extension", { act: what, ...more });
   const fill = async () => {
     const r = await ask("extensions");
     if (r.waiting) { setTimeout(fill, 300); return; }
     list.replaceChildren(...(r.items.length ? r.items.map((x) => {
       const id = `c${++ids}`;
-      const box = el("input", { type: "checkbox", id, checked: x.on, onchange: async () => { await ask("extension", { id: x.id, name: x.name, on: box.checked }); } });
-      return el("div", { className: "row check" }, box, el("label", { htmlFor: id }, el("span", {}, x.name), el("small", {}, x.id)),
-        x.popup ? button("Open", () => ask("extensionPage", { id: x.id })) : null, x.options ? button("Options", () => ask("extensionPage", { id: x.id, options: true })) : null, button("Remove", async () => { await ask("extension", { id: x.id, remove: true }); setTimeout(fill, 300); }));
-    }) : [el("p", { className: "empty" }, "No extensions.")]));
+      const box = el("input", { type: "checkbox", id, checked: x.on, onchange: () => act("switch", { id: x.id, name: x.name, on: box.checked }) });
+      const pin = el("input", { type: "checkbox", checked: x.pinned, onchange: () => act("pin", { id: x.id, on: pin.checked }) });
+      return el("div", { className: "row check" }, box, el("div", { className: "text" },
+        el("label", { htmlFor: id }, x.version ? `${x.name} ${x.version}` : x.name), x.about ? el("small", {}, x.about) : null, el("small", {}, `From ${x.from}.${x.update ? ` Version ${x.update} is there.` : ""}`),
+        x.rights.length ? el("details", {}, el("summary", {}, "What it may do"), el("ul", {}, ...x.rights.map((t) => el("li", {}, t)))) : null,
+        x.popup && x.on ? el("label", { className: "small" }, pin, "Show its button beside the address") : null),
+        el("div", { className: "buttons side" }, x.update ? button("Update", () => act("known", { key: x.key }), "main") : null, x.popup && x.on ? button("Open", () => act("open", { id: x.id })) : null,
+          x.options ? button("Options", () => act("options", { id: x.id })) : null, button("Remove", () => act("remove", { id: x.id }))));
+    }) : [el("p", { className: "empty" }, "No extensions yet.")]));
+    known.replaceChildren(...r.known.map((k) => row(k.name, k.about, k.busy ? el("span", { className: "soft" }, "Fetching…") : button("Add", () => act("known", { key: k.key })))));
+    known.previousSibling.hidden = !r.known.length;
+    look.hidden = !r.checked;
   };
-  if (!data.info.extensions) return [el("p", {}, "Extensions work in the Windows version only. The engine used here does not load them.")];
+  const look = button("Look for updates", () => act("check"));
+  look.hidden = true;
   pushed.extensions = fill;
   fill();
   return [
-    el("p", {}, "Bebrow runs extensions from a folder on this computer, the way developers load them. The Chrome and Edge stores cannot install into Bebrow."),
-    el("p", { className: "soft" }, "Extensions that work inside pages or block requests work. There is no toolbar button for them: Open shows what is behind that button in a tab. Those that need tab groups or open their own window do not work. Switching one off also clears what it saved. An extension can read the pages you visit, so add only ones you trust."),
-    note, list,
-    el("div", { className: "buttons" }, button("Add from folder…", async () => {
-      const r = await ask("addExtension");
-      if (r.said) note.replaceChildren(el("p", { className: "note" + (r.bad ? " bad" : "") }, r.said));
-      setTimeout(fill, 500);
-    })),
+    list,
+    el("div", { className: "buttons" }, button("Add from a file…", () => act("file")), button("Add from a folder…", () => act("folder")), look),
+    data.info.store ? heading("Chrome Web Store") : null,
+    data.info.store ? row("Get one from the store", "Google's store runs on Google's own terms. Its button for adding is made for Chrome and may say so.", button("Open the store", () => act("store"))) : null,
+    heading("Straight from their makers"), known,
+    el("p", { className: "soft" }, "An extension can see what its rights allow, often every page you visit, so add only ones you trust. Bebrow asks before each and shows what it will be able to do. Switching one off also clears what it saved. The engine has no side panels and does not tell extensions about tab groups or windows, so those that live from that do not work."),
   ];
 }
 
+const RIGHTS = { microphone: "microphone", camera: "camera", location: "location", notifications: "notifications", sensors: "motion sensors", clipboard: "clipboard", downloads: "several downloads in a row", files: "changing files", fonts: "list of fonts", midi: "music devices", windows: "placing windows", storage: "more storage", network: "devices in your network", programs: "programs on this computer" };
+
 function sites() {
-  const words = { javascript: "JavaScript", blocking: "blocking", lite: "lite mode", never_sleep: "stays awake", zoom: "zoom" };
+  const kept = Object.entries(data.permissions ?? {}).flatMap(([origin, all]) => Object.entries(all).map(([right, yes]) => [origin, right, yes]));
+  const words = { dark: "dark page", javascript: "JavaScript", blocking: "blocking", lite: "lite mode", never_sleep: "stays awake", zoom: "zoom" };
   const all = Object.entries(data.sites).sort(([a], [b]) => a.localeCompare(b));
-  if (!all.length) return [el("p", { className: "empty" }, "No choices for single sites yet. The lock beside the address has them for the site you are on.")];
+  if (!all.length && !kept.length) return [el("p", { className: "empty" }, "No choices for single sites yet. The lock beside the address has them for the site you are on.")];
   return [
     el("p", { className: "soft" }, "What you chose for single sites. Removing an entry brings back the ordinary settings there."),
     ...all.map(([host, c]) => {
       const r = el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, host),
         el("small", {}, Object.entries(c).map(([k, v]) => k === "zoom" ? `zoom ${Math.round(v * 100)}%` : k === "never_sleep" && v ? words[k] : `${words[k]} ${v ? "on" : "off"}`).join(", "))),
         button("Remove", () => { ask("forgetSite", { host }); delete data.sites[host]; r.remove(); }));
+      return r;
+    }),
+    kept.length ? heading("What sites may do") : null,
+    ...kept.map(([origin, right, yes]) => {
+      const r = row(origin, `${yes ? "Always" : "Never"}: ${RIGHTS[right] ?? right}`, button("Ask again", () => { ask("forgetRight", { origin, right }); delete data.permissions[origin][right]; r.remove(); }));
       return r;
     }),
   ];
@@ -236,9 +293,23 @@ async function settings(name) {
   data = await ask("settings");
   const at = SECTIONS.find(([k]) => k === name) ?? SECTIONS[0];
   document.title = "Settings";
-  const nav = el("nav", { "aria-label": "Settings" }, ...SECTIONS.map(([k, t]) => el("a", { href: `/${k}`, "aria-current": k === at[0] ? "page" : null, onclick: (e) => { e.preventDefault(); history.pushState(null, "", `/${k}`); show(k); } }, t)));
+  const find = searchBox("Search settings", (t) => findSetting(t.trim().toLowerCase(), at));
+  const nav = el("nav", { "aria-label": "Settings" }, find, ...SECTIONS.filter(([k]) => k !== "reading" || has("page_zoom")).map(([k, t]) => el("a", { href: `/${k}`, "aria-current": k === at[0] ? "page" : null, onclick: (e) => { e.preventDefault(); history.pushState(null, "", `/${k}`); show(k); } }, t)));
   main.className = "settings";
   main.replaceChildren(nav, el("section", {}, el("h1", {}, at[1]), ...at[2]().filter(Boolean)));
+}
+
+/** Every setting whose words hold what was typed, from all sections, each in its place under the section's name. */
+function findSetting(text, at) {
+  const section = main.querySelector("section");
+  if (!text) { section.replaceChildren(el("h1", {}, at[1]), ...at[2]().filter(Boolean)); return; }
+  const out = [];
+  for (const [k, title, make] of SECTIONS) {
+    if (k === "clear" || k === "extensions" || (k === "reading" && !has("page_zoom"))) { if (title.toLowerCase().includes(text)) out.push(row(title, "", button("Open", () => show(k)))); continue; }
+    const rows = make().filter((e) => e?.classList?.contains("row") && !e.hidden && ` ${e.textContent.toLowerCase()} ${title.toLowerCase()}`.includes(" " + text));
+    if (rows.length) out.push(heading(title), ...rows);
+  }
+  section.replaceChildren(el("h1", {}, "Found"), ...(out.length ? out : [el("p", { className: "empty" }, "No setting has these words.")]));
 }
 
 function show(name) {

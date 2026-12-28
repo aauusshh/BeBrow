@@ -10,6 +10,8 @@ static class ExtensionTests
     {
         Runner.Add(Extension_works_inside_pages_and_blocks_requests);
         Runner.Add(Extension_can_be_switched_off_and_removed);
+        Runner.Add(Extension_button_opens_its_window_and_knows_the_tab);
+        Runner.Add(Extension_comes_out_of_a_file);
     }
 
     static string Make(Tester t)
@@ -29,7 +31,8 @@ static class ExtensionTests
         Write("rules.json", """[{"id":1,"priority":1,"action":{"type":"block"},"condition":{"urlFilter":"unwanted-by-probe","resourceTypes":["script","image"]}}]""");
         Write("page.css", "h1{color:rgb(1,2,3)!important}");
         Write("page.js", "document.documentElement.dataset.probe='here';chrome.runtime.sendMessage('try',a=>document.documentElement.dataset.answer=a);chrome.storage.local.get('first').then(v=>{const f=v.first??String(Math.random());if(!v.first)chrome.storage.local.set({first:f});document.documentElement.dataset.first=f});");
-        Write("popup.html", "<title>Probe window</title><p>popup");
+        Write("popup.html", "<title>Probe window</title><body style='margin:0;width:300px;height:200px'><p id=p>popup<script src=popup.js></script>");
+        Write("popup.js", "chrome.tabs.query({active:true,currentWindow:true},t=>p.textContent=t[0]?.url??'none')");
         Write("options.html", "<title>Probe options</title><p id=o>options<script src=options.js></script>");
         Write("options.js", "chrome.storage.local.get('kept').then(v=>document.title='Probe options '+v.kept)");
         Write("back.js", """
@@ -79,7 +82,7 @@ static class ExtensionTests
     static async Task Add(Tester t)
     {
         await t.Start();
-        t.B.Pages.Add(t.W, Make(t), "Probe");
+        t.B.Extensions.Add(t.W, Make(t), "Probe");
         await t.Stop();
         await t.Start();
         Check(t.B.Engine.Extensions, "the engine knows of extensions");
@@ -117,12 +120,44 @@ static class ExtensionTests
         await Until(() => t.W.Current!.Title == "Probe options 5", "its options page", 8);
     }
 
+    /// <summary>The button shows the extension's own page in a small window, and that page is told which tab it was opened on.</summary>
+    static async Task Extension_button_opens_its_window_and_knows_the_tab(Tester t)
+    {
+        await Add(t);
+        await t.Open("http://docs01.test/other");
+        await t.Open("http://a.test/with");
+        await Until(() => t.B.Extensions.All.Any(x => x.Name == "Probe"), "the toolbar to know it", 10);
+        var x = t.B.Extensions.All.Single(e => e.Name == "Probe");
+        Check(x is { Opens: true, On: true }, "its button opens something");
+        t.B.Extensions.Pin(x.Id, true);
+        await Until(() => t.B.Extensions.All.Single().Pinned, "the button of its own", 5);
+        t.W.OpenExtension(t.B.Extensions.All.Single());
+        await Until(() => t.W.Panel is ExtensionWindow { Said.Length: > 0 }, "the window", 10);
+        Same(((ExtensionWindow)t.W.Panel!).Said, "http://a.test/with", "the tab it is asked about");
+        var box = t.W.Panel.Client;
+        Check(Math.Abs(box.Width - t.W.S(300)) <= t.W.S(30) && Math.Abs(box.Height - t.W.S(200)) <= t.W.S(40), $"as large as its page: {box.Width} x {box.Height}");
+        t.W.CloseFlyout();
+    }
+
+    static async Task Extension_comes_out_of_a_file(Tester t)
+    {
+        await Add(t);
+        var zip = Path.Combine(t.NewFolder("zip"), "Second.zip");
+        var from = Make(t);
+        File.WriteAllText(Path.Combine(from, "manifest.json"), File.ReadAllText(Path.Combine(from, "manifest.json")).Replace("\"Probe\"", "\"Second\""));
+        System.IO.Compression.ZipFile.CreateFromDirectory(from, zip);
+        t.B.Extensions.AddFile(t.W, zip);
+        await Until(() => Dialog.Front is { Title: "Add this extension?" }, "the question", 8);
+        Dialog.Front!.Default!.Click();
+        for (var i = 0; !(await List(t)).Any(x => x.Name == "Second"); i++) { Check(i < 40, "added: " + t.W.Toast.Text); await Wait(300); }
+    }
+
     static async Task Extension_can_be_switched_off_and_removed(Tester t)
     {
         await Site.Page("/with", "<title>with</title><h1 id=h>x</h1>", "text/html; charset=utf-8");
         await Add(t);
-        JsonMap Listed() => ((JsonList)((JsonMap)t.B.Pages.Extensions())["items"]!).Cast<JsonMap>().Single();
-        async Task<JsonMap> Shown() { for (var i = 0; ; i++) { if (((JsonMap)t.B.Pages.Extensions()).ContainsKey("items")) { t.B.Pages.Extensions(); await Wait(300); return Listed(); } if (i > 40) throw new Wrong("no list"); await Wait(100); } }
+        JsonMap Listed() => ((JsonList)(t.B.Extensions.ForPage())["items"]!).Cast<JsonMap>().Single();
+        async Task<JsonMap> Shown() { for (var i = 0; ; i++) { if ((t.B.Extensions.ForPage()).ContainsKey("items")) { t.B.Extensions.ForPage(); await Wait(300); return Listed(); } if (i > 40) throw new Wrong("no list"); await Wait(100); } }
         var x = await Shown(); // and none of the engine's own parts
         Check(x.Text("name") == "Probe" && x.Flag("on") && x.Flag("popup") && x.Flag("options"), Json.Write(x));
         var id = x.Text("id");
@@ -130,7 +165,7 @@ static class ExtensionTests
         foreach (var on in (bool[])[true, false, true, false])
         {
             var done = false;
-            t.B.Pages.Switch(id, "Probe", on, () => done = true);
+            t.B.Extensions.Switch(id, "Probe", on, () => done = true);
             await Until(() => done, "the switch", 8);
             var tab = await t.Open("http://a.test/with");
             Same(await Is(tab, "!!document.documentElement.dataset.probe"), on, "whether its script runs in pages");
@@ -139,7 +174,7 @@ static class ExtensionTests
             Check(x.Text("id") == id && x.Text("name") == "Probe" && x.Flag("on") == on, Json.Write(x));
         }
         File.WriteAllLines(Path.Combine(Runner.Out, "kept.txt"), kept);
-        t.B.Pages.Remove(id);
+        t.B.Extensions.Remove(id);
         await Until(() => !Directory.EnumerateDirectories(t.B.ExtensionsFolder).Any(), "its folder to be gone", 8);
         Check(!(await List(t)).Any(e => e.Name == "Probe"), "gone from the engine too");
     }

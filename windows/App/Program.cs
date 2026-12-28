@@ -31,6 +31,7 @@ static unsafe class Program
         Win.SetDefaultDllDirectories(0x1000); // system and program folders only, never the folder Bebrow was started from
         var isPrivate = false;
         string? folder = null;
+        var app = "";
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i];
@@ -38,6 +39,8 @@ static unsafe class Program
             else if (a == "--version") { Console.WriteLine($"Bebrow {Browser.Version}"); return 0; }
             else if (a.StartsWith("--data-dir=", StringComparison.Ordinal)) folder = a["--data-dir=".Length..];
             else if (a == "--data-dir" && i + 1 < args.Length) folder = args[++i];
+            else if (a.StartsWith("--profile=", StringComparison.Ordinal) && Profiles.Clean(a["--profile=".Length..]) is { Length: > 0 } profile) (folder, Profiles.Mine) = (Profiles.DataOf(profile), profile);
+            else if (a.StartsWith("--app=", StringComparison.Ordinal) && Address.FromArgument(a["--app=".Length..]) is var site && (site.StartsWith("https://", StringComparison.Ordinal) || site.StartsWith("http://", StringComparison.Ordinal))) app = site;
             else if (a.StartsWith("--trace=", StringComparison.Ordinal)) Trace.File = a["--trace=".Length..];
             else if (a.StartsWith("--after=", StringComparison.Ordinal) && int.TryParse(a["--after=".Length..], out var pid)) WaitFor(pid);
             else if (a == "--quit") { Tell("quit"); return 0; }
@@ -45,7 +48,7 @@ static unsafe class Program
         }
         urls.RemoveAll(NotFromOutside);
         _folder = Path.GetFullPath(folder ?? Files.Data);
-        _listener = "BebrowListener-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_folder.ToUpperInvariant())))[..20];
+        _listener = ListenerOf(_folder);
         if (args.Contains("--quit-running")) { Tell("quit"); return 0; }
 
         // One Bebrow per data folder. A second start hands its addresses to the first.
@@ -55,7 +58,7 @@ static unsafe class Program
         catch (AbandonedMutexException) { mine = true; }
         if (!mine)
         {
-            var message = new JsonMap { ["private"] = isPrivate };
+            var message = new JsonMap { ["private"] = isPrivate, ["app"] = app };
             var list = new JsonList();
             list.AddRange(urls);
             message["urls"] = list;
@@ -77,7 +80,7 @@ static unsafe class Program
         if (folder is null && OldVersion.Found(Files.OldData, _folder)) Import();
         var b = new Browser(_folder);
         Listen();
-        b.Start(urls, isPrivate);
+        b.Start(urls, isPrivate, app);
         Win.Loop();
         Later.Stop();
         only.ReleaseMutex();
@@ -119,7 +122,7 @@ static unsafe class Program
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
         start.ArgumentList.Add($"--after={Environment.ProcessId}");
-        foreach (var a in _args.Where(a => a.StartsWith("--data-dir", StringComparison.Ordinal))) start.ArgumentList.Add(a);
+        foreach (var a in _args.Where(a => a.StartsWith("--data-dir", StringComparison.Ordinal) || a.StartsWith("--profile=", StringComparison.Ordinal))) start.ArgumentList.Add(a);
         if (_args.SkipWhile(a => a != "--data-dir").Skip(1).FirstOrDefault() is { } f && _args.Contains("--data-dir")) start.ArgumentList.Add(f);
         Process.Start(start);
     }
@@ -141,6 +144,11 @@ static unsafe class Program
     public static List<Exception> Errors { get; } = [];
 
     // -- one Bebrow at a time ---------------------------------------------------------------------------------------------
+
+    static string ListenerOf(string folder) => "BebrowListener-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folder.ToUpperInvariant())))[..20];
+
+    /// <summary>Does a Bebrow use this data folder now?</summary>
+    public static bool IsRunning(string folder) => Win.FindWindowExW(-3, 0, ListenerOf(Path.GetFullPath(folder)), null) != 0;
 
     static bool Tell(string text)
     {
@@ -179,6 +187,7 @@ static unsafe class Program
         // From another program of this user, so read it as carefully as anything from outside.
         var urls = got.List("urls").OfType<string>().Select(Address.FromArgument).Where(u => u.Length > 0 && !NotFromOutside(u)).Take(50).ToList();
         var isPrivate = got.Flag("private");
+        if (Address.FromArgument(got.Text("app")) is var site && (site.StartsWith("https://", StringComparison.Ordinal) || site.StartsWith("http://", StringComparison.Ordinal))) { Later.Run(() => { if (!Browser.Me.Quitting) Browser.Me.OpenApp(site); }); return 1; }
         Browser.Me.FromOutside(urls, isPrivate);
         return 1;
     }

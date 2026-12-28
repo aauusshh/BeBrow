@@ -305,7 +305,7 @@ static class SleepTests
         var tab = await t.Open(t.Local + "/chat");
         await Click(tab, "b");
         await t.Asked("notifications");
-        t.Answer("Allow");
+        t.Allow();
         await t.Open("http://docs03.test/");
         Check(tab.Keep.HasFlag(Why.Notify));
     }
@@ -357,7 +357,7 @@ static class SleepTests
         for (var i = 0; i < 2 && tab.Title != "on"; i++)
         {
             await Until(() => t.W.Info.Visible || tab.Title == "on", "the question");
-            if (t.W.Info.Visible) t.Answer("Allow");
+            if (t.W.Info.Visible) t.Allow();
             await Wait(400);
         }
         await Until(() => tab.Title == "on", "the camera");

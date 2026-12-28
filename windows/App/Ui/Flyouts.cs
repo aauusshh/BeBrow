@@ -124,7 +124,7 @@ sealed class CostFlyout : Flyout
     }
 
     readonly Scroller _list;
-    readonly Label _title, _asleep;
+    readonly Label _title, _asleep, _present;
     readonly TextButton _all;
     readonly List<Row> _under = [];
     readonly Label _total, _totalFigure, _live;
@@ -151,13 +151,14 @@ sealed class CostFlyout : Flyout
         _total = Root.Add(new Label("In all", Font.Strong));
         _totalFigure = Root.Add(new Label("", Font.Strong) { Align = Align.Right });
         _asleep = Root.Add(new Label("", soft: true) { Wrap = true });
+        _present = Root.Add(new Label("", Font.Small, true) { Wrap = true });
         _live = Root.Add(new Label("Tabs kept live"));
         _limit = Root.Add(LiveTabs.Button(w, Refresh));
         _all = Root.Add(new TextButton("Sleep all other tabs", () => { w.SleepOthers(); }));
         _limitNote = Root.Add(new CheckBox("Show on each tab", w.Browser.Settings.On("show_tab_cost"), on => w.Browser.Settings["show_tab_cost"] = on));
         Refresh();
         var n = Math.Clamp(_list.Kids.Count, 1, 9);
-        Hang(S(420), S(56) + n * S(38) + S(12) + (_under[2].Visible ? 3 : 2) * S(30) + S(38) + S(108));
+        Hang(S(420), S(56) + n * S(38) + S(12) + (_under[2].Visible ? 3 : 2) * S(30) + S(38) + S(108) + S(36));
         Focus(_list.Kids.FirstOrDefault() ?? _all, false);
         w.Browser.Manager.Measure(Refresh);
     }
@@ -199,6 +200,8 @@ sealed class CostFlyout : Flyout
         foreach (var u in _under) (u.Name, u.Role) = ($"{u.Left}, {u.Memory}", Role.Text);
         _under[1].Tip = "The engine's main, graphics, network and sound processes";
         _totalFigure.Name = Address.Bytes(s.Total);
+        // People compare the figure with the Task Manager, which counts something else.
+        _present.Name = s.Present > 0 ? $"The Task Manager shows about {Address.Bytes(s.Present)} for all of this together, because it leaves out what Windows has moved out of memory." : "";
         var asleep = tabs.Count(t => !t.Awake);
         _asleep.Name = asleep == 0 ? "" : m.GivenBack > 0 ? $"{asleep} asleep, about {Address.Bytes(m.GivenBack)} given back" : $"{asleep} asleep";
         _live.Name = m.Rules.LiveLimit < W.Browser.Settings.LiveLimit ? $"Tabs kept live, {m.Rules.LiveLimit} on battery" : "Tabs kept live";
@@ -219,7 +222,9 @@ sealed class CostFlyout : Flyout
         var limitW = _limit.Wants(Canvas);
         _limit.Box = Rect.At(width - m - limitW, y, limitW, S(32));
         _live.Box = Rect.At(m + S(10), y, width - 2 * m - S(18) - limitW, S(32));
-        y -= S(44);
+        y -= S(38);
+        _present.Box = Rect.At(m + S(10), y, width - 2 * m - S(20), S(34));
+        y -= S(36);
         _total.Box = Rect.At(m + S(10), y, S(60), S(30));
         _totalFigure.Box = Rect.At(width - m - S(110), y, S(100), S(30));
         _asleep.Box = Rect.At(m + S(70), y + S(7), width - 2 * m - S(180), S(20));

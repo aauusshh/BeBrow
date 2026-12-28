@@ -51,6 +51,16 @@ sealed unsafe partial class MainWindow
             (true, false, false, 'M') => ToggleMute,
             (false, false, false, 0x78) => ToggleReader,
             (false, false, false, 0x7A) => ToggleFull,
+            (false, false, false, 0x70) => FindCommand,
+            (false, false, false, 0x76) => ToggleCaret,
+            (true, false, true, 'L') => ShowHints,
+            (true, false, true, 'U') => ReadAloud,
+            (true, false, true, 'H') => Headings,
+            (true, false, true, 'E') when t is { Web: true } => () => ReadLater(t.Url, t.Label),
+            (true, false, false, 0xDC or 0xE2) => ToggleSplit,
+            (true, false, true, 0xDC or 0xE2) => SwapSides,
+            (false, true, true, 'O') when Beside is { } other => () => { OtherHalf(other); FocusPage(); },
+            (false, true, true, 'G') when t is { Pinned: false, Blank: false } => () => EditGroup(NewGroup([t])),
             (true, false, false, 'P') => PrintPage,
             (true, false, false, 'S') => SavePage,
             (true, false, true, 'S') => SleepOthers,
@@ -193,10 +203,32 @@ sealed unsafe partial class MainWindow
         Switch("Allow JavaScript", s.JavaScriptOn(t.Host), "javascript", s.On("javascript"));
         Switch("Lite mode", s.LiteOn(t.Host), "lite", s.On("lite_mode"));
         Switch("Never put to sleep", s.Site(t.Host, "never_sleep") is true, "never_sleep", false);
-        var given = Browser.GrantedTo(t.Origin).ToList();
-        if (given.Count > 0) items.Add(Item.Separator);
-        foreach (var (kind, yes) in given) items.Add(new($"{(yes ? "May" : "May not")} {Word(kind)}. Ask again", () => Browser.Forget(t.Origin, kind)));
+        if (s.On("dark_pages")) Switch("Dark page", s.Site(t.Host, "dark") is not false, "dark", true);
+        items.Add(Item.Separator);
+        var given = Browser.GrantedTo(t.Origin, t.Private).ToList();
+        foreach (var (kind, yes, always) in given)
+            items.Add(new($"{(yes ? "May" : "May not")} {Word(kind)}{(always ? "" : " until you close Bebrow")}") { Sub = () => Answers(t, kind, yes, always) });
+        items.Add(new(given.Count > 0 ? "Other permissions" : "Permissions") { Sub = () => [.. Common.Where(k => given.All(g => g.Kind != k)).Select(k => new Item(char.ToUpperInvariant(Word(k)[0]) + Word(k)[1..]) { Sub = () => Answers(t, k, null, false) })] });
         Menu.Under(Address.Site, items);
+    }
+
+    static readonly P[] Common = [P.COREWEBVIEW2_PERMISSION_KIND_CAMERA, P.COREWEBVIEW2_PERMISSION_KIND_MICROPHONE, P.COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION, P.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, P.COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ, P.COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS];
+
+    /// <summary>The answers a site can have to one of its questions.</summary>
+    List<Item> Answers(Tab t, P kind, bool? yes, bool always)
+    {
+        var o = t.Origin;
+        var keep = !t.Private && Settings.MayKeep(o);
+        void Set(bool? to, bool good)
+        {
+            if (to is { } sure) Browser.Grant(o, kind, sure, good); else Browser.Forget(o, kind);
+            Toast.Say(to is null ? "This site will ask again" : "This counts from the next time the site asks. Reload the page if it already did.");
+        }
+        return
+        [
+            new("Ask", () => Set(null, false)) { Checked = yes is null }, new("Allow until Bebrow closes", () => Set(true, false)) { Checked = yes == true && !always }, new("Always allow", () => Set(true, true)) { Checked = yes == true && always, Enabled = keep },
+            new("Block until Bebrow closes", () => Set(false, false)) { Checked = yes == false && !always }, new("Always block", () => Set(false, true)) { Checked = yes == false && always, Enabled = keep },
+        ];
     }
 
     // -- questions from pages ---------------------------------------------------------------------------------------------------------
@@ -218,16 +250,25 @@ sealed unsafe partial class MainWindow
         }
         if (_question == q && Info.Visible) return;
         _question = q;
-        void Answer(bool? yes)
+        // Not kept in a private window, nor for a connection on which anybody could pose as the site.
+        var keep = !t.Private && Settings.MayKeep(q.Origin) && Browser.RightName(q.Kind) is not null;
+        void Answer(bool? yes, bool always = false)
         {
             if (t.Questions.Remove(q))
             {
-                if (yes is { } sure) Browser.Grant(q.Origin, q.Kind, sure);
+                if (yes is { } sure) Browser.Grant(q.Origin, q.Kind, sure, always);
                 q.Answer(yes ?? false);
             }
             ShowQuestion();
         }
-        Info.Ask($"{A.ShownHost(A.Host(q.Origin))} wants to {Word(q.Kind)}. Your answer lasts until you close Bebrow.", [("Block", () => Answer(false)), ("Allow", () => Answer(true))], () => Answer(null));
+        void Block()
+        {
+            Answer(false);
+            if (keep) Toast.Say("Blocked until you close Bebrow", "Always block", () => Browser.Grant(q.Origin, q.Kind, false, true), 8);
+        }
+        var what = $"{A.ShownHost(A.Host(q.Origin))} wants to {Word(q.Kind)}.";
+        if (keep) Info.Ask(what, [("Block", Block), ("Allow this time", () => Answer(true)), ("Always allow", () => Answer(true, true))], () => Answer(null));
+        else Info.Ask($"{what} Your answer lasts until you close Bebrow.", [("Block", Block), ("Allow", () => Answer(true))], () => Answer(null));
     }
 
     Action? _forgetOther;
@@ -382,10 +423,10 @@ sealed unsafe partial class MainWindow
     {
         if (Current is not { Page: { } p } t) return;
         var now = p.Zoom;
-        t.Zoom(step == 0 ? 1 : step > 0 ? Zooms.FirstOrDefault(z => z > now + .01, now) : Zooms.LastOrDefault(z => z < now - .01, now));
+        t.Zoom(step == 0 ? t.UsualZoom : step > 0 ? Zooms.FirstOrDefault(z => z > now + .01, now) : Zooms.LastOrDefault(z => z < now - .01, now));
     }
 
-    public void Zoomed(Tab t, double z) { if (t == Current) Toast.Say($"Zoom {z * 100:0}%", z == 1 ? "" : "Reset", () => Zoom(0), 2); }
+    public void Zoomed(Tab t, double z) { if (t == Current) Toast.Say($"Zoom {z * 100:0}%", Math.Abs(z - t.UsualZoom) < 0.005 ? "" : "Reset", () => Zoom(0), 2); }
 
     void ToggleReader() => Current?.ToggleReader(() => Toast.Say("No article was found on this page"));
     void ToggleMute() => Current?.Mute(!Current.Muted);
@@ -496,8 +537,10 @@ sealed unsafe partial class MainWindow
 
     public void PageFullScreen(Tab t, bool on)
     {
-        if (t != Current && on) return;
+        if (t != Current && on) { if (t != Beside) return; OtherHalf(t); }
+        var beside = Beside ?? (_fullPage ? Current?.Partner : null);
         _fullPage = on;
+        if (beside?.Page is { Gone: false } other) { if (on) other.Visible = false; else beside.ShowPage(); }
         SetFull(on);
         if (on) Toast.Say("Press Esc to leave full screen", seconds: 3); else Toast.Hide();
     }
@@ -600,6 +643,7 @@ sealed unsafe partial class MainWindow
     public void OpenDownload(Download d)
     {
         if (!d.Exists) return;
+        if (d.Path.EndsWith(".crx", StringComparison.OrdinalIgnoreCase)) { Browser.Extensions.AddFile(this, d.Path); return; }
         if (!d.RunsCode) { Win.Open(d.Path); return; }
         Dialog.Ask(this, "Open this file?", $"{d.Name} can run a program.", $"It came from {A.ShownHost(A.Host(d.Url))}. Open it only if you know who made it and expected to get it.", [("Cancel", null), ("Open", () => Win.Open(d.Path))]);
     }
@@ -641,6 +685,9 @@ sealed unsafe partial class MainWindow
             new("Duplicate", () => w.ShowTab(w.RestoreTab(t.ToJson(), w.Tabs.IndexOf(t) + 1))) { Enabled = !t.Blank },
             new(t.Pinned ? "Unpin" : "Pin", () => w.Pin(t)),
         };
+        if (!t.Pinned) items.Add(new("Group") { Sub = () => w.GroupItems(t) });
+        if (t.Partner is not null) items.Add(new("One page again", () => { w.ShowTab(t); w.EndSplit(); }));
+        else if (w.Current is { Blank: false } front && front != t && !t.Blank) items.Add(new("Show beside the tab in front", () => w.ShowBeside(t)));
         if (t.Page is not null && t.Awake) items.Add(new(t.Muted ? "Unmute" : "Mute", () => t.Mute(!t.Muted), "Ctrl+M"));
         items.Add(Item.Separator);
         if (t.Awake && !t.Visible && !t.Blank) items.Add(new("Put to sleep now", () => w.SleepOne(t)));
@@ -684,7 +731,13 @@ sealed unsafe partial class MainWindow
             items.Add(new("Open link in new tab", () => NewTab(r.Link, true, t)));
             items.Add(new("Open link in new window", () => Browser.NewWindow(Private, [r.Link])));
             if (!Private) items.Add(new("Open link in private window", () => Browser.NewWindow(true, [r.Link])));
+            if (r.Link.StartsWith("http", StringComparison.Ordinal))
+            {
+                items.Add(new("Open link beside this page", () => { if (t == Current) OpenBeside(r.Link); }) { Enabled = Beside is null });
+                items.Add(new("Keep link for later", () => ReadLater(r.Link, r.LinkText)));
+            }
             items.Add(new("Copy link", () => Win.Copy(Hwnd, r.Link)));
+            if (CleanLink.Of(r.Link) != r.Link) items.Add(new("Copy link without tracking", () => CopyClean(r.Link)));
             Add(Own("saveLinkAs", "Save link as…"));
             Rule();
         }
@@ -723,7 +776,9 @@ sealed unsafe partial class MainWindow
             if (!t.Internal)
             {
                 items.Add(new(t.Reader ? "Leave reader view" : "Reader view", ToggleReader, "F9"));
+                items.Add(new(t.Aloud ? "Stop reading aloud" : "Read aloud", ReadAloud, "Ctrl+Shift+U"));
                 items.Add(new("Translate with Google", Translate) { Enabled = CanTranslate });
+                items.Add(new("Hide something on this page…", HideSomething));
                 items.Add(new("Save page as…", SavePage, "Ctrl+S"));
                 items.Add(new("Save as PDF…", SavePdf));
                 items.Add(new("Save as picture…", SavePicture));
@@ -738,13 +793,50 @@ sealed unsafe partial class MainWindow
         while (items.Count > 0 && items[^1].Line) items.RemoveAt(items.Count - 1);
         if (items.Count == 0) { r.Nothing(); return; }
         // The place is given in the page's own pixels, which are the window's.
-        var at = ToScreen(Area.Left + r.X, Area.Top + r.Y);
+        var at = ToScreen(Half(t).Left + r.X, Half(t).Top + r.Y);
         Later.Run(() => Menu.Show(this, items, at, closed: () => Later.After(50, () => { if (!did) r.Nothing(); })));
     }
 
-    public void MainMenu()
+    public void MainMenu() { if (!_full) Menu.Under(_menu, MainItems(), true); }
+
+    /// <summary>All commands in one list to search, those with a menu of their own written out.</summary>
+    public void FindCommand()
     {
         if (_full) return;
+        Open(() => new CommandSearch(this, _menu, Commands()), typeof(CommandSearch));
+    }
+
+    public List<Item> Commands()
+    {
+        var t = Current;
+        List<Item> all =
+        [
+            new("Go to the address field", FocusAddress, "Ctrl+L"), new("Next tab", () => StepTab(1), "Ctrl+Tab"), new("Previous tab", () => StepTab(-1), "Ctrl+Shift+Tab"), new("Last tab", () => Nth(-1), "Ctrl+9"),
+            new("Close tab", () => { if (t is not null) AskClose(t); }, "Ctrl+W"), new("Reopen closed tab", Reopen, "Ctrl+Shift+T") { Enabled = Closed.Count > 0 }, new("Close window", AskCloseWindow, "Ctrl+Shift+W"),
+            new("Back", GoBack, "Alt+Left") { Enabled = t?.CanBack == true }, new("Forward", GoForward, "Alt+Right") { Enabled = t?.CanForward == true }, new("Reload", () => t?.Reload(), "Ctrl+R") { Enabled = t is { Blank: false } },
+            new("Reload without the cache", () => t?.Reload(true), "Ctrl+Shift+R") { Enabled = t is { Blank: false } }, new("Bookmark this page", ToggleBookmark, "Ctrl+D") { Enabled = t is { Web: true } },
+            new("Zoom in", () => Zoom(1), "Ctrl++") { Enabled = Live }, new("Zoom out", () => Zoom(-1), "Ctrl+-") { Enabled = Live }, new("Usual zoom", () => Zoom(0), "Ctrl+0") { Enabled = Live },
+            new("What tabs cost", ToggleCosts, "Shift+Esc"), new("Mute or unmute this tab", ToggleMute, "Ctrl+M") { Enabled = Live }, new("Open file", OpenFile, "Ctrl+O"), new("Clear browsing data", () => OpenInternal("settings/clear"), "Ctrl+Shift+Delete"),
+            new("Move to the next part of the window", () => CycleFocus(false), "F6"),
+        ];
+        void Add(List<Item> items, string before)
+        {
+            foreach (var i in items)
+            {
+                if (i.Line || i.Changing || !i.Enabled || i.Row is not null) continue;
+                if (i.Sub is { } sub) Add(sub(), i.Text);
+                else if (before is "Profiles" && i.Icon is "person") all.Add(new("Profile: " + i.Text, i.Run!) { Checked = i.Checked });
+                else if (i.Run is not null && all.All(x => x.Text != i.Text)) all.Add(before is "Show" ? new($"Show {char.ToLowerInvariant(i.Text[0])}{i.Text[1..]}", i.Run, i.Keys) { Checked = i.Checked } : i);
+            }
+        }
+        Add(MainItems(), "");
+        foreach (var (key, name) in ((string, string)[])[("general", "General"), ("tabs", "Tabs and memory"), ("reading", "Reading and seeing"), ("privacy", "Privacy and protection"), ("passwords", "Passwords and forms"), ("extensions", "Extensions"), ("sites", "Sites"), ("about", "About")])
+            all.Add(new($"Settings: {name}", () => OpenInternal("settings/" + key)));
+        return [.. all.Where(i => i.Enabled).OrderBy(i => i.Text, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    List<Item> MainItems()
+    {
         var s = Browser.Settings;
         var t = Current;
         var live = t is { Page: { Gone: false }, Problem: null };
@@ -752,34 +844,47 @@ sealed unsafe partial class MainWindow
         var items = new List<Item>
         {
             new("New tab", () => NewTab(), "Ctrl+T"), new("New window", () => Browser.NewWindow(), "Ctrl+N"), new("New private window", () => Browser.NewWindow(true), "Ctrl+Shift+N"),
+            new("Profiles") { Sub = () => Profiles.Items(this) },
             Item.Separator,
             new("Search open tabs", SearchTabs, "Ctrl+Shift+A"), new("Sleep all other tabs", SleepOthers, "Ctrl+Shift+S") { Enabled = Browser.Tabs.Any(x => x.Awake && !x.Visible && !x.Blank) },
             new("Tidy up tabs") { Sub = () => [
-                new("Put the same sites together", SameSitesTogether) { Enabled = Mixed },
+                new("Put the same sites together", SameSitesTogether) { Enabled = Mixed }, new("Make groups of the same sites", GroupSites),
                 new(doubles > 1 ? $"Close {doubles} duplicates" : "Close duplicates", CloseDoubles) { Enabled = doubles > 0 },
                 new("Bookmark all tabs", BookmarkAll, "Ctrl+Shift+D") { Enabled = Tabs.Any(x => x.Web) }] },
+            new("Side by side") { Sub = SplitItems },
             Item.Separator,
             new("Bookmarks", () => OpenInternal("bookmarks"), "Ctrl+B"), new("History", () => OpenInternal("history"), "Ctrl+H"), new("Downloads", () => OpenInternal("downloads"), "Ctrl+J"),
-            new("Recently closed") { Sub = ClosedOnes },
+            new("Read later") { Sub = LaterItems, Changing = true },
+            new("Recently closed") { Sub = ClosedOnes, Changing = true },
             Item.Separator,
             new("") { Row = () => new ZoomRow(this) },
             new("Find in page", OpenFind, "Ctrl+F") { Enabled = live },
             new("Print…", PrintPage, "Ctrl+P") { Enabled = live },
             new("This page") { Enabled = live, Sub = () => [
                 new(t!.Reader ? "Leave reader view" : "Reader view", ToggleReader, "F9"), new("Translate with Google", Translate) { Enabled = CanTranslate }, new("Video in a small window", SmallVideo),
-                new("Open in another browser") { Enabled = t.Web, Sub = () => OtherBrowsersMenu(t.Url) },
+                new("Hide something on this page…", HideSomething) { Enabled = t.Web },
+                Item.Separator,
+                new("Copy address without tracking", () => CopyClean(t.Url)) { Enabled = t.Web }, new("QR code for a phone", ShowQr) { Enabled = t.Web }, new("Keep for later", () => ReadLater(t.Url, t.Label), "Ctrl+Shift+E") { Enabled = t.Web },
+                new("Make it a window of its own…", () => SiteApp.Ask(this)) { Enabled = t.Web && !Private }, new("Open in another browser") { Enabled = t.Web, Changing = true, Sub = () => OtherBrowsersMenu(t.Url) },
+                Item.Separator,
                 new("Save page as…", SavePage, "Ctrl+S"), new("Save as PDF…", SavePdf), new("Save as picture…", SavePicture), new("View source", () => NewTab("view-source:" + t.Url, after: t), "Ctrl+U"), new("Developer tools", DevTools, "F12")] },
             Item.Separator,
+            new("Read and move about") { Enabled = live, Sub = () => [
+                new(t!.Aloud ? "Stop reading aloud" : "Read aloud", ReadAloud, "Ctrl+Shift+U"), new("Headings of this page…", Headings, "Ctrl+Shift+H"), new("Letters on links and buttons", ShowHints, "Ctrl+Shift+L"),
+                new("Text cursor", ToggleCaret, "F7") { Checked = t.Caret }, Item.Separator, new("Reading and seeing settings", () => OpenInternal("settings/reading"))] },
             new("Show") { Sub = () => [
                 new("Bookmarks bar", () => s["bookmarks_bar"] = !Marks.Wanted, "Ctrl+Shift+B") { Checked = Marks.Wanted },
                 new("Tabs down the side", () => s["tab_layout"] = Strip.Side ? "top" : "side") { Checked = Strip.Side },
                 new("What each tab costs", () => s["show_tab_cost"] = !Strip.ShowCost) { Checked = Strip.ShowCost },
                 new("Full screen", ToggleFull, "F11")] },
             new("Lite mode", ToggleLite) { Checked = s.On("lite_mode") },
+            new("Extensions", () => OpenInternal("settings/extensions")),
             new("Settings", () => OpenInternal("settings"), "Ctrl+,"),
+            new("Find a command…", FindCommand, "F1") { Changing = true },
             new("Quit Bebrow", AskQuit),
         };
-        Menu.Under(_menu, items, true);
+        if (Playing() is { Count: > 0 }) items.Insert(items.FindIndex(i => i.Text == "Tidy up tabs"), new("Playing sound") { Sub = Playing, Changing = true });
+        return items;
     }
 
     sealed class ZoomRow : Element
@@ -845,6 +950,8 @@ sealed unsafe partial class MainWindow
         }
         else if (name == "show_tab_cost") { Strip.ShowCost = Browser.Settings.On(name); Strip.Redraw(); }
         else if (name is "blocking" or "javascript") Sync();
+        else if (name == "interface_size") { TakeTextSize(); CloseFlyout(); }
+        else if (name == "less_motion") Strip.Update();
     }
 
     const string NoRoom = "Bebrow cannot save your tabs, history and settings. The disk may be full, or another program holds Bebrow's files.";
@@ -875,6 +982,7 @@ sealed unsafe partial class MainWindow
 
     void Dropped(nint drop)
     {
-        foreach (var path in Win.DroppedFiles(drop).Take(20)) NewTab(new Uri(path).AbsoluteUri);
+        foreach (var path in Win.DroppedFiles(drop).Take(20))
+            if (path.EndsWith(".crx", StringComparison.OrdinalIgnoreCase)) Browser.Extensions.AddFile(this, path); else NewTab(new Uri(path).AbsoluteUri);
     }
 }

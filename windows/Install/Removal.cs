@@ -54,7 +54,7 @@ public sealed class Removal
     string[] DownloadFolders()
     {
         var got = new List<string> { Shell.DownloadsFolder };
-        foreach (var f in (string[])[_at.Data, _at.OldData])
+        foreach (var f in (string[])[_at.Data, _at.OldData, .. Directory.Exists(_at.Profiles) && !Links.IsLink(_at.Profiles) ? Directory.GetDirectories(_at.Profiles) : []])
             if (Files.ReadJson(Path.Combine(f, "settings.json")) is JsonMap m && m.Text("download_dir") is { Length: > 0 } d && Path.IsPathFullyQualified(d)) got.Add(d);
         return [.. got];
     }
@@ -84,7 +84,8 @@ public sealed class Removal
             else
             {
                 Folder("Your browsing data", note, _at.Data, Footprint.Data, downloads);
-                Folder("Data of version 0.1", "", _at.OldData, Footprint.OldData, [.. downloads, _at.Data]);
+                Folder("Your other profiles", "The same for each profile you made.", _at.Profiles, [.. Footprint.Data.Select(n => @"*\" + n)], downloads);
+                Folder("Data of version 0.1", "", _at.OldData, Footprint.OldData, [.. downloads, _at.Data, _at.Profiles]);
             }
             Folder("More data of version 0.1", "", _at.OldRoaming, Footprint.OldRoaming, downloads);
         }
@@ -104,7 +105,7 @@ public sealed class Removal
         }
         foreach (var (path, size, folder) in s.Mine) g.Things.Add(new(folder ? "Folder" : "File", path, size));
         // The data of 0.2 lies inside the folder of 0.1 and has its own place in the list.
-        Others.AddRange(s.Others.Where(o => !o.Equals(_at.Data, StringComparison.OrdinalIgnoreCase)));
+        Others.AddRange(s.Others.Where(o => !o.Equals(_at.Data, StringComparison.OrdinalIgnoreCase) && !o.Equals(_at.Profiles, StringComparison.OrdinalIgnoreCase)));
         if (g.Things.Count > 0 || s.Folders.Count > 0 && s.Others.Count == 0) Groups.Add(g);
     }
 

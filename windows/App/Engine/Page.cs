@@ -56,6 +56,8 @@ sealed unsafe class Page : IDisposable
     public Action<string>? Hovered, Message;
     public Action<NewWindow, Action<Page?>>? WindowAsked;
     public Action<Transfer, Action<string?>>? Download;
+    /// <summary>(address) True: this file is the engine's own business, such as an extension that its store installs.</summary>
+    public Func<string, bool>? EngineTakes;
     public Action<MenuRequest>? MenuAsked;
     public Func<int, bool>? KeyFirst;
     public Action<bool>? FocusLeaves; // back
@@ -377,6 +379,42 @@ sealed unsafe class Page : IDisposable
             done(m?.Map("exceptionDetails") is null && m?.Map("result")?.GetValueOrDefault("value") is { } v ? Json.Write(v) : "null");
         });
     }
+
+    /// <summary>For scripts that answer later, such as when the person has chosen something. "null" when the page went away.</summary>
+    public void RunAndWait(string script, Action<string> done)
+    {
+        if (_w is null || !Scripts) { done("null"); return; }
+        Command("Runtime.evaluate", $"{{\"expression\":{Json.Quote(script)},\"returnByValue\":true,\"awaitPromise\":true,\"userGesture\":true}}", r =>
+        {
+            var m = Json.TryParse(r) as JsonMap;
+            done(m?.Map("exceptionDetails") is null && m?.Map("result")?.GetValueOrDefault("value") is { } v ? Json.Write(v) : "null");
+        });
+    }
+
+    /// <summary>Dark colours for pages that have none of their own. The engine works them out.</summary>
+    public bool Darkened
+    {
+        get => _dark;
+        set
+        {
+            if (_dark == value) return;
+            _dark = value;
+            Command("Emulation.setAutoDarkModeOverride", value ? "{\"enabled\":true}" : "{}");
+        }
+    }
+    bool _dark;
+
+    /// <summary>Tells pages that the person wants little movement, as Windows' own switch does.</summary>
+    public bool Still
+    {
+        set
+        {
+            if (_still == value) return;
+            _still = value;
+            Command("Emulation.setEmulatedMedia", value ? "{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"reduce\"}]}" : "{\"features\":[]}");
+        }
+    }
+    bool _still;
 
     /// <summary>For pages whose own scripts are off.</summary>
     void RunPlain(string script, Action<string>? done)
@@ -901,9 +939,15 @@ sealed unsafe class Page : IDisposable
 
     void OnDownload(ICoreWebView2DownloadStartingEventArgs* a)
     {
-        a->put_Handled(1); // Bebrow has its own list
         ICoreWebView2DownloadOperation* o;
         a->get_DownloadOperation(&o);
+        if (EngineTakes is not null)
+        {
+            char* u;
+            o->get_Uri(&u);
+            if (EngineTakes(Com.Take(u))) { Com.Release(o); return; }
+        }
+        a->put_Handled(1); // Bebrow has its own list
         char* p;
         a->get_ResultFilePath(&p);
         var transfer = new Transfer(o, Com.Take(p));
