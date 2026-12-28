@@ -15,6 +15,8 @@ sealed class Browser
     public Settings Settings { get; }
     public Engine Engine { get; }
     public Blocker Blocker { get; } = new();
+    /// <summary>Says no to cookie notices, for those who want that.</summary>
+    public Answers Answers { get; } = new(name => Built.Bytes("answers-" + name));
     public Manager Manager { get; }
     public Downloads Downloads { get; }
     public LitePictures Lite { get; }
@@ -429,10 +431,10 @@ sealed class Browser
     void OnSetting(string name)
     {
         _saveSettings.Ask();
-        if (name is "block_cookie_notices")
+        if (name is "cookie_notices")
         {
             Lists.Load();
-            if (Settings.On(name)) Lists.UpdateNow();
+            if (Settings.Text(name) == "hide") Lists.UpdateNow();
         }
         else if (name is "own_rules") Lists.Load();
         else if (name is "own_keys") _keys = null;

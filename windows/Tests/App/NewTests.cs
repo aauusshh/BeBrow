@@ -29,6 +29,7 @@ static class NewTests
         Runner.Add(Keys_of_ones_own);
         Runner.Add(Speed_of_a_video);
         Runner.Add(Sums_and_short_words_in_the_address_field);
+        Runner.Add(Cookie_notices_are_told_no);
     }
 
     static Task Page(string path, string html) => Site.Page(path, html, "text/html; charset=utf-8");
@@ -142,6 +143,35 @@ static class NewTests
         t.B.Settings["own_keys"] = "{\"video_faster\":\"F8\"}";
         t.W.Shortcut(0x77);
         await Until(async () => await Num(tab, "v.playbackRate") == 1.25, "a faster video", 5);
+    }
+
+    static async Task Cookie_notices_are_told_no(Tester t)
+    {
+        const string box = "<!doctype html><title>n</title><p>words</p><div class=zz style='position:fixed;bottom:0;width:100%;height:160px;background:#ccc'><span>We use cookies to improve your visit.</span>";
+        static string Press(string what) => $"<button onclick=\"document.querySelector('p').textContent='said {what}';this.closest('div').remove()\">{(what == "no" ? "Reject all" : "Accept all")}</button>";
+        await Page("/both", box + Press("yes") + Press("no") + "</div>");
+        await Page("/yes", box + Press("yes") + "</div>");
+        await Page("/again", box + Press("yes") + "<button onclick='location.reload()'>Reject all</button></div><script>sessionStorage.n=1+ +(sessionStorage.n||0)</script>");
+        // A maker's notice in a frame of another site, as news sites have it.
+        await Page("/framed", "<!doctype html><title>f</title><p>words</p><iframe width=600 height=300 src='http://b.test/index.html?message_id=1&consentUUID=x'></iframe><script>onmessage=e=>document.querySelector('p').textContent=e.data</script>");
+        await Page("/index.html", "<!doctype html><div class=message>Cookies?<button class='message-button sp_choice_type_11' onclick=\"parent.postMessage('said yes','*')\">Accept</button><button class='message-button sp_choice_type_13' onclick=\"parent.postMessage('said no','*')\">Reject</button></div>");
+        const string text = "document.querySelector('p').textContent";
+        await t.Start();
+        var tab = await t.Open("http://a.test/both");
+        await Wait(1500);
+        Same(await Str(tab, text), "words");
+        t.B.Settings["cookie_notices"] = "no";
+        tab.Reload();
+        await Until(async () => await Str(tab, text) == "said no", "the notice to be refused", 15);
+        tab = await t.Open("http://a.test/framed");
+        await Until(async () => await Str(tab, text) == "said no", "the notice in a frame to be refused", 20);
+        tab = await t.Open("http://a.test/again");
+        var only = await t.Open("http://b.test/yes");
+        await Wait(8000);
+        Same(await Str(only, text), "words");
+        t.W.ShowTab(tab);
+        await Wait(4000);
+        Same(await Str(tab, "sessionStorage.n"), "3");
     }
 
     static async Task Sums_and_short_words_in_the_address_field(Tester t)

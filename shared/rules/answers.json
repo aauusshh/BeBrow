@@ -1,0 +1,28 @@
+{
+  "about": "Which rules for cookie notices go into a page. Both versions must answer alike. rules: the names of rules that must be among those chosen, not: names that must not be.",
+  "pages": [
+    {"host": "example.org", "names": [], "refuses": false, "hint": false, "script": false},
+    {"host": "example.org", "names": [".card", "#main", "[data-x"], "refuses": false, "hint": false, "script": false},
+    {"host": "example.org", "names": [], "refuses": true, "hint": false, "script": true},
+    {"host": "example.org", "names": ["#onetrust-banner-sdk"], "refuses": false, "hint": false, "script": true},
+    {"host": "example.org", "names": ["<tiktok-cookie-banner"], "refuses": false, "hint": false, "script": true},
+    {"host": "example.org", "names": [".cookie-thing"], "refuses": false, "hint": true, "script": true, "rules": ["ccm19"]},
+    {"host": "www.imdb.com", "names": [], "refuses": false, "hint": false, "script": true, "rules": ["imdb", "ccm19"]},
+    {"host": "m.imdb.com", "names": [], "refuses": false, "hint": false, "script": true, "rules": ["imdb"]},
+    {"host": "notimdb.com", "names": [], "refuses": false, "hint": false, "script": false},
+    {"host": "WWW.IMDB.COM", "names": [], "refuses": false, "hint": false, "script": true, "rules": ["imdb"]}
+  ],
+  "frames": [
+    ["https://cdn.privacy-mgmt.com/index.html?message_id=12&consentUUID=x", true],
+    ["https://notice.example.org/index.html?consentUUID=", true],
+    ["https://notice.example.org/index.html?page=2", false],
+    ["https://ccpa-pm.sp-prod.net/?x=1", true],
+    ["https://www.dropbox.com/scl/x", true],
+    ["https://example.org/www.dropbox.com/", false],
+    ["https://plus.gmx.com/lt?x", true],
+    ["https://plus.gmx.com/later", false],
+    ["about:blank", false],
+    ["javascript:void 0", false],
+    ["", false]
+  ]
+}

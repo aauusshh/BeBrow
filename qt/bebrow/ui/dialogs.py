@@ -459,10 +459,17 @@ class SettingsDialog(QDialog):
 
     def _privacy(self, lay: QVBoxLayout) -> None:
         self._check(lay, "blocking", "Block ads and trackers", f"{self._ctx.blocker.rules:,} rules in use.")
-        self._check(
-            lay, "block_cookie_notices", "Also hide cookie notices",
-            "Downloads one more list. Hiding a notice does not answer it, and a few sites stop scrolling without it.",
-        )  # fmt: skip
+        f = form()
+        f.addRow(
+            "Cookie notices",
+            self._choice("cookie_notices", [("", "Leave them"), ("no", "Say no to them"), ("hide", "Hide them")]),
+        )
+        lay.addLayout(f)
+        self._note(
+            lay,
+            "Saying no presses the button that refuses, or switches off all that can be, and leaves a notice alone that has only a yes. "
+            "Hiding downloads one more list, answers nothing, and a few sites stop scrolling with it.",
+        )
         self._check(
             lay,
             "block_third_party_cookies",

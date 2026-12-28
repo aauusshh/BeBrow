@@ -7,6 +7,7 @@
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\popup.js" LogicalName="popup.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\Readability.js" LogicalName="Readability.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\scripts\*.js" LogicalName="%(Filename).js" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\answers\*.js;$(MSBuildThisFileDirectory)..\..\shared\answers\*.gz" LogicalName="answers-%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\index.html" LogicalName="index.html" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.css" LogicalName="page.css" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.js" LogicalName="page.js.internal" />

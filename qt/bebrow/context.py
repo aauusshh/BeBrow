@@ -17,6 +17,7 @@ from PySide6.QtWebEngineCore import (
 )
 
 from bebrow import shortcuts, spelling
+from bebrow.answers import Answers
 from bebrow.blocking import Blocker
 from bebrow.downloads import Downloads
 from bebrow.extensions import Extensions
@@ -78,6 +79,7 @@ class Context(QObject):
         self._again.timeout.connect(self.save_again)
         self.settings = Settings(folder / "settings.json", self)
         self.settings.failed = self.cannot_save
+        self.answers = Answers()
         self.keys = shortcuts.current = shortcuts.Shortcuts(self.settings["own_keys"])
         self.library = Library(folder / "library.db", self.cannot_save)
         self.icons = Icons(self.library)
@@ -323,9 +325,9 @@ class Context(QObject):
             self.keys.use(self.settings[name])
         elif name == "own_rules":
             self.updater.own_changed()
-        elif name == "block_cookie_notices":
+        elif name == "cookie_notices":
             self.updater.reload()
-            if self.settings[name]:
+            if self.settings[name] == "hide":
                 self.updater.update_now()
         elif name == "spellcheck":
             for p in (self.profile, self._private):

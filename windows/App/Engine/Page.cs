@@ -443,6 +443,21 @@ sealed unsafe class Page : IDisposable
         }
     }
 
+    /// <summary>Asks for the address of every frame and runs in it what is given back for that address.</summary>
+    public void InFrames(Func<string, string> script, Action ran)
+    {
+        if (_w is null) return;
+        foreach (var f in _frames.ToArray())
+        {
+            using var h = Com.On<ICoreWebView2ExecuteScriptCompletedHandler>((hr, r) =>
+            {
+                if ((int)hr < 0 || r == 0 || !_frames.Contains(f) || Json.TryParse(new string((char*)r)) is not string address || script(address) is not { Length: > 0 } todo) return;
+                fixed (char* p = todo) if (((ICoreWebView2Frame2*)f)->ExecuteScript(p, null) >= 0) ran();
+            });
+            fixed (char* p = "location.href") ((ICoreWebView2Frame2*)f)->ExecuteScript(p, h);
+        }
+    }
+
     public void Tell(string json) { fixed (char* p = json) _w->PostWebMessageAsJson(p); }
 
     /// <summary>A command of the engine's developer protocol.</summary>

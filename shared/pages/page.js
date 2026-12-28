@@ -156,7 +156,7 @@ function privacy() {
   return [
     heading("Ads and trackers"),
     check("blocking", "Block ads and trackers", `${data.info.rules.toLocaleString()} rules in use.`),
-    check("block_cookie_notices", "Also hide cookie notices", "Downloads one more list. Hiding a notice does not answer it, and a few sites stop scrolling without it."),
+    row("Cookie notices", "Saying no presses the button that refuses, or switches off all that can be, and leaves a notice alone that has only a yes. Hiding downloads one more list, answers nothing, and a few sites stop scrolling with it.", choice("cookie_notices", [["", "Leave them"], ["no", "Say no to them"], ["hide", "Hide them"]])),
     check("block_third_party_cookies", "Block cookies from other sites", "Stops most tracking from site to site. Some embedded log-ins need it off." + (data.info.platform === "windows" ? " Takes effect after a restart of Bebrow." : "")),
     check("auto_update_lists", "Update the lists by themselves", "Every four days, straight from the people who make them."),
     el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Lists"), state), button("Update now", () => ask("updateLists"))),

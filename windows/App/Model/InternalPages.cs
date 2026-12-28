@@ -112,7 +112,7 @@ sealed class InternalPages(Browser b)
         var engines = new JsonList();
         engines.AddRange(Bebrow.Settings.SearchEngines.Select(e => new JsonList { e.Key, e.Name }));
         var lists = new JsonList();
-        lists.AddRange(Blocker.Sources.Where(s => s.Key != "cookies" || b.Settings.On("block_cookie_notices")).Select(s => new JsonList { s.Title, b.Lists.VersionOf(s.Key) }));
+        lists.AddRange(Blocker.Sources.Where(s => s.Key != "cookies" || b.Settings.Text("cookie_notices") == "hide").Select(s => new JsonList { s.Title, b.Lists.VersionOf(s.Key) }));
         var when = b.Lists.LastUpdate;
         return new()
         {

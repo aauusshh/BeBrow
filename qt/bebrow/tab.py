@@ -25,6 +25,7 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from bebrow import reading
+from bebrow.answers import LOOKS
 from bebrow.grouping import TabGroup
 from bebrow.meter import Cost
 from bebrow.paths import resource
@@ -169,6 +170,8 @@ class Tab(QObject):
         self._history: bytes | None = None
         self._history_stale = False
         self._page_script: QWebEngineScript | None = None
+        self._pages = 0  # counts them, so that a look meant for the page before does nothing
+        self._noes = ("", 0, 0.0)  # address, how often its notice was answered without a pause, when
         self._visited = ""
         self._waiting: Callable[[Any], None] | None = None
         self.caret = self.aloud = False
@@ -517,6 +520,58 @@ class Tab(QObject):
 
         self.page.runJavaScript("window.__bebrow?__bebrow.names():null", APP_WORLD, got)
 
+    def _say_no(self, page: int) -> None:
+        """Answers the page's cookie notice with no, for those who want that."""
+        answers, many, frames, went = self.context.answers, -1, set[str](), False
+        main = QWebEngineScript.ScriptWorldId.MainWorld.value
+
+        def here() -> bool:
+            return (
+                self.page is not None
+                and self._pages == page
+                and self.level is Level.LIVE
+                and self.url.scheme() in ("http", "https")
+            )
+
+        def started() -> None:
+            nonlocal went
+            if not went:
+                went = True
+                url, times, at = self._noes
+                again = url == self.url.toString() and time.monotonic() - at < 60
+                self._noes = (self.url.toString(), times + 1 if again else 1, time.monotonic())
+
+        def ask_frames(frame: Any) -> None:
+            for child in frame.children():
+                url = child.url().toString()
+                if url not in frames and (code := answers.in_frame(url)):
+                    frames.add(url)
+                    child.runJavaScript(code, main)
+                    started()
+                ask_frames(child)
+
+        def got(answer: Any) -> None:
+            nonlocal many
+            look = parse_answer(answer)
+            if went or not look or not here():
+                return
+            many = int(look["many"])
+            if code := answers.page(self.host, look["names"], bool(look["refuses"]), bool(look["hint"])):
+                self.page.runJavaScript(code, main, lambda yes: started() if yes is True else None)
+
+        def look_now() -> None:
+            if went or not here() or not self.context.settings.blocking_on(self.host):
+                return
+            url, times, at = self._noes
+            if url == self.url.toString() and times >= 2 and time.monotonic() - at < 60:
+                return  # a site that asks again after every no is left alone
+            ask_frames(self.page.mainFrame())
+            if not went:
+                self.page.runJavaScript(f"JSON.stringify({answers.probe(many)})", main, got)
+
+        for ms in LOOKS:
+            QTimer.singleShot(ms, self, look_now)
+
     # -- sleeping ---------------------------------------------------------------
 
     def check_unsaved(self, then: Callable[[bool], None]) -> None:
@@ -701,6 +756,9 @@ class Tab(QObject):
         self.blocked = 0
         self.blocked_hosts = {}
         self.clear_problem()
+        self._pages += 1
+        if self.context.settings["cookie_notices"] == "no":
+            self._say_no(self._pages)
         self.changed.emit(self)
 
     def _on_progress(self, percent: int) -> None:

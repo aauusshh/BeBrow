@@ -64,7 +64,7 @@ public sealed class Settings
         ["reading_speed"] = new(1.0, null, 0.5, 3),
         // blocking and privacy
         ["blocking"] = new(true),
-        ["block_cookie_notices"] = new(false),
+        ["cookie_notices"] = new("", ["", "hide", "no"]), // until 0.3 there was only hiding
         ["own_rules"] = new(""),
         ["https_only"] = new(false),
         ["search_suggestions"] = new(false),
@@ -134,6 +134,7 @@ public sealed class Settings
             if (Schema.ContainsKey(name)) _values[name] = Clean(name, value);
         // Until 0.2.1 there was only a number, 5 for everybody. A different one was somebody's choice and stays.
         if (!raw.ContainsKey("live_tabs") && Number("live_tab_limit") != 5) _values["live_tabs"] = "number";
+        if (raw.Flag("block_cookie_notices") && !raw.ContainsKey("cookie_notices")) _values["cookie_notices"] = "hide";
         foreach (var (origin, answers) in raw.Map("permissions") ?? [])
         {
             if (answers is not JsonMap a || !MayKeep(origin)) continue;

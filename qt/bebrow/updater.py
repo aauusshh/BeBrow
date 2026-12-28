@@ -57,7 +57,7 @@ class ListUpdater(QObject):
         self._timer.timeout.connect(self.check)
 
     def keys(self) -> tuple[str, ...]:
-        cookies = ("cookies",) if self._settings["block_cookie_notices"] else ()
+        cookies = ("cookies",) if self._settings["cookie_notices"] == "hide" else ()
         return ("easylist", "easyprivacy", *cookies, *(("own",) if self._settings["own_rules"].strip() else ()))
 
     def start(self) -> None:
