@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Connected apps against pages that try to trick them, in any Chromium on any system:
+         dotnet run - -browser=/path/to/chromium - -server=shared/testsite.py       (without the blanks between the dashes)
+       With - -serve=FOLDER it plays the part of a running Bebrow instead, so that any AI app can be tried against it.
+       The same scenes run inside Bebrow on Windows: see Tests/App/ConnectTests.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ConnectScenes</AssemblyName>
+    <RootNamespace>Bebrow.Tests</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\App\TestSite.cs" LinkBase="App" />
+    <ProjectReference Include="..\..\Core\Bebrow.Core.csproj" />
+    <EmbeddedResource Include="..\..\Core\Connect\eyes.js" LogicalName="eyes.js" />
+    <EmbeddedResource Include="..\..\..\shared\rules\connect.json" LogicalName="connect.json" />
+    <EmbeddedResource Include="..\..\..\connect\server\tools.json" LogicalName="tools.json" />
+  </ItemGroup>
+</Project>
