@@ -3,6 +3,7 @@
     python bench.py start  --bebrow Bebrow.exe --out results    # cold and warm starts, 10 of each
     python bench.py memory --bebrow Bebrow.exe --out results    # memory and idle processor time with 10 and 30 tabs
     python bench.py real   --bebrow Bebrow.exe --out results    # the same with real sites from sites.txt
+    python bench.py music  --bebrow Bebrow.exe --older 0.2.1/Bebrow.exe --out results    # a page that plays music for a while
 
 How each number is made:
 
@@ -14,6 +15,10 @@ How each number is made:
 * memory     private bytes of all processes of the program, 20 seconds after the last tab was opened.
 * idle CPU   processor time of all its processes over 20 seconds without touching anything, as a share of one core.
 
+* music      one page that plays a song over and over and keeps changing, as a music site does. Measured in front, then behind
+             a new tab, then with the window minimised, each after two minutes. "Task Manager" is the private working set, the
+             figure Windows shows there. Brave takes part when it is installed. It is a page made for this, not Spotify.
+
 Both programs get a folder of their own that has been used once before, so the first start with its one-time work is not counted.
 Test sites: names ending in .test lead to this computer through the hosts file (needs an administrator, so a throw-away machine).
 """
@@ -24,10 +29,12 @@ import argparse
 import contextlib
 import ctypes
 import json
+import math
 import os
 import random
 import shutil
 import statistics
+import struct
 import subprocess
 import sys
 import tempfile
@@ -42,6 +49,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent.parent / "shared")]
 import testsite  # noqa: E402
 
 CHROME = [r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]
+BRAVE = [r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe", str(Path(os.environ.get("LOCALAPPDATA", "")) / r"BraveSoftware\Brave-Browser\Application\brave.exe")]
 user, gdi, kernel, ntdll, advapi = (ctypes.WinDLL(n, use_last_error=True) for n in ("user32", "gdi32", "kernel32", "ntdll", "advapi32"))
 user.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
 P, N = ctypes.c_void_p, ctypes.c_int
@@ -346,17 +354,90 @@ def real(args) -> dict:
     return got
 
 
+def song(seconds: int = 20) -> bytes:
+    """Two quiet tones as a WAV file, 8,000 samples a second."""
+    n = 8000 * seconds
+    data = bytes(128 + int(20 * math.sin(i * 0.35) + 12 * math.sin(i * 0.21)) for i in range(n))
+    head = b"RIFF" + struct.pack("<I", 36 + n) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, 8000, 8000, 1, 8)
+    return head + b"data" + struct.pack("<I", n) + data
+
+
+PLAYER = b"""<!doctype html><meta charset=utf-8><title>player</title>
+<style>body{font:15px sans-serif;margin:0} .row{display:flex;gap:12px;padding:6px 20px} canvas{width:48px;height:48px} #bar{height:4px;background:#393}</style>
+<div id=bar></div><div id=list></div><audio id=a src=/song.wav autoplay loop></audio><script>
+const list = document.getElementById("list"), bar = document.getElementById("bar");
+let n = 0; const words = [];
+function row() {
+  const r = document.createElement("div"); r.className = "row";
+  const c = document.createElement("canvas"); c.width = c.height = 300;
+  const g = c.getContext("2d"); g.fillStyle = `hsl(${n * 37 % 360} 40% 50%)`; g.fillRect(0, 0, 300, 300);
+  const t = document.createElement("span"); t.textContent = "Song number " + ++n;
+  r.append(c, t); list.append(r); if (list.children.length > 60) list.firstChild.remove();
+  words.push({ n, text: "a line of the words of this song ".repeat(200) }); if (words.length > 400) words.shift();
+}
+for (let i = 0; i < 40; i++) row();
+setInterval(row, 700);
+(function draw() { const a = document.getElementById("a"); bar.style.width = 100 * a.currentTime / (a.duration || 1) + "%"; requestAnimationFrame(draw); })();
+</script>"""
+
+
+def music(args) -> dict:
+    site = testsite.Server().start()
+    site.pages["/song.wav"] = ("audio/wav", song())
+    site.pages["/player"] = ("text/html", PLAYER)
+    site.pages["/other"] = ("text/html", b"<!doctype html><title>other</title><h1>Another page</h1>")
+    all_ = programs(args)
+    more = [("older", args.older)] if args.older else []
+    for name, exe in more:
+        all_.append(Program(name, str(Path(exe).resolve()), ["--data-dir={folder}"], "BebrowWindow"))
+    for p in all_:
+        if p.window == "BebrowWindow":  # sound without a click, and nothing that comes in between
+            (p.folder / "settings.json").write_text(json.dumps({"auto_update_lists": False, "check_updates": False, "welcomed": True, "sound_needs_click": False}))
+        else:
+            p.rest.append("--autoplay-policy=no-user-gesture-required")
+    if brave := next((b for b in BRAVE if Path(b).exists()), None):
+        all_.append(Program("brave", brave, ["--user-data-dir={folder}", "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required"], "Chrome_WidgetWin_1"))
+    got: dict = {}
+
+    def note(p: Program, when: str) -> None:
+        private = shown = 0
+        for x in p.processes():
+            with contextlib.suppress(psutil.Error):
+                m = x.memory_full_info()
+                private, shown = private + m.private, shown + m.uss
+        got.setdefault(p.name, {})[when] = {"private_mb": private >> 20, "task_manager_mb": shown >> 20}
+        print(f"{p.name:8} {when:10} {private >> 20:5} MB private, {shown >> 20:5} MB in Task Manager", flush=True)
+
+    for p in all_:
+        p.run(f"http://127.0.0.1:{site.port}/player")
+        time.sleep(args.stay)
+        note(p, "in front")
+        p.run(f"http://127.0.0.1:{site.port}/other")
+        time.sleep(args.stay)
+        note(p, "behind")
+        for h in p.windows():
+            user.PostMessageW(h, 0x112, 0xF020, None)  # minimise
+        time.sleep(args.stay)
+        note(p, "minimised")
+        p.quit()
+        shutil.rmtree(p.folder, ignore_errors=True)
+    site.stop()
+    return got
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("start", "memory", "real"))
+    ap.add_argument("what", choices=("start", "memory", "real", "music"))
     ap.add_argument("--bebrow", required=True)
     ap.add_argument("--out", default=".")
     ap.add_argument("--runs", type=int, default=10, help="warm starts of each program")
     ap.add_argument("--cold", type=int, default=10, help="cold starts of each program")
     ap.add_argument("--settle", type=float, default=30, help="how long each program runs once before anything counts")
     ap.add_argument("--tabs", type=int, nargs="+", default=[10, 30])
+    ap.add_argument("--older", default="", help="music: an older Bebrow.exe to put beside it")
+    ap.add_argument("--stay", type=float, default=120, help="music: seconds before each look")
     a = ap.parse_args()
     args_picture = a.out
-    result = {"start": start, "memory": memory, "real": real}[a.what](a)
+    result = {"start": start, "memory": memory, "real": real, "music": music}[a.what](a)
     Path(a.out).mkdir(parents=True, exist_ok=True)
     (Path(a.out) / f"bench-{a.what}.json").write_text(json.dumps(result, indent=1))
