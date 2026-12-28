@@ -594,9 +594,18 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     /// <summary>The control that is meant: by its number, or by its name when only one has it.</summary>
     async Task<Control> Find(State s, object? what, string kind)
     {
+        var quoted = what is string q && !q.Contains('[') ? q.Trim() : "";
         what = Meant(what);
         if (what is double n)
-            return s.Page!.Controls.TryGetValue((int)n, out var c) ? c : throw new Ended($"There is no control {n:0} on this page.");
+        {
+            var numbered = s.Page!.Controls.GetValueOrDefault((int)n);
+            // “15” can be control 15, or a day or the page of a list that is called 15.
+            var alsoCalled = quoted.Length == 0 ? [] : s.Page!.Controls.Values.Where(o => o.Name == quoted && o.Ref != (int)n && (kind.Length == 0 || o.Kind == kind)).ToList();
+            if (alsoCalled.Count == 1 && numbered is null) return alsoCalled[0];
+            if (alsoCalled.Count > 0) throw new Ended($"“{quoted}” could be {(numbered is null ? "" : $"number {n:0}, {numbered.Say(Site(s.Tab.Url))}, or ")}{(alsoCalled.Count == 1 ? "" : "any of ")}{string.Join(", ", alsoCalled.Take(8).Select(Dated))}. Say the {(numbered is { Name.Length: > 0 } ? "name of the first or the number of the other" : "number")}{(alsoCalled.Any(o => o.Also.Length > 0) ? ", or the date" : "")}.");
+            return numbered ?? throw new Ended($"There is no control {n:0} on this page.");
+        }
+        string Dated(Control o) => (o with { Numbered = true }).Say(Site(s.Tab.Url)) + (o.Also.Length > 0 && o.Also != Control.FromIcon ? $" ({Guard.Shorten(o.Also, 60)})" : "");
         if (what is not string name || string.Join(' ', Rules.Words(name)) is not { Length: > 0 } want) throw new Ended(kind == "field" ? "Say in which field, with in." : "Say which control is meant, by its number or name.");
         // Suggestions, calendars and layers come a moment after the step before, so a name that is not there yet gets some time.
         for (var i = 0; i < 9; i++)
@@ -645,8 +654,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
 
     async Task Click(State s, object? what)
     {
-        what = Meant(what);
-        if (what is JsonList { Count: 2 } spot && spot[0] is double px && spot[1] is double py) { await ClickAt(s, px, py); return; }
+        if (Meant(what) is JsonList { Count: 2 } spot && spot[0] is double px && spot[1] is double py) { await ClickAt(s, px, py); return; }
         var named = await Find(s, what, "");
         var (c, _, _, trouble) = await Reach(s, named);
         if (trouble == "hidden") throw new Ended(Cannot(c, trouble));
@@ -772,7 +780,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         _typed.Clear();
         foreach (var (field, text) in all)
         {
-            if (await s.Hands.Instead(field.Ref) is { State.Length: 0 }) { await Instead(s, field, text, false, guard.Type(field, s.Page!, text, false, _wary)); continue; }
+            if (await s.Hands.Instead(field.Ref) is not null) { await Instead(s, field, text, false, guard.Type(field, s.Page!, text, false, _wary)); continue; }
             if (await s.Hands.Kept(field.Ref, text)) continue;
             s.Page = await See(s);
             if (s.Page.Controls.Values.Where(o => o.Same(field)).ToList() is not [{ State.Length: 0, Disabled: false, ReadOnly: false } next]) continue;

@@ -161,6 +161,7 @@
     const b = g.getClientRects()[0];
     if (!a || !b) return '';
     const size = Math.max(a.height, b.height), raised = b.height < a.height * .92 && a.bottom - b.bottom > size * .15;
+    if (/\d[\dA-Fa-f]*$/.test(was.data) && /^\s*\d/.test(n.data) && upOf(n).closest('sub') && !upOf(was).closest('sub')) return '_'; // 92₁₀ is not 9210
     if (raised && POWER.test(n.data) && /[\p{L}\d)]$/u.test(was.data)) return upOf(n).closest('sup') && !cents(n, n.data) ? '^' : digits ? ' ' : '';
     if (Math.max(a.top, b.top) > Math.min(a.bottom, b.bottom)) return ' ';
     return Math.max(b.left - a.right, a.left - b.right) > Math.max(1.5, size * (digits ? .2 : .1)) ? ' ' : ''; // large letters stand further apart
@@ -224,6 +225,10 @@
       if (kind === 'check' && (e.type === 'radio' || /radio/.test(attr(e, 'role') || ''))) { const g = group(e); if (g) extra.unshift(`${g} ${text || extra.find(x => x && x.trim()) || ''}`); }
     } else if (e.tagName === 'INPUT') text = e.type === 'image' ? e.alt : e.value || (e.type === 'submit' && !extra.some(x => x && x.trim()) ? 'Submit' : '');
     else { text = seen(e, whole); made = !letters; }
+    if (/^\d{1,2}$/.test(text) && !extra.some(x => x && x.trim())) { // a day whose date stands inside it or on its box: 15, “Friday, January 15, 2027”
+      const day = [...e.querySelectorAll('[aria-label]')].slice(0, 4).concat(e.closest('[role=gridcell], td') || []).map(x => attr(x, 'aria-label') || '').find(x => x.length < 60 && x.split(/\D+/).includes(text) && /\p{L}/u.test(x));
+      if (day) extra.push(day);
+    }
     const other = extra.find(x => x && x.trim());
     if (text && other && !/[\p{L}\p{N}]/u.test(text) && /[\p{L}\p{N}]/u.test(other)) text = ''; // a cross or an arrow that is called “Close” or “Next month”
     if (text && made && other) text = squeeze(other).trim(); // the page's own word for a control goes before that for the picture in it
@@ -323,7 +328,7 @@
       c.o = [...e.options].slice(0, 60).map(o => cut(squeeze(o.text).trim(), 60));
       if (e.options.length > 60) c.more = e.options.length - 60;
     }
-    if (e.disabled || e.getAttribute('aria-disabled') === 'true') c.d = true;
+    if (e.disabled || e.getAttribute('aria-disabled') === 'true' || (/^\d{1,2}\b/.test(c.n) && attr(e.closest('[role=gridcell], td') || e, 'aria-disabled') === 'true')) c.d = true;
     if (e.readOnly) c.ro = true;
     if (e.getAttribute('aria-expanded')) c.open = e.getAttribute('aria-expanded') === 'true';
     else if (tagOf(e) === 'SUMMARY' && upOf(e) && tagOf(upOf(e)) === 'DETAILS') c.open = upOf(e).open;
@@ -527,7 +532,8 @@
     go(document.body || document.documentElement, 0);
     flush();
 
-    const picked = squeeze(String(getSelection() || '')).trim();
+    // Words in a field are often marked by the page or by typing, so that says nothing about the person.
+    const picked = isInput(document.activeElement || document.body) ? '' : squeeze(String(getSelection() || '')).trim();
     return {
       doc, title: cut(document.title, 200), lang: document.documentElement.lang || '', lines, frames, hidden: hidden.join('\n'), full, half: document.readyState === 'loading', picked: picked.slice(0, 4000),
       ...page, below: Math.round(room(1) / Math.max(1, innerHeight) * 10) / 10,

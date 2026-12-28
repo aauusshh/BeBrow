@@ -13,7 +13,7 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - An app gets every word you can see, and every button and field with its name and state. On 48 real sites, 12 of 126,488 words counted as missing, [and the guide says which](docs/CONNECT.md#how-much-of-a-page-arrives).
 - It is made to use little of your plan. In six test tasks the app read and wrote 15,965 tokens, against 57,484 with Playwright, a widely used way to connect an AI to a browser. Claude in Chrome could not be measured.
 
-**What was tested:** 75 scenes with pages that try to trick the app or are hard to use, in Chromium and inside Bebrow on a real Windows, thirty everyday tasks on real websites, and the extension file with the checking tool of the Claude app's maker. The tasks were carried out by hand through the same extension, step by step. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to. The first version was tried with the real Claude app, and what went wrong there is fixed.
+**What was tested:** 76 scenes with pages that try to trick the app or are hard to use, in Chromium and inside Bebrow on a real Windows, thirty everyday tasks on real websites, and the extension file with the checking tool of the Claude app's maker. The tasks were carried out by hand through the same extension, step by step. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to. The first version was tried with the real Claude app, and what went wrong there is fixed.
 
 ## 0.4.0
 

@@ -58,7 +58,7 @@ public sealed record Control(int Ref, string Kind, string Name)
     public bool Same(Control c) => c.Name == Name && c.Also == Also && c.Href == Href && c.Kind == Kind && c.Submits == Submits && c.Type == Type;
 
     /// <summary>What stands beside a name that eyes.js took from the page's code, because the button shows only an icon.</summary>
-    const string FromIcon = "a guess from its icon";
+    public const string FromIcon = "a guess from its icon";
 
     /// <summary>A link without a text, such as an arrow, is known by where it leads.</summary>
     public string Named()

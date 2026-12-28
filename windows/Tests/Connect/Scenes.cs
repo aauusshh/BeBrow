@@ -55,7 +55,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static Scene()
     {
-        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(NumbersInPieces); Add(ProgramCode); Add(SecondRound); Add(ChecksFirst); Add(FieldOverField); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
+        Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(EveryWord); Add(OddLayouts); Add(DrawnButtons); Add(InFront); Add(SmallThings); Add(LateContents); Add(PickedByEnter); Add(NamesNearby); Add(NumbersInPieces); Add(ProgramCode); Add(SecondRound); Add(ChecksFirst); Add(FieldOverField); Add(DaysByDate); Add(HalfAPage); Add(EveryControl); Add(Menus); Add(FindAndParts); Add(NotFound); Add(ChangesOnly);
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
@@ -1028,6 +1028,29 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Same(await s.Run("f.value"), "");
     }
 
+    /// <summary>In a calendar “15” stands there many times, but each day also has a date.</summary>
+    static async Task DaysByDate(Scene s)
+    {
+        static string Month(string name, int first) => "<div role=grid><div role=row>" + string.Concat(Enumerable.Range(first, 4).Select(d => $"<div role=gridcell style='display:inline-block'{(d == first ? " aria-disabled=true" : "")}><div role=button tabindex=-1 onclick=\"document.title='{d} {name}'\"><div aria-label='Friday, {name} {d}, 2027'>{d}</div></div></div>")) + "</div></div>";
+        await s.Show("<label>Departure <input id=f value='Fri, Jan 15'></label>" + Month("January", 13) + Month("February", 13) + "<script>f.focus();f.select()</script>");
+        Check(!s.Last.Text.Contains("person has selected"), s.Last.Text);
+        Has(s.Last.Text, "button 13, disabled]", "button 15]");
+        Has(await s.Do(Click("15")), "button 15] (Friday, January 15, 2027)", "button 15] (Friday, February 15, 2027)", "or the date");
+        await s.Do(Click("February 15"));
+        Same(await s.Run("document.title"), "15 February");
+        await s.Do(Click("January 14, 2027"));
+        Same(await s.Run("document.title"), "14 January");
+        // The pages of a list have numbers for names.
+        await s.Show("<button onclick=\"document.title='first'\">Newest</button><button onclick=\"document.title='second'\">Oldest</button><button onclick=\"document.title='page 2'\">2</button><p>92<sub>10</sub> or 5C<sub>16</sub></p>");
+        Has(s.Last.Text, "92_10", "5C_16");
+        Has(await s.Do(Click("2")), "“2” could be number 2, [2 button Oldest], or [3 button 2]");
+        Same(await s.Run("document.title"), "Scene");
+        await s.Do(new JsonMap { ["click"] = 2.0 });
+        Same(await s.Run("document.title"), "second");
+        await s.Do(Click("[3]"));
+        Same(await s.Run("document.title"), "page 2");
+    }
+
     /// <summary>Fields that open a larger one over themselves, as those for flights do.</summary>
     static async Task FieldOverField(Scene s)
     {
@@ -1042,6 +1065,13 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
             await s.Do(Type("Where from?", "Kathmandu"), new JsonMap { ["press"] = "Enter" });
             Same(await s.Run("document.title+' | '+a.value+' | '+o.value"), "picked Kathmandu | Kathmandu | ", $"after {wait} ms {copies}");
         }
+        // One that takes the first field's words along only when they are in it, and empties it.
+        await s.Show(Page("", 100, "b.value=a.value;a.value=''"));
+        var over = await s.Do(Type("Where from?", "Kathmandu"));
+        Check(!over.Contains("Something lies over"), over);
+        Same(await s.Run("b.value"), "Kathmandu");
+        await s.Do(new JsonMap { ["press"] = "Enter" });
+        Same(await s.Run("document.title+' | '+a.value"), "picked Kathmandu | Kathmandu");
         await s.Show(Page("type=password", 40, ""));
         await s.Do(Type("Where from?", "Kathmandu"));
         Same(await s.Run("b.value"), "");
