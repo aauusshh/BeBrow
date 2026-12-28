@@ -12,7 +12,8 @@ sealed class Sharing
     Later.Timer? _timer;
     Computer _me = new();
     HashSet<string> _seen = new(StringComparer.Ordinal);
-    string _folder = "", _told = "", _toldTabs = "";
+    volatile string _folder = "";
+    string _told = "", _toldTabs = "";
     double _wrote, _tabsAt = double.MinValue;
     bool _joined, _loaded, _busy, _again, _asked, _sure;
 
@@ -35,9 +36,10 @@ sealed class Sharing
         {
             // What this computer told the others does not stay behind in a folder it no longer uses.
             // And another folder may belong to other computers, whose removals must not count against these bookmarks.
-            if (On) { RemoveFile(_folder, _me.Id); _joined = false; _me.Marks.Clear(); _me.Sent.Clear(); }
-            _read.Clear();
+            var left = _folder;
             (_folder, _told, _toldTabs, Others) = (folder, "", "", []);
+            if (left.Length > 0) { RemoveFile(left, _me.Id); _joined = false; _me.Marks.Clear(); _me.Sent.Clear(); }
+            _read.Clear();
             _timer?.Dispose();
             _timer = null;
             if (On) _timer = Later.Every(60_000, () => Look());
@@ -189,14 +191,15 @@ sealed class Sharing
         // First noted here, then told: a file that is newer than this note is not by this computer.
         if (!Note()) return;
         (_told, _toldTabs, _tabsAt) = (now, tabs, Clock.Now);
-        var (folder, id, name, data) = (_folder, _me.Id, Share.FileName(_me.Name, _me.Id), _me.ToJson());
+        var (name0, folder, id, name, data) = (_me.Name, _folder, _me.Id, Share.FileName(_me.Name, _me.Id), _me.ToJson());
         var write = Task.Run(() =>
         {
             try
             {
                 if (!Directory.Exists(folder)) throw new DirectoryNotFoundException();
                 Files.WriteJson(Path.Combine(folder, name), data);
-                if (old != Name) RemoveFile(folder, id, name);
+                if (folder != _folder) RemoveFile(folder, id); // left while this was being written
+                else if (old != name0) RemoveFile(folder, id, name);
                 return true;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
@@ -219,12 +222,17 @@ sealed class Sharing
     /// <summary>Removes the files of one computer from the folder, but for the one with this name.</summary>
     static void RemoveFile(string folder, string id, string but = "")
     {
-        try
+        foreach (var wait in (int[])[20, 50, 100, 200, 0]) // the service that copies the folder may hold a file for a moment
         {
-            foreach (var f in Directory.EnumerateFiles(folder, $"Bebrow on *({id}).json").ToList())
-                if (Path.GetFileName(f) != but) File.Delete(f);
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(folder, $"Bebrow on *({id}).json").ToList())
+                    if (Path.GetFileName(f) != but) File.Delete(f);
+                return;
+            }
+            catch (DirectoryNotFoundException) { return; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Thread.Sleep(wait); }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Bebrow closes: the last changes and the tabs as they are now.</summary>

@@ -284,14 +284,15 @@ class Sharing(QObject):
             return
         self._load(folder)
         if folder != self._folder:
-            if self.on:
+            left = self._folder
+            self._folder, self._told, self._told_tabs, self.others = folder, "", "", []
+            if left:
                 # What this computer told the others does not stay behind in a folder it no longer uses. And another folder may
                 # belong to other computers, whose removals must not count against these bookmarks.
-                remove_files(Path(self._folder), self._me.ident)
+                remove_files(Path(left), self._me.ident)
                 self._joined = False
                 self._me.marks, self._me.sent = {}, []
             self._read_before = {}
-            self._folder, self._told, self._told_tabs, self.others = folder, "", "", []
             if self.on:
                 self._timer.start()
             else:
@@ -488,7 +489,9 @@ class Sharing(QObject):
             try:
                 if folder.is_dir():
                     write_json(folder / name, data)
-                    if renamed:
+                    if str(folder) != str(Path(self._folder)):  # left while this was being written
+                        remove_files(folder, ident)
+                    elif renamed:
                         remove_files(folder, ident, name)
                     ok = True
             except OSError as e:
