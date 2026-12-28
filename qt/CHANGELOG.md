@@ -2,6 +2,10 @@
 
 Each round went the same way: use the browser as a critical newcomer, write down the five worst problems, fix them, run all tests and the benchmark again.
 
+## 0.3.1
+
+Nothing new on Mac and Linux. AI apps can use Bebrow on Windows only. [The common list](../CHANGELOG.md) has the details.
+
 ## 0.3.0
 
 Extensions from a file or folder, help with reading and with the keyboard, answers about permissions that can be kept, and a minimised window that stops drawing. [The common list](../CHANGELOG.md) has the details.

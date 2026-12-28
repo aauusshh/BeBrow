@@ -10,7 +10,7 @@
   <a href="https://github.com/aauusshh/BeBrow/raw/download/Bebrow-linux.tar.gz"><img src="docs/images/download-linux.png" height="46" alt="Download for Linux"></a>
 </p>
 
-<p align="center"><sub>Version 0.3.0 for Windows 10 and 11, 17 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
+<p align="center"><sub>Version 0.3.1 for Windows 10 and 11, 17 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
 
 <p align="center">
   <picture>
