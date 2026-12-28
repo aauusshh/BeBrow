@@ -124,7 +124,7 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
     /// <summary>What the page's own messages are answered with.</summary>
     public List<string> Messages { get; } = [];
 
-    public void Named() => _ = Task.Run(async () => Title = await Run("document.title") as string ?? "");
+    public void Named() => _ = Task.Run(async () => Title = await Stage.Run(this, "document.title") as string ?? "");
 
     public void Happened(string what, JsonMap with)
     {
@@ -141,54 +141,20 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
     public Task<string> Command(string method, JsonMap with) => browser.Send(method, with, Session);
     public void Go(string url) { Loading = true; _ = Command("Page.navigate", new() { ["url"] = url }); }
     public bool Turn(string way) { if (way == "reload") Loading = true; _ = Command("Runtime.evaluate", new() { ["expression"] = way == "reload" ? "location.reload()" : $"history.{way}()" }); return true; }
-
-    /// <summary>Opens a page and waits for it, as the person would.</summary>
-    public async Task Open(string url)
-    {
-        Go(url);
-        for (var i = 0; i < 100 && (Loading || Url == "about:blank" || Guard.Bare(Url) != Guard.Bare(url)); i++) await Task.Delay(50);
-        await Task.Delay(100);
-    }
-
-    public async Task<object?> Run(string js)
-    {
-        var a = Json.TryParse(await Command("Runtime.evaluate", new() { ["expression"] = js, ["returnByValue"] = true, ["awaitPromise"] = true })) as JsonMap;
-        return a?.Map("result")?.GetValueOrDefault("value");
-    }
 }
 
-/// <summary>Bebrow's window for the app, and the person in front of it.</summary>
-sealed class ChromiumRoom(Chromium browser, Func<Card, string>? answers = null) : IRoom
+/// <summary>The app's tabs in a plain Chromium.</summary>
+sealed class ChromiumRoom(Chromium browser) : Stage
 {
-    /// <summary>A tab of the person's that is no business of the app.</summary>
-    public ChromiumTab? Person { get; set; }
     readonly List<int> _taken = [];
-    public List<Card> Cards { get; } = [];
-    public List<string> Said { get; } = [];
-    public Func<Card, Task>? Before { get; set; }
-    public Func<Card, string>? Answers { get; set; } = answers;
-    /// <summary>Until this is done, no question is answered.</summary>
-    public Task Away { get; set; } = Task.CompletedTask;
-    public string Refusal { get; set; } = "";
     ITab? _front;
 
-    public IReadOnlyList<ITab> Tabs { get { lock (browser.Tabs) return [.. browser.Tabs.Where(t => t != Person || _taken.Contains(t.Id))]; } }
-    public ITab? Current => _front is { Gone: false } ? _front : Tabs.LastOrDefault();
-    public int Others => Person is { } p && !_taken.Contains(p.Id) ? 1 : 0;
-    public ITab New() => _front = browser.New().Result;
-    public bool Show(ITab tab) { _front = tab; _ = browser.Send("Target.activateTarget", new() { ["targetId"] = ((ChromiumTab)tab).Target }); return ((ChromiumTab)tab).Shown; }
-    public void Close(ITab tab) { ((ChromiumTab)tab).Gone = true; lock (browser.Tabs) browser.Tabs.Remove((ChromiumTab)tab); if (_front == tab) _front = null; _ = browser.Send("Target.closeTarget", new() { ["targetId"] = ((ChromiumTab)tab).Target }); }
-    public ITab? Theirs => Person;
-    public ITab Take(ITab tab) { _taken.Add(tab.Id); return _front = tab; }
-    public Task<string> Admit(CancellationToken stop) => Task.FromResult(Refusal);
-    public void Say(string text) { if (text.Length > 0) Said.Add(text); }
-
-    public async Task<string> Ask(Card card, CancellationToken stop)
-    {
-        Cards.Add(card);
-        if (Before is not null) await Before(card);
-        await Away.WaitAsync(stop);
-        stop.ThrowIfCancellationRequested();
-        return Answers?.Invoke(card) ?? Card.Yes;
-    }
+    public override IReadOnlyList<ITab> Tabs { get { lock (browser.Tabs) return [.. browser.Tabs.Where(t => t != Person || _taken.Contains(t.Id))]; } }
+    public override ITab? Current => _front is { Gone: false } ? _front : Tabs.LastOrDefault();
+    public override int Others => Person is { } p && !_taken.Contains(p.Id) ? 1 : 0;
+    public override ITab New() => _front = browser.New().Result;
+    public override bool Show(ITab tab) { _front = tab; _ = browser.Send("Target.activateTarget", new() { ["targetId"] = ((ChromiumTab)tab).Target }); return ((ChromiumTab)tab).Shown; }
+    public override void Close(ITab tab) { ((ChromiumTab)tab).Gone = true; lock (browser.Tabs) browser.Tabs.Remove((ChromiumTab)tab); if (_front == tab) _front = null; _ = browser.Send("Target.closeTarget", new() { ["targetId"] = ((ChromiumTab)tab).Target }); }
+    public override ITab Take(ITab tab) { _taken.Add(tab.Id); return _front = tab; }
+    public override async Task<ITab> ForThePerson(string url) { var t = await browser.New(); Person = t; await Open(t, url); return t; }
 }

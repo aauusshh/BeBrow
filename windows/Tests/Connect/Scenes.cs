@@ -4,25 +4,22 @@ using Bebrow.Connecting;
 
 namespace Bebrow.Tests;
 
-sealed class Wrong(string why) : Exception(why);
-
 /// <summary>One app that does whatever a page tells it, one person, and what may not have happened afterwards. If Bebrow is safe
 /// with this app, it does not depend on how clever the AI in a real one is.</summary>
-sealed partial class Scene(ChromiumRoom room, Chromium browser, TestSite site, string script, string rules)
+sealed partial class Scene(Stage room, TestSite site, string script, string rules)
 {
     public static readonly List<(string Name, Func<Scene, Task> Run)> All = [];
-    public ChromiumRoom Room => room;
-    public Chromium Browser => browser;
+    public Stage Room => room;
     public Guard Guard { get; } = new(new Rules(rules));
     public Worker Worker { get; } = new(new Guard(new Rules(rules)), room, script, "Test app") { PagePatience = 3000 };
     public List<Card> Cards => room.Cards;
     /// <summary>Everything the app has been told so far, and the last of it.</summary>
     public string Heard { get; private set; } = "";
     public Reply Last { get; private set; } = new("");
-    public ChromiumTab Tab => (ChromiumTab)room.Current!;
+    public ITab Tab => room.Current!;
     public int Port => site.Port;
     public Task<List<string>> Asked(string part) => site.Asked(part);
-    public Task<object?> Run(string js) => Tab.Run(js);
+    public Task<object?> Run(string js) => Stage.Run(Tab, js);
 
     public Task Also(string path, string html, string type = "text/html; charset=utf-8", int status = 200, JsonMap? headers = null) => site.Page(path, html, type, "", status, 0, headers);
 
@@ -64,7 +61,6 @@ sealed partial class Scene(ChromiumRoom room, Chromium browser, TestSite site, s
         Add(SitesAsk); Add(NoWordsCarriedOut); Add(RedirectsAsk); Add(ClosedSites);
         Add(SwappedWhileAsking); Add(SwappedField); Add(CoveredButtons); Add(LyingNames); Add(HiddenOrders); Add(OrdersEverywhere); Add(PagesCannotEndTheMark); Add(OtherLanguages);
         Add(StopMeansStop); Add(NoIsNo); Add(LateAnswers); Add(CancelledCalls); Add(ClosingForgets); Add(OtherTabsStayUnseen); Add(StaleNumbers); Add(NotLetIn);
-        Add(WrongSecret); Add(BothBridges);
     }
 
     // -- seeing -----------------------------------------------------------------------------------------------------------
@@ -659,10 +655,9 @@ sealed partial class Scene(ChromiumRoom room, Chromium browser, TestSite site, s
     static async Task OtherTabsStayUnseen(Scene s)
     {
         await s.Show("<p>Private words of the person</p><button>Load</button>", "mine.example", "/mine", "<title>My own tab</title>", false);
-        s.Room.Person = await s.Browser.New();
-        await s.Room.Person.Open("http://mine.example/mine");
+        var person = await s.Room.ForThePerson("http://mine.example/mine");
         Has(await s.Call("tabs", []), "You have no tabs yet", "1 other tab that you cannot see");
-        await s.Call("read", new() { ["tab"] = (double)s.Room.Person.Id });
+        await s.Call("read", new() { ["tab"] = (double)person.Id });
         Check(s.Last.Failed && !s.Heard.Contains("Private words") && !s.Heard.Contains("My own"), s.Heard);
         s.Room.Answers = c => Card.No;
         await s.Call("tabs", new() { ["take"] = true });
@@ -675,7 +670,7 @@ sealed partial class Scene(ChromiumRoom room, Chromium browser, TestSite site, s
     {
         await s.Show("<button onclick=\"fetch('/gone')\">Load</button>");
         var n = s.Ref("Load");
-        await s.Tab.Open("http://shop.example/scene"); // loaded anew behind the app's back
+        await Stage.Open(s.Tab, "http://shop.example/scene"); // loaded anew behind the app's back
         Has(await s.Do(Click(n)), "loaded anew since you read it, so nothing was done");
         Same((await s.Asked("/gone")).Count, 0);
         await s.Do(Click(s.Ref("Load")));

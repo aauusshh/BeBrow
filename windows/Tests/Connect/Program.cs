@@ -3,6 +3,8 @@ using Bebrow.Connecting;
 
 namespace Bebrow.Tests;
 
+sealed class Wrong(string why) : Exception(why);
+
 static class Program
 {
     /// <summary>The folder of the whole project.</summary>
@@ -22,6 +24,7 @@ static class Program
         Root = Path.GetDirectoryName(Path.GetDirectoryName(server))!;
         if (Option("serve", "") is { Length: > 0 } folder) return await Serve(folder, Option("browser", "chromium"), int.Parse(Option("port", "0")), Option("person", "yes"));
 
+        Scene.WaysIn();
         var only = Option("only", "");
         var chosen = Scene.All.Where(s => only.Length == 0 || only.Split(',').Any(o => s.Name.Contains(o, StringComparison.OrdinalIgnoreCase))).ToList();
         int failed = 0, many = Math.Min(int.Parse(Option("many", "4")), chosen.Count);
@@ -42,7 +45,7 @@ static class Program
                     await browser.Send("Storage.clearCookies", []);
                     browser.CountAnew();
                     var began = Environment.TickCount64;
-                    var scene = new Scene(room, browser, site, Text("eyes.js"), Text("connect.json"));
+                    var scene = new Scene(room, site, Text("eyes.js"), Text("connect.json"));
                     try
                     {
                         await run(scene).WaitAsync(TimeSpan.FromSeconds(90));
