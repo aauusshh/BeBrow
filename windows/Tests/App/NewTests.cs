@@ -120,8 +120,7 @@ static class NewTests
         t.B.Settings.SetSite("a.test", "dark", false);
         await t.Open("http://a.test/white");
         tab.Reload();
-        await Loaded(tab);
-        Check(!tab.Page!.Darkened, "switched off for this site");
+        await Until(() => !tab.Page!.Darkened, "the page without it, as wished for this site", 5);
     }
 
     static async Task Letters_on_links_open_them(Tester t)

@@ -860,11 +860,11 @@ sealed class Tab
                 5 => "Its certificate comes from nobody this computer trusts.",
                 _ => "Someone may be intercepting the connection, or the site's certificate is out of date.",
             };
-            if (_raised.Length > 0 && tried.StartsWith(_raised, StringComparison.Ordinal)) { _raised = ""; Explain(tried); return; } // it was never offered as an encrypted site
+            if (_raised.Length > 0 && url.StartsWith(_raised, StringComparison.Ordinal)) { _raised = ""; Explain(url); return; } // it was never offered as an encrypted site
             Show(new("certificate", "The connection to this site is not safe", $"{host} could not prove that it is the real site, so Bebrow did not open it. {reason}", Words(e.Status), url));
             return;
         }
-        if (_raised.Length > 0 && tried.StartsWith(_raised, StringComparison.Ordinal) && (int)e.Status is not (11 or 13)) { _raised = ""; Explain(tried); return; }
+        if (_raised.Length > 0 && url.StartsWith(_raised, StringComparison.Ordinal) && (int)e.Status is not (11 or 13)) { _raised = ""; Explain(url); return; }
         var text = (int)e.Status switch
         {
             13 => $"No site was found at {host}. Check the spelling.",

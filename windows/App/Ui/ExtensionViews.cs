@@ -113,7 +113,6 @@ sealed class ExtensionWindow : Flyout
         _page = p;
         var s = W.Browser.Settings;
         p.Prepare(Look.Page, s.On("smartscreen"), false, false);
-        p.Always(Scripts.Popup.Replace("URL_IN_FRONT", Json.Quote(_for?.Url ?? "")));
         // Its own pages stay in the window. Everything else is a page for a tab.
         p.Starting = (url, _, _, _) =>
         {
@@ -129,8 +128,15 @@ sealed class ExtensionWindow : Flyout
         p.KeyFirst = vk => { if (vk != 0x1B) return false; Later.Run(Close); return true; };
         p.Completed = _ => { Measure(); _size ??= Later.Every(400, Measure); };
         Arrange();
-        p.Go(_x.Page(_x.About!.Popup));
-        p.Focus();
+        // The engine keeps scripts of the program out of an extension's pages, except by this way.
+        var script = Scripts.Popup.Replace("URL_IN_FRONT", Json.Quote(_for?.Url ?? ""));
+        p.Command("Page.enable", "{}");
+        p.Command("Page.addScriptToEvaluateOnNewDocument", $"{{\"source\":{Json.Quote(script)}}}", _ =>
+        {
+            if (_page != p || Hwnd == 0) return;
+            p.Go(_x.Page(_x.About!.Popup));
+            p.Focus();
+        });
     }
 
     void Out(string url) => Later.Run(() => { Close(); W.NewTab(url); });
