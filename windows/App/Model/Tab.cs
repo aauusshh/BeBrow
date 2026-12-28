@@ -668,6 +668,22 @@ sealed class Tab
         if (Page is not null && Level == Level.Live && !Lean && !Loading && !Tools && _hiddenSince > 0 && Clock.Now - _hiddenSince >= 10) Spare(true);
     }
 
+    /// <summary>The same for the page in front, once the person has been busy in another program for a minute, as with music
+    /// that plays while they work. Not for a video that may be watched beside the work. It ends when they come back.</summary>
+    public void SpareWhenAway()
+    {
+        if (Page is not { } p || !Visible || Level != Level.Live || Lean || Loading || Tools || Call || Window.AwaySeconds < 60) return;
+        p.Run("[...document.querySelectorAll('video')].some(v=>!v.paused&&v.offsetWidth>200)", a =>
+        {
+            if (a == "false" && Page == p && Visible && Window.AwaySeconds >= 60) Spare(true);
+        });
+    }
+
+    public void BackAgain()
+    {
+        if (Visible) Spare(false);
+    }
+
     void Spare(bool on)
     {
         if (Lean == on || Page is not { Gone: false } p) return;

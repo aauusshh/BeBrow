@@ -213,6 +213,13 @@ static class NewTests
         Same(tab.Level, Level.Live, "music goes on");
         t.W.ShowTab(tab);
         Check(!tab.Lean, "in front it may use what it needs");
+        Win.SendMessageW(t.W.Hwnd, 0x0006, 0, 0); // another program is in use now
+        await Wait(3000);
+        Check(!tab.Lean, "not at once");
+        t.W._leftAt -= 60;
+        await Until(() => tab.Lean, "the wish for less memory while another program is in use", 25);
+        Win.SendMessageW(t.W.Hwnd, 0x0006, 1, 0);
+        Check(!tab.Lean, "back again");
     }
 
     static async Task Minimised_window_draws_nothing(Tester t)

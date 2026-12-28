@@ -17,6 +17,9 @@ sealed unsafe partial class MainWindow : Surface
     public Tab? Current { get; private set; }
     public List<(int At, JsonMap Data)> Closed { get; } = [];
     public bool Active { get; private set; }
+    /// <summary>For how long another program has been in use. Bebrow's own menus and boxes do not count.</summary>
+    public double AwaySeconds => Active || Lit || _leftAt == 0 ? 0 : Clock.Now - _leftAt;
+    internal double _leftAt;
     /// <summary>Looks active: this window or a panel of it has the keyboard.</summary>
     public bool Lit => Active || (Win.GetForegroundWindow() is not 0 and var f && Win.GetWindow(f, 4) == Hwnd);
     public bool Shown { get; private set; }
@@ -318,6 +321,8 @@ sealed unsafe partial class MainWindow : Surface
                 return Win.DefWindowProcW(Hwnd, m, w, -1);
             case 0x0006: // WM_ACTIVATE
                 Active = (w & 0xFFFF) != 0;
+                _leftAt = Active ? 0 : Clock.Now;
+                if (Active) foreach (var t in Tabs.ToArray()) t.BackAgain();
                 if (Active) Browser.Windows.Sort((a, b) => (b == this).CompareTo(a == this));
                 else { Status.Hide(); HideTip(); }
                 if (!Active && l != 0 && Win.GetWindow(l, 4) == Hwnd) Win.DefWindowProcW(Hwnd, 0x0086, 1, -1); // a panel of its own

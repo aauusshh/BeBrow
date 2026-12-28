@@ -15,8 +15,8 @@ How each number is made:
 * memory     private bytes of all processes of the program, 20 seconds after the last tab was opened.
 * idle CPU   processor time of all its processes over 20 seconds without touching anything, as a share of one core.
 
-* music      one page that plays a song over and over and keeps changing, as a music site does. Measured in front, then behind
-             a new tab, then with the window minimised, each after two minutes. "Task Manager" is the private working set, the
+* music      one page that plays a song over and over and keeps changing, as a music site does. Measured in front, then beside
+             another program that is in use, then behind a new tab, then with the window minimised, each after two minutes. "Task Manager" is the private working set, the
              figure Windows shows there. Chrome, Edge and Brave take part when they are there. It is a page made for this.
              With --page it is the start page of a site instead, such as https://open.spotify.com, which plays nothing.
 
@@ -426,6 +426,13 @@ def music(args) -> dict:
         p.run(player)
         time.sleep(args.stay)
         note(p, "in front")
+        other = subprocess.Popen([sys.executable, "-c", "import tkinter as t;r=t.Tk();r.title('other');r.geometry('400x300+600+400');r.after(300,r.focus_force);r.mainloop()"])
+        time.sleep(3)
+        if user.GetForegroundWindow() in p.windows():
+            print(f"{p.name} is still the program in use", flush=True)
+        time.sleep(args.stay)
+        note(p, "beside")
+        other.kill()
         p.run(f"http://127.0.0.1:{site.port}/other")
         time.sleep(args.stay)
         note(p, "behind")

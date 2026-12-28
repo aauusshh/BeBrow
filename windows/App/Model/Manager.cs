@@ -73,7 +73,7 @@ sealed class Manager
         CheckBattery();
         // Measuring costs a little, so only while someone could see the result or a rule needs it.
         if (_b.Settings.On("quiet_busy_tabs") || _b.Settings.Number("memory_budget_mb") > 0 || _b.Windows.Any(w => w.Active)) Measure();
-        foreach (var t in _b.Tabs) t.SpareWhenHidden();
+        foreach (var t in _b.Tabs) { t.SpareWhenHidden(); t.SpareWhenAway(); }
         ApplyPlan();
     }
 
