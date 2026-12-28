@@ -69,7 +69,9 @@ def rights(m: dict[str, Any]) -> list[str]:
 
     asked = strings(m.get("permissions")) + strings(m.get("host_permissions"))
     scripts = [c for c in m.get("content_scripts") or [] if isinstance(c, dict)]
-    patterns = [a for a in asked if a == "<all_urls>" or "://" in a] + [p for c in scripts for p in strings(c.get("matches"))]
+    patterns = [a for a in asked if a == "<all_urls>" or "://" in a] + [
+        p for c in scripts for p in strings(c.get("matches"))
+    ]
     sites = list(dict.fromkeys(_site(p) for p in patterns))
     out = []
     if "" in sites:
@@ -77,7 +79,9 @@ def rights(m: dict[str, Any]) -> list[str]:
     elif sites:
         more = f" and {len(sites) - 3} more" if len(sites) > 3 else ""
         out.append(f"read and change pages on {', '.join(sites[:3])}{more}")
-    return out + [w for k, w in RIGHTS.items() if any(a == k or k == "declarativeNetRequest" and a.startswith(k) for a in asked)]
+    return out + [
+        w for k, w in RIGHTS.items() if any(a == k or k == "declarativeNetRequest" and a.startswith(k) for a in asked)
+    ]
 
 
 def _site(pattern: str) -> str:
@@ -221,7 +225,7 @@ class Extensions(QObject):
     def drop(self, x: Extension) -> None:
         shutil.rmtree(x.folder, ignore_errors=True)
 
-    def add(self, x: Extension) -> None:
+    def add(self, x: Extension) -> Path:
         """The person said yes. One with the same name takes the place, and with it the id and what it saved."""
         stem = re.sub(r"[^\w -]", "", x.name).strip()[:40] or "extension"
         to = self.folder / stem
@@ -230,7 +234,10 @@ class Extensions(QObject):
         shutil.rmtree(to, ignore_errors=True)
         x.folder.rename(to)
         self._take(to, True)
+        if to.name in (off := self._off()):  # an older one with this name was switched off
+            write_json(self.folder / "off.json", [n for n in off if n != to.name])
         self.changed.emit()
+        return to
 
     def switch(self, x: Extension, on: bool) -> None:
         x.on = on

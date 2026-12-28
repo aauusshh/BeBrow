@@ -44,11 +44,13 @@ def test_permissions_are_granted_by_the_question_and_by_a_kept_answer_only():
 
 
 def test_only_the_list_makers_are_contacted():
-    """Every address in the code is a filter list, a search engine, the translation somebody asks for, or a placeholder."""
+    """Every address in the code is a filter list, a search engine, something a person asks for, or a placeholder."""
     allowed = {
         "easylist.to", "secure.fanboy.co.nz", "duckduckgo.com", "www.startpage.com", "www.ecosia.org",
         "search.brave.com", "www.google.com", "www.bing.com", "example.org", "www.w3.org",
         "translate.google.com",
+        # Suggestions while typing, for those who switch them on, and extensions that somebody adds from their makers.
+        "ac.ecosia.org", "suggestqueries.google.com", "api.bing.com", "github.com", "api.github.com",
     }  # fmt: skip
     found = {m for text in CODE.values() for m in re.findall(r"https?://([a-z0-9.-]+\.[a-z]+)", text)}
     assert found <= allowed

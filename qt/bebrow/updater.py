@@ -16,7 +16,7 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequ
 
 from bebrow import __version__
 from bebrow.blocking import LISTS, Blocker, Compiled, list_version, looks_like_filter_list
-from bebrow.paths import read_json, write_json
+from bebrow.paths import read_json, write_atomic, write_json
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -57,7 +57,8 @@ class ListUpdater(QObject):
         self._timer.timeout.connect(self.check)
 
     def keys(self) -> tuple[str, ...]:
-        return ("easylist", "easyprivacy", *(("cookies",) if self._settings["block_cookie_notices"] else ()))
+        cookies = ("cookies",) if self._settings["block_cookie_notices"] else ()
+        return ("easylist", "easyprivacy", *cookies, *(("own",) if self._settings["own_rules"].strip() else ()))
 
     def start(self) -> None:
         """Rules first, on the calling thread when cached (about 15 ms), then updates in the background."""
@@ -65,6 +66,15 @@ class ListUpdater(QObject):
         self.ready.emit()
         self._timer.start()
         QTimer.singleShot(20_000, self, self.check)
+
+    def own_changed(self) -> None:
+        """The rules of the person are one more list, kept as a file so that they are compiled only once."""
+        text = self._settings["own_rules"].strip()
+        try:
+            write_atomic(self._log.with_name("own.txt"), (text + "\n").encode()) if text else None
+        except OSError:
+            return
+        self.reload()
 
     def reload(self) -> None:
         QThreadPool.globalInstance().start(_Job(self._blocker, self.keys(), self._compiled))
@@ -76,7 +86,7 @@ class ListUpdater(QObject):
 
     def last_update(self) -> float:
         times = read_json(self._log)
-        stamps = [times.get(k, 0) for k in self.keys()] if isinstance(times, dict) else []
+        stamps = [times.get(k, 0) for k in self.keys() if k != "own"] if isinstance(times, dict) else []
         return min(stamps, default=0) if all(isinstance(t, (int, float)) for t in stamps) else 0
 
     def check(self) -> None:

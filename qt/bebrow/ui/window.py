@@ -36,9 +36,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from bebrow import APP_NAME, bookmarks_file, tidy
+from bebrow import APP_NAME, bookmarks_file, profiles, tidy
 from bebrow.context import RIGHT_NAMES
 from bebrow.extensions import add_with_question
+from bebrow.links import clean
 from bebrow.settings import SEARCH_ENGINES, may_keep, site_key
 from bebrow.sleep import Level
 from bebrow.storage import Entry
@@ -46,8 +47,11 @@ from bebrow.tab import Tab
 from bebrow.ui import theme
 from bebrow.ui.addressbar import AddressBar
 from bebrow.ui.bookmarks import BookmarkBar, EditBookmark
+from bebrow.ui.extras import CommandSearch, Extras
+from bebrow.ui.groups import Groups
 from bebrow.ui.panel import Panel
 from bebrow.ui.parts import FindBar, InfoBar, NewTab, Notice, TabSearch, Toast, label, tip, tool
+from bebrow.ui.split import Pair, Split
 from bebrow.ui.tabstrip import TabStrip
 from bebrow.urls import display_url, human_bytes, is_local, origin_of, parse_input, shown_host, site_of
 
@@ -107,11 +111,12 @@ NO_ROOM = (
 )
 
 
-class Window(QMainWindow):
-    def __init__(self, context: Context, private: bool = False) -> None:
+class Window(QMainWindow, Groups, Split, Extras):
+    def __init__(self, context: Context, private: bool = False, site: str = "") -> None:
         super().__init__()
         self.context = context
         self.private = private
+        self.site = site  # the address of the site that has this window for itself
         self.tabs: list[Tab] = []
         self.current: Tab | None = None
         self.closed: list[tuple[int, dict[str, Any]]] = []
@@ -139,6 +144,12 @@ class Window(QMainWindow):
         self.context.downloads.changed.connect(self._download_button)
         self.context.settings.changed.connect(self._setting_changed)
         self.context.icons_changed.connect(self._icons_changed)
+        QApplication.instance().focusChanged.connect(self._focus_moved)  # type: ignore[union-attr]
+
+    @property
+    def kept(self) -> bool:
+        """Its tabs come back at the next start."""
+        return not self.private and not self.site
 
     # -- building ------------------------------------------------------------------
 
@@ -154,6 +165,9 @@ class Window(QMainWindow):
         self.strip.all_asked.connect(lambda: self.search.open())
         self.strip.moved.connect(self._move_tab)
         self.strip.menu_asked.connect(self.tab_menu)
+        self.strip.group_asked.connect(self.toggle_group)
+        self.strip.group_menu_asked.connect(self.group_menu)
+        self.strip.group_moved.connect(self.move_group)
 
         self.bar = QWidget()
         self.bar.setObjectName("toolbar")
@@ -175,8 +189,13 @@ class Window(QMainWindow):
         self.notice.insecure.connect(self._try_http)
         self.area.addWidget(self.newtab)
         self.area.addWidget(self.notice)
+        self.pair = Pair(self)
+        self.pair.splitterMoved.connect(self._divided)
+        self.area.addWidget(self.pair)
+        self.area.toast.time = lambda: self.context.settings["message_time"]
         self.findbar = FindBar(self)
         self.search = TabSearch(self)
+        self.command_search = CommandSearch(self)
         self.panel: Panel | None = None
 
         self._toolbar()
@@ -199,6 +218,7 @@ class Window(QMainWindow):
         self.outer.setSpacing(0)
         side = self.context.settings["tab_layout"] == "side"
         self.strip.set_side(side)
+        self.strip.setVisible(not self.site)
         self.outer.addWidget(self.strip)
         self.outer.addLayout(middle, 1)
         self.setCentralWidget(root)
@@ -237,6 +257,14 @@ class Window(QMainWindow):
         self.address.setFixedHeight(theme.S["field"])
         self.address.hold(self.b_site, self.b_shield, self.b_star)
         row.addWidget(self.address, 1)
+        self.site_name = label("", "soft")
+        self.mark = label("Private" if self.private else profiles.mine, "soft")
+        self.mark.setVisible(bool(self.mark.text()))
+        if self.site:
+            self.address.hide()
+            row.addWidget(self.site_name, 1)
+        row.addSpacing(4)
+        row.addWidget(self.mark)
         row.addSpacing(4)
         for w in (self.b_meter, self.b_down, self.b_menu):
             row.addWidget(w)
@@ -245,12 +273,14 @@ class Window(QMainWindow):
         c = self.palette_
         self.strip.palette_ = c
         self.strip.show_cost = self.context.settings["show_tab_cost"]
+        self.strip.still = self.context.settings["less_motion"]
         for b, name in ((self.b_back, "back"), (self.b_forward, "forward")):
             b.setIcon(theme.icon(name, c.ink, disabled=c.faint))
 
     def apply_theme(self) -> None:
         """Rebuild the widgets in the new colours, keeping the tabs and pages as they are."""
         self.palette_ = theme.current(self.context.settings["theme"])
+        self.pair.clear_to(self.area)
         for t in self.tabs:
             if t.view:
                 self.area.removeWidget(t.view)
@@ -310,6 +340,12 @@ class Window(QMainWindow):
             on("Ctrl+Q", self.ask_quit)
         on("F9", self.toggle_reader)
         on("F7", self.toggle_caret)
+        on("F1", lambda: self.command_search.open())
+        on("Ctrl+Shift+E", self.read_later)
+        on("Ctrl+\\", self.toggle_split)
+        on(["Ctrl+Shift+\\", "Ctrl+|"], self.swap_sides)
+        on("Alt+Shift+O", self.other_half)
+        on("Alt+Shift+G", lambda: self.current and self.edit_group(self.new_group([self.current])))
         on("Ctrl+Shift+L", self.show_hints)
         on("Ctrl+Shift+U", self.read_aloud)
         on("Ctrl+Shift+H", self.headings)
@@ -352,14 +388,22 @@ class Window(QMainWindow):
             index = len(self.tabs)
         index = min(index, pinned) if tab.pinned else max(index, pinned)
         self.tabs.insert(index, tab)
+        if tab.group is None or tab.pinned:
+            self.settle(tab)
 
     def make_tab(self) -> Tab:
         profile = self.context.private_profile() if self.private else self.context.profile
         return Tab(self.context, profile, self.private)
 
     def new_tab(self, url: QUrl | None = None, background: bool = False, after: Tab | None = None) -> Tab:
+        if self.site and self.tabs:  # such a window has one tab. Everything else belongs into a window with tabs
+            return self.app().elsewhere(url, background)
         tab = self.make_tab()
         index = self.tabs.index(after) + 1 if after in self.tabs else None
+        if after and after in self.tabs and not after.pinned:
+            tab.group = after.group
+            if after.partner in self.tabs[index : index + 1]:
+                index += 1  # not between two that show side by side
         self._adopt(tab, index)
         if url and not url.isEmpty():
             if background and not self.context.manager.room_for_one():
@@ -380,7 +424,11 @@ class Window(QMainWindow):
         """The tab takes its place but its page is not made until someone looks at it."""
         tab = self.make_tab()
         tab.from_dict(data)
+        if isinstance(data.get("group"), dict) and not tab.pinned:
+            tab.group = self.group_from(data["group"])
         self._adopt(tab, index)
+        if tab.group:
+            self.gather()
         return tab
 
     def show_tab(self, tab: Tab, passing: bool = False) -> None:
@@ -390,16 +438,20 @@ class Window(QMainWindow):
         if self._full:
             self._leave_full_screen()
         before = self.current
+        if tab.group and tab.group.closed:
+            tab.group.closed = False
         if before is not tab:
             self.findbar.close_bar()
             self.search.hide()
+            self.command_search.hide()
             if self._unsent:
                 self._keep_open()
             if not tab.blank:  # picking a tab means wanting to use its page
                 self.address.clearFocus()
         self.current = tab
-        if before and before is not tab:
-            before.set_visible(False) if before.page else setattr(before, "visible", False)
+        for old in (before, before.partner if before else None):
+            if old and old not in (tab, tab.partner):
+                old.set_visible(False) if old.page else setattr(old, "visible", False)
         self._show_current()
         if passing and not tab.awake and not tab.blank:
             tab.visible = True  # so it is not put to sleep, and drawn as the one in front
@@ -411,6 +463,8 @@ class Window(QMainWindow):
         if tab is not self.current:
             return
         tab.set_visible(True)
+        if self.beside:
+            self.beside.set_visible(True)
         self._show_current()
         self.context.manager.nudge()
         self.app().save_soon()
@@ -419,18 +473,24 @@ class Window(QMainWindow):
         tab = self.current
         if not tab:
             return
+        front: QWidget | None = None
         if tab.problem:
             self.notice.show_problem(tab, tab.problem)
-            self.area.setCurrentWidget(self.notice)
+            front = self.notice
         elif tab.view:
-            if self.area.indexOf(tab.view) < 0:
-                self.area.addWidget(tab.view)
-            self.area.setCurrentWidget(tab.view)
-            if not self.address.hasFocus():
-                tab.view.setFocus()
+            front = tab.view
         elif tab.blank:
             self.newtab.refresh()
-            self.area.setCurrentWidget(self.newtab)
+            front = self.newtab
+        if front and self.beside:
+            self._show_pair(front)
+        elif front:
+            self.pair.clear_to(self.area)
+            if self.area.indexOf(front) < 0:
+                self.area.addWidget(front)
+            self.area.setCurrentWidget(front)
+        if front is tab.view and front and not self.address.hasFocus():
+            front.setFocus()
         self._show_question()
         self._sync()
 
@@ -443,6 +503,10 @@ class Window(QMainWindow):
         c = self.palette_
         self.setWindowTitle(f"{tab.label} - {APP_NAME}{' (private)' if self.private else ''}")
         history = tab.page.history() if tab.page else None
+        if self.site:  # another site says who it is
+            home = shown_host(QUrl(self.site))
+            here = shown_host(tab.url)
+            self.site_name.setText(tab.label if here in ("", home) else f"{tab.label}, on {here}")
         self.b_back.setEnabled(bool(history and history.canGoBack()))
         self.b_forward.setEnabled(bool(history and history.canGoForward()))
         self.b_reload.setIcon(theme.icon("stop" if tab.loading else "reload", c.ink))
@@ -479,9 +543,9 @@ class Window(QMainWindow):
         self.app().save_soon()
 
     def _view_changed(self, tab: Tab) -> None:
-        if tab.view and self.area.indexOf(tab.view) < 0:
+        if tab.view and self.area.indexOf(tab.view) < 0 and not self.pair.holds(tab.view):
             self.area.addWidget(tab.view)
-        if tab is self.current:
+        if tab is self.current or tab is self.beside:
             self._show_current()
 
     def go_to_tab(self, tab: Tab) -> None:
@@ -495,8 +559,10 @@ class Window(QMainWindow):
     def _move_tab(self, tab: Tab, index: int) -> None:
         self.tabs.remove(tab)
         self.tabs.insert(index, tab)
-        self._sync()
-        self.app().save_soon()
+        self.settle(tab)
+        if tab.partner:
+            tab.partner.group = tab.group
+        self.groups_changed(stays=tab)
 
     def ask_close(self, tab: Tab) -> None:
         """Close a tab, but not silently when text was typed into it that would be lost."""
@@ -540,6 +606,10 @@ class Window(QMainWindow):
         """Take the tab to a window of its own, page and all. Nothing reloads."""
         if tab not in self.tabs or len(self.tabs) < 2:
             return
+        if tab is self.beside:
+            self.end_split()
+        self._part(tab)
+        tab.group = None
         if tab is self.current:
             i = self.tabs.index(tab)
             self.show_tab(self.tabs[i + 1] if i + 1 < len(self.tabs) else self.tabs[i - 1])
@@ -599,6 +669,7 @@ class Window(QMainWindow):
 
     def _put(self, order: list[Tab]) -> None:
         self.tabs[:] = order
+        self.gather()
         self._sync()
         self.app().save_soon()
 
@@ -683,17 +754,26 @@ class Window(QMainWindow):
             return
         if self._unsent is tab:
             self._keep_open()
+        if self.site:
+            QTimer.singleShot(0, self, self.close)
+            return
         i = self.tabs.index(tab)
         if not tab.blank:
             self.closed.append((i, tab.to_dict()))
             del self.closed[:-100]
+        beside = self.beside
+        if tab is beside:
+            self.end_split()
+        self._part(tab)
         if tab is self.current:
-            others = [t for t in self.tabs if t is not tab]
-            if not others:
+            seen = self.seen_tabs()
+            near = [t for t in self.tabs[i + 1 :] + self.tabs[:i][::-1] if t in seen]
+            if beside:
+                self.show_tab(beside)
+            elif not near:
                 self.new_tab()
             else:
                 # Prefer a neighbour that is awake: closing a tab should not cost a reload.
-                near = self.tabs[i + 1 :] + self.tabs[:i][::-1]
                 self.show_tab(next((t for t in near[:2] if t.awake), near[0]))
         self.tabs.remove(tab)
         if tab.view:
@@ -749,12 +829,14 @@ class Window(QMainWindow):
             menu.addAction("No closed tabs in this window").setEnabled(False)
 
     def _step(self, by: int) -> None:
-        if self.current and len(self.tabs) > 1:
-            self.show_tab(self.tabs[(self.tabs.index(self.current) + by) % len(self.tabs)], passing=True)
+        seen = self.seen_tabs()
+        if self.current in seen and len(seen) > 1:
+            self.show_tab(seen[(seen.index(self.current) + by) % len(seen)], passing=True)
 
     def _nth(self, n: int) -> None:
-        if -len(self.tabs) <= n < len(self.tabs):
-            self.show_tab(self.tabs[n])
+        seen = self.seen_tabs()
+        if -len(seen) <= n < len(seen):
+            self.show_tab(seen[n])
 
     def sleep_others(self) -> None:
         for t in self.context.tabs():
@@ -840,6 +922,7 @@ class Window(QMainWindow):
     def _try_http(self) -> None:
         if self.current and self.current.problem:
             url = QUrl(self.current.problem.url)
+            self.context.unencrypted.add(url.host())
             url.setScheme("http")
             self.open_url(url)
 
@@ -866,8 +949,15 @@ class Window(QMainWindow):
         if request.destination() == D.InNewBackgroundTab and not self.context.manager.room_for_one():
             self.new_tab(request.requestedUrl(), background=True, after=tab)
             return
+        if self.site and request.destination() not in (D.InNewDialog, D.InNewWindow):  # log-ins in small windows stay
+            self.new_tab(request.requestedUrl(), background=request.destination() == D.InNewBackgroundTab)
+            return
         new = self.make_tab()
-        self._adopt(new, self.tabs.index(tab) + 1 if tab in self.tabs else None)
+        at = self.tabs.index(tab) + 1 if tab in self.tabs else None
+        if at is not None and not tab.pinned:
+            new.group = tab.group
+            at += tab.partner in self.tabs[at : at + 1]
+        self._adopt(new, at)
         new.url = request.requestedUrl()
         if request.destination() in (D.InNewDialog, D.InNewWindow):  # as log-ins with another account do
             new.opener = tab
@@ -1436,7 +1526,9 @@ class Window(QMainWindow):
             self._leave_full_screen()
 
     def _chrome(self, on: bool) -> None:
-        self.strip.setVisible(on)
+        for h in self.pair.halves:
+            h.setVisible(on or bool(self.current and h.held is self.current.view))
+        self.strip.setVisible(on and not self.site)
         self.bar.setVisible(on)
         if not on:
             self.close_panel()
@@ -1551,6 +1643,12 @@ class Window(QMainWindow):
             ),
         )
         menu.addAction("Unpin" if tab.pinned else "Pin (stays awake)", lambda: self._pin(tab))
+        if not tab.pinned:
+            self.fill_group_menu(menu.addMenu("Group"), tab)
+        if tab.partner:
+            menu.addAction("One page again", lambda: (self.show_tab(tab), self.end_split()))
+        elif self.current and tab is not self.current and not tab.blank and not self.current.blank:
+            menu.addAction("Show beside the tab in front", lambda: self.show_beside(tab))
         if tab.page and tab.awake:
             menu.addAction("Unmute" if tab.muted else "Mute", lambda: tab.set_muted(not tab.muted))
         menu.addSeparator()
@@ -1580,11 +1678,14 @@ class Window(QMainWindow):
             self.context.manager.sleep_now(tab)
 
     def _pin(self, tab: Tab) -> None:
-        tab.pinned = not tab.pinned
-        self.tabs.remove(tab)
-        self.tabs.insert(sum(1 for t in self.tabs if t.pinned), tab)
-        self._sync()
-        self.app().save_soon()
+        both = [t for t in self.tabs if t is tab or t is tab.partner]
+        pinned = not tab.pinned
+        for t in both:
+            t.pinned, t.group = pinned, None
+            self.tabs.remove(t)
+        at = sum(1 for t in self.tabs if t.pinned)
+        self.tabs[at:at] = both
+        self.groups_changed()
 
     def _page_menu(self, tab: Tab, at: QPoint) -> None:
         if not tab.view or not tab.page:
@@ -1601,7 +1702,13 @@ class Window(QMainWindow):
             menu.addAction("Open link in new tab", lambda: self.new_tab(link, background=True, after=tab))
             if not self.private:
                 menu.addAction("Open link in private window", lambda: self.app().new_window(private=True, urls=[link]))
+            if link.scheme() in WEB:
+                if not self.beside:
+                    menu.addAction("Open link beside this page", lambda: self.open_beside(link))
+                menu.addAction("Keep link for later", lambda: self.read_later(link, r.linkText()))
             menu.addAction("Copy link", lambda: QGuiApplication.clipboard().setText(link.toString()))
+            if clean(link.toString()) != link.toString():
+                menu.addAction("Copy link without tracking", lambda: self.copy_clean(link.toString()))
             menu.addAction("Save link as…", lambda: self._save_as(page, Action.DownloadLinkToDisk))
             menu.addSeparator()
         if r.mediaType() == QWebEngineContextMenuRequest.MediaType.MediaTypeImage:
@@ -1628,6 +1735,7 @@ class Window(QMainWindow):
             menu.addAction("Reload", tab.reload)
             menu.addAction("Leave reader view" if tab.reader else "Reader view", self.toggle_reader)
             menu.addAction("Translate with Google", self.translate).setEnabled(self.can_translate())
+            menu.addAction("Hide something on this page…", self.hide_something).setEnabled(bool(tab.host))
             menu.addAction("Save as PDF…", self.save_pdf)
             menu.addAction("View source", self.view_source)
         menu.addSeparator()
@@ -1639,6 +1747,11 @@ class Window(QMainWindow):
         page.triggerAction(action)
 
     def _main_menu(self) -> None:
+        menu = self.build_menu()
+        at = self.b_menu.mapToGlobal(QPoint(self.b_menu.width(), self.b_menu.height() + 3))
+        menu.exec(at - QPoint(menu.sizeHint().width(), 0))
+
+    def build_menu(self) -> QMenu:
         menu = QMenu(self)
         s = self.context.settings
 
@@ -1655,6 +1768,7 @@ class Window(QMainWindow):
         add(menu, "New tab", "Ctrl+T", self.new_tab)
         add(menu, "New window", "Ctrl+N", app.new_window)
         add(menu, "New private window", "Ctrl+Shift+N", lambda: app.new_window(private=True))
+        self.fill_profiles(menu.addMenu("Profiles"))
         menu.addSeparator()
         add(menu, "Search open tabs", "Ctrl+Shift+A", self.search.open)
         add(menu, "What tabs cost", "Shift+Esc", lambda: self.toggle_panel("costs", True))
@@ -1664,12 +1778,30 @@ class Window(QMainWindow):
         add(tidying, "Put the same sites together", "", self.same_sites_together).setEnabled(order != sorted(order))
         text = f"Close {n} duplicates" if n > 1 else "Close duplicates"
         add(tidying, text, "", self.close_doubles).setEnabled(n > 0)
+        add(tidying, "Make groups of the same sites", "", self.group_sites)
         add(tidying, "Bookmark all tabs", "Ctrl+Shift+D", self.bookmark_all)
+        sides = menu.addMenu("Side by side")
+        add(
+            sides,
+            "One page again" if self.beside else "Show another tab beside this one…",
+            "Ctrl+\\",
+            self.toggle_split,
+        )
+        add(sides, "Change sides", "Ctrl+Shift+\\", self.swap_sides).setEnabled(self.beside is not None)
+        add(sides, "Go to the other page", "Alt+Shift+O", self.other_half).setEnabled(self.beside is not None)
+        if any(t.audible or t.muted for t in self.context.tabs()):
+            playing = menu.addMenu("Playing sound")
+            playing.setProperty("changing", True)
+            self.fill_playing(playing)
         menu.addSeparator()
         add(menu, "Bookmarks", "Ctrl+B", lambda: self.toggle_panel("bookmarks", True))
         add(menu, "History", "Ctrl+Y" if MAC else "Ctrl+H", lambda: self.toggle_panel("history", True))
         add(menu, "Downloads", "Ctrl+J", lambda: self.toggle_panel("downloads", True))
+        later = menu.addMenu("Read later")
+        later.setProperty("changing", True)
+        self.fill_later(later)
         closed = menu.addMenu("Recently closed")
+        closed.setProperty("changing", True)
         self.fill_closed(closed)
         closed.addSeparator()
         app.fill_sessions(closed.addMenu("Earlier sessions"))
@@ -1679,7 +1811,18 @@ class Window(QMainWindow):
         add(page, "Reader view", "F9", self.toggle_reader)
         add(page, "Translate with Google", "", self.translate).setEnabled(self.can_translate())
         others = page.addMenu("Open in another browser")
+        others.setProperty("changing", True)
         self._fill_others(others)
+        here = self.current.url.toString() if self.current else ""
+        web = bool(self.current and self.current.url.scheme() in WEB)
+        for text, keys, do, on in (
+            ("Hide something on this page…", "", self.hide_something, web),
+            ("Copy address without tracking", "", lambda: self.copy_clean(here), web),
+            ("QR code for a phone", "", self.show_qr, web),
+            ("Keep for later", "Ctrl+Shift+E", self.read_later, web),
+            ("Make it a window of its own…", "", self.make_app, web and not self.private),
+        ):
+            add(page, text, keys, do).setEnabled(on)
         add(page, "Zoom in", "Ctrl++", lambda: self.zoom(1))
         add(page, "Zoom out", "Ctrl+-", lambda: self.zoom(-1))
         add(page, "Actual size", "Ctrl+0", lambda: self.zoom(0))
@@ -1712,9 +1855,9 @@ class Window(QMainWindow):
         lite.setChecked(s["lite_mode"])
         menu.addSeparator()
         add(menu, "Settings", "Ctrl+,", self.open_settings)
+        add(menu, "Find a command…", "F1", self.command_search.open)
         add(menu, "Quit", "", self.ask_quit)
-        at = self.b_menu.mapToGlobal(QPoint(self.b_menu.width(), self.b_menu.height() + 3))
-        menu.exec(at - QPoint(menu.sizeHint().width(), 0))
+        return menu
 
     def _toggle(self, name: str) -> None:
         s = self.context.settings
@@ -1754,6 +1897,9 @@ class Window(QMainWindow):
         elif name == "show_tab_cost":
             self.strip.show_cost = self.context.settings[name]
             self.strip.refresh()
+        elif name == "less_motion":
+            self.strip.still = self.context.settings[name]
+            self.strip.refresh()
         elif name in ("blocking", "javascript"):
             self._sync()
 
@@ -1777,7 +1923,10 @@ class Window(QMainWindow):
         current = tabs.index(self.current) if self.current in tabs else max(0, len(tabs) - 1)
         g = self.normalGeometry()
         return {
-            "tabs": [t.to_dict() for t in tabs],
+            "tabs": [
+                t.to_dict() | ({"pair": t.share} if t.partner and tabs[i + 1 : i + 2] == [t.partner] else {})
+                for i, t in enumerate(tabs)
+            ],
             "current": current,
             "geometry": [g.x(), g.y(), g.width(), g.height()],
             "maximized": self._was_maximized if self.isFullScreen() else self.isMaximized(),
@@ -1869,7 +2018,9 @@ class Window(QMainWindow):
             t.check_unsaved(one)
 
     def dispose(self) -> None:
+        QApplication.instance().focusChanged.disconnect(self._focus_moved)  # type: ignore[union-attr]
         for t in self.tabs:
+            t.partner = None
             if t.view:
                 self.area.removeWidget(t.view)
             t.dispose()

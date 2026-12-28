@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QUrl, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QResizeEvent
+from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import QLineEdit, QListWidget, QListWidgetItem, QWidget
 
+from bebrow.settings import suggested
 from bebrow.tab import Tab
 from bebrow.ui import theme
 from bebrow.urls import display_url, looks_like_address
@@ -31,6 +33,8 @@ class AddressBar(QLineEdit):
         self._window = window
         self._url = QUrl()
         self._typed = ""
+        self._asked = 0
+        self._net: QNetworkAccessManager | None = None
         self._select_on_release = False
         self._left: QWidget | None = None
         self._right: tuple[QWidget, ...] = ()
@@ -153,6 +157,45 @@ class AddressBar(QLineEdit):
                     self._add(name, f"{e.title}    {short}" if e.title else short, ("go", e.url))
         self.list.setCurrentRow(0)
         self._place()
+        self._asked += 1
+        if not address and not self._window.private and 1 < len(text) < 100:
+            mine = self._asked
+            QTimer.singleShot(180, self, lambda: self._ask_search(text, mine))
+
+    def _ask_search(self, text: str, mine: int) -> None:
+        """What the search engine suggests, for those who switched that on. It is asked when the typing pauses."""
+        url = self._window.context.settings.suggest_url(text)
+        if not url or mine != self._asked or not self.list.isVisible():
+            return
+        if self._net is None:
+            self._net = QNetworkAccessManager(self)
+            self._net.setAutoDeleteReplies(True)
+            self._net.setTransferTimeout(4000)
+        request = QNetworkRequest(QUrl.fromEncoded(url.encode()))
+        request.setRawHeader(b"User-Agent", b"Mozilla/5.0")
+        reply = self._net.get(request)
+
+        def got() -> None:
+            # Nothing moves once the person has begun to choose.
+            if mine != self._asked or not self.list.isVisible() or self.list.currentRow() != 0:
+                return
+            if reply.error() != QNetworkReply.NetworkError.NoError:
+                return
+            more = [
+                s
+                for s in suggested(bytes(reply.read(100_000).data()).decode("utf-8", "replace"))
+                if s.lower() != text.lower()
+            ]
+            while more and self.list.count() > 5:
+                self.list.takeItem(self.list.count() - 1)
+            for s in more:
+                item = QListWidgetItem(theme.icon("search", self._window.palette_.soft), s)
+                item.setData(ROLE, ("go", s))
+                self.list.addItem(item)
+            if more:
+                self._place()
+
+        reply.finished.connect(got)
 
     def _add(self, icon: str, text: str, data: tuple[str, object]) -> None:
         if self.list.count() < 9:

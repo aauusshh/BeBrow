@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import math
 import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import psutil
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -23,6 +25,25 @@ SEARCH_ENGINES: dict[str, tuple[str, str]] = {
     "bing": ("Bing", "https://www.bing.com/search?q=%s"),
     "custom": ("Custom address", ""),
 }
+
+# Where a search engine answers what others looked for. All of them answer in the same form: ["typed", ["first", …], …].
+SUGGESTERS = {
+    "duckduckgo": "https://duckduckgo.com/ac/?type=list&q=%s",
+    "ecosia": "https://ac.ecosia.org/autocomplete?type=list&q=%s",
+    "brave": "https://search.brave.com/api/suggest?q=%s",
+    "google": "https://suggestqueries.google.com/complete/search?client=firefox&q=%s",
+    "bing": "https://api.bing.com/osjson.aspx?query=%s",
+}
+
+
+def suggested(answer: str) -> list[str]:
+    try:
+        got = json.loads(answer)
+        found = got[1] if isinstance(got, list) and len(got) > 1 and isinstance(got[1], list) else []
+    except ValueError:
+        return []
+    return [s.strip() for s in found if isinstance(s, str) and 0 < len(s.strip()) < 200 and s.isprintable()][:5]
+
 
 # name: (default, allowed values or (lowest, highest) or None for "same type")
 SCHEMA: dict[str, tuple[Any, Any]] = {
@@ -53,6 +74,8 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     "underline_links": (False, None),
     "captions": (False, None),
     "reading_speed": (1.0, [0.5, 3.0]),
+    "message_time": ("normal", ("normal", "long", "stay")),
+    "interface_size": (100, [75, 250]),
     # blocking and privacy
     "blocking": (True, None),
     "block_cookie_notices": (False, None),
@@ -60,6 +83,9 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     "block_third_party_cookies": (True, None),
     "javascript": (True, None),
     "sound_needs_click": (True, None),
+    "https_only": (False, None),
+    "own_rules": ("", None),
+    "search_suggestions": (False, None),
     "spellcheck": (True, None),
     # lite mode
     "lite_mode": (False, None),
@@ -262,6 +288,11 @@ class Settings(QObject):
     def blocking_on(self, host: str) -> bool:
         # The main switch wins: a site can opt out of blocking, not opt in.
         return self._values["blocking"] and self.site(host, "blocking") is not False
+
+    def suggest_url(self, text: str) -> str:
+        """The address that answers with suggestions. Empty when nobody asked for them, or the engine has none."""
+        url = SUGGESTERS.get(self["search_engine"], "") if self["search_suggestions"] else ""
+        return url.replace("%s", quote(text, safe=""))
 
     def search_url(self) -> str:
         if self["search_engine"] == "custom":

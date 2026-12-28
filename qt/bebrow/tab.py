@@ -25,16 +25,29 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from bebrow import reading
+from bebrow.grouping import TabGroup
 from bebrow.meter import Cost
 from bebrow.paths import resource
 from bebrow.sleep import Level, Why
-from bebrow.urls import display_url
+from bebrow.urls import display_url, is_local
 
 if TYPE_CHECKING:
     from bebrow.context import Context
 
 APP_WORLD = QWebEngineScript.ScriptWorldId.ApplicationWorld.value
-OWN_SCHEMES = {"http", "https", "file", "about", "data", "blob", "javascript", "view-source", "chrome-error", "chrome", "chrome-extension"}
+OWN_SCHEMES = {
+    "http",
+    "https",
+    "file",
+    "about",
+    "data",
+    "blob",
+    "javascript",
+    "view-source",
+    "chrome-error",
+    "chrome",
+    "chrome-extension",
+}
 State = QWebEnginePage.LifecycleState
 Attr = QWebEngineSettings.WebAttribute
 
@@ -122,6 +135,9 @@ class Tab(QObject):
         self.title = ""
         self._icon = QIcon()
         self.pinned = False
+        self.group: TabGroup | None = None
+        self.partner: Tab | None = None  # the page beside this one
+        self.share = 0.5  # how much of the width the left one of the two has
         self.level = Level.ASLEEP
         self.loading = False
         self._loading_since = 0.0
@@ -156,6 +172,7 @@ class Tab(QObject):
         self._visited = ""
         self._waiting: Callable[[Any], None] | None = None
         self.caret = self.aloud = False
+        self._raised = QUrl()  # the encrypted form of an address that came without encryption
 
     # -- facts ----------------------------------------------------------------
 
@@ -465,6 +482,23 @@ class Tab(QObject):
             self.view.setFocus()
             self.page.runJavaScript(script("outline.js").replace("TO", str(i)), APP_WORLD)
 
+    def pick(self, done: Callable[[str], None]) -> None:
+        """The person points at something on the page. The answer is a style selector for it, or empty."""
+        if self.view:
+            self.view.setFocus()
+        self._ask_slowly(script("pick.js"), lambda x: done(x if isinstance(x, str) else ""))
+
+    def hide_now(self, selector: str) -> None:
+        self._style("picked", selector + "{display:none!important}")
+
+    def show_again(self) -> None:
+        self._style("picked", "")
+        self.reload()
+
+    def _style(self, name: str, css: str) -> None:
+        if self.page:
+            self.page.runJavaScript(f"window.__bebrow&&__bebrow.style({json.dumps(name)},{json.dumps(css)})", APP_WORLD)
+
     def _hide_leftovers(self) -> None:
         """Second look once the page has its elements: general rules for the names it uses."""
         url = self.url.toString()
@@ -606,10 +640,45 @@ class Tab(QObject):
         self.address_changed.emit(self)
         self.changed.emit(self)
 
+    # -- only with encryption ------------------------------------------------------
+
+    def _raise_to_https(self, request: QWebEngineNavigationRequest) -> bool:
+        """True when the visit was stopped, to be made with encryption instead or decided by the person."""
+        url = request.url()
+        prefs = self.context.settings
+        plain = url.scheme() == "http" and not is_local(url.host()) and url.host() not in self.context.unencrypted
+        if not prefs["https_only"] or not plain:
+            if url != self._raised:
+                self._raised = QUrl()
+            return False
+        safe = QUrl(url)
+        safe.setScheme("https")
+        if safe.port() == 80:
+            safe.setPort(-1)
+        T = QWebEngineNavigationRequest.NavigationType
+        again = (
+            request.navigationType() not in (T.RedirectNavigation, T.FormSubmittedNavigation) and safe != self._raised
+        )
+        self._raised = safe if again else QUrl()
+        QTimer.singleShot(0, self, lambda: self.load(safe) if again else self._not_encrypted(safe))
+        return True
+
+    def _not_encrypted(self, safe: QUrl) -> None:
+        self.url = safe
+        self.stop()
+        text = (
+            f"What you read and type at {safe.host()} could be seen and changed on the way. "
+            "You chose to open sites only with encryption."
+        )
+        self.show_problem(Problem("open", "This site has no encrypted connection", text, "", safe))
+
     def _on_navigation(self, request: QWebEngineNavigationRequest) -> None:
         if request.url().scheme() not in OWN_SCHEMES:  # mailto:, tel:, or worse: another program's business
             request.reject()
             self.context.other_program(self, request.url())
+            return
+        if request.isMainFrame() and self._raise_to_https(request):
+            request.reject()
             return
         if request.isMainFrame():
             if self.local_files and request.navigationType() != request.NavigationType.ReloadNavigation:
@@ -646,6 +715,11 @@ class Tab(QObject):
             return
         http = info.errorDomain() == QWebEngineLoadingInfo.ErrorDomain.HttpStatusCodeDomain
         if http:  # the server answered with its own error page; let it show
+            return
+        D = QWebEngineLoadingInfo.ErrorDomain
+        if self._raised.isValid() and info.url() == self._raised and info.errorDomain() != D.DnsErrorDomain:
+            self._raised = QUrl()
+            self._not_encrypted(info.url())
             return
         host = info.url().host() or "This page"
         text = {
@@ -709,7 +783,10 @@ class Tab(QObject):
     def _on_certificate(self, error: QWebEngineCertificateError) -> None:
         # There is deliberately no way past this, for the person or for the page.
         error.rejectCertificate()
-        if error.isMainFrame():
+        if error.isMainFrame() and self._raised.isValid() and error.url() == self._raised:
+            self._raised = QUrl()  # it was never offered as an encrypted site
+            self._not_encrypted(error.url())
+        elif error.isMainFrame():
             self.show_problem(
                 Problem(
                     "certificate",
@@ -805,6 +882,8 @@ class Tab(QObject):
         out: dict[str, Any] = {"url": self.url.toString(), "title": self.title}
         if self.pinned:
             out["pinned"] = True
+        if self.group:
+            out["group"] = self.group.to_dict()
         if self._history:
             out["history"] = base64.b64encode(self._history).decode("ascii")
         return out

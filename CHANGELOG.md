@@ -14,7 +14,7 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 - They come from a file, from their makers with one click, from a folder, or from the Chrome Web Store. Before, there was only the folder.
 - Before adding, Bebrow says what the extension will be able to do. Each can have a button in the toolbar, and what is behind it opens under the button.
-- They work on a Mac and Linux too, from a file or a folder.
+- They work on a Mac and Linux too, from their makers, a file or a folder.
 
 **Easier to read, see and use**
 
@@ -22,18 +22,15 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - Reading aloud, letters on links, a text cursor, a list of headings, and `F1` to find any command.
 - The settings can be searched.
 
-**New on Windows**
+**New on Windows, Mac and Linux**
 
 - Tab groups, two pages side by side, profiles, sites with a window of their own, read later, a QR code for the phone, copying an address without tracking, a list of what plays sound.
 - Hide something on a page for good, filter rules of your own, only sites with encryption, and suggestions from the search engine for those who switch them on.
-
-**On Windows, Mac and Linux**
-
 - **Always allow** or **Always block** keeps an answer about camera, microphone, location and notifications for a site. Only for sites with encryption, never in private windows, and it can be taken back.
 
 **What was not tested yet**
 
-The tests that need a real Windows, the installer, the button of the Chrome Web Store and the memory beside other browsers. The rules pass their 211 tests, and the version for Linux all of its 313. On Linux, five open pages take as much memory as with 0.2.1, and the window comes up as fast.
+The tests that need a real Windows, the installer, the button of the Chrome Web Store and the memory beside other browsers. The rules pass their 211 tests, and the version for Linux all of its 358. Nothing of 0.3 was run on a Mac. The six extensions with one click have not been fetched from their makers yet, on any system. On Linux, five open pages take as much memory as with 0.2.1, and the window comes up as fast.
 
 ## 0.2.2
 

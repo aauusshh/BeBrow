@@ -59,8 +59,10 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 | Engine | WebView2, updated by Windows | Qt WebEngine | Qt WebEngine |
 | H.264 and AAC video | Yes | With the Qt of Fedora, Arch and Ubuntu 26.04 | No |
 | Protected video, such as Netflix | Yes | No | No |
-| Extensions | Yes | From a file or folder | From a file or folder |
-| Tab groups, two pages side by side, profiles, sites with a window of their own | Yes | No | No |
+| Extensions | Yes, also from the Chrome Web Store | From their makers, a file or a folder | From their makers, a file or a folder |
+| Tab groups, two pages side by side, profiles | Yes | Yes | Yes |
+| Sites with a window of their own | Yes | Yes | Yes, without an icon of their own |
+| A small window for a video, a page saved as a picture | Yes | No | No |
 | Saved passwords, SmartScreen | Yes | No | No |
 | Help with reading: size, font, dark pages, reading aloud, keyboard | Yes | Yes | Yes |
 | Spell check | Yes | Yes | American English |
@@ -191,7 +193,7 @@ An extension made for this test tried what extensions can ask for:
 
 "Works" means that the engine did it. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved.
 
-On a Mac and Linux, extensions come from a file or folder, have to be of the current kind (Manifest V3), and what lies behind their button opens in a tab.
+On a Mac and Linux, extensions come from their makers, a file or a folder, have to be of the current kind (Manifest V3), and what lies behind their button opens in a tab.
 
 ## Your data
 
@@ -233,7 +235,7 @@ Files you downloaded, Python, the WebView2 Runtime and anything else that other 
 - **No sync** between computers, and the window speaks English only.
 - **Translation** is Google's page for it. It does not work for pages behind a sign-in, because Google fetches the page itself.
 
-**On a Mac and Linux**: older engine, no protected video, no saved passwords, no tab groups, no two pages side by side, no profiles, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.
+**On a Mac and Linux**: older engine, no protected video, no saved passwords, no small window for videos, no Chrome Web Store, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.
 
 ## For developers
 

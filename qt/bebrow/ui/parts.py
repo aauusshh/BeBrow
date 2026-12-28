@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -173,6 +174,15 @@ def plain_buttons(box: QDialogButtonBox | QMessageBox) -> None:
         b.setIcon(QIcon())
 
 
+def clear(rows: QLayout) -> None:
+    """Takes everything out of a list that is about to be written anew."""
+    while rows.count():
+        old = rows.takeAt(0).widget()
+        if old:
+            old.setParent(None)
+            old.deleteLater()
+
+
 class FindBar(QFrame):
     def __init__(self, window: Window) -> None:
         super().__init__(window.area)
@@ -285,6 +295,10 @@ class Toast(QFrame):
         self._button.clicked.connect(self._press)
         row.addWidget(self._text)
         row.addWidget(self._button)
+        self._close = QPushButton("Close message")
+        self._close.clicked.connect(self.hide)
+        row.addWidget(self._close)
+        self.time: Callable[[], str] = lambda: "normal"  # some people need longer to read, or to reach the button
         self._timer = QTimer(self, singleShot=True)
         self._timer.timeout.connect(self.hide)
         self.hide()
@@ -293,12 +307,14 @@ class Toast(QFrame):
         self._text.setText(text)
         self._button.setText(button)
         self._button.setVisible(bool(button))
+        time = self.time()
+        self._close.setVisible(time == "stay")
         self._action = action
         self.adjustSize()
         self.place()
         self.show()
         self.raise_()
-        self._timer.start(seconds * 1000)
+        self._timer.stop() if time == "stay" else self._timer.start(seconds * (3000 if time == "long" else 1000))
 
     def place(self) -> None:
         parent = self.parentWidget()
@@ -365,7 +381,14 @@ class Notice(QWidget):
         self.detail.setText(problem.detail)
         self.detail.setVisible(bool(problem.detail))
         self.back.setVisible(bool(tab.page and tab.page.history().canGoBack()) or bad)
-        self.http.setVisible(problem.kind == "load" and tab.typed_without_scheme and problem.url.scheme() == "https")
+        self.again.setVisible(problem.kind != "open")
+        self.http.setText("Open without encryption" if problem.kind == "open" else "Try without encryption")
+        self.http.setVisible(
+            problem.kind == "open"
+            or problem.kind == "load"
+            and tab.typed_without_scheme
+            and problem.url.scheme() == "https"
+        )
 
 
 class _Site(QPushButton):

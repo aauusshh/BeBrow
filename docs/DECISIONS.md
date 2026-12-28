@@ -84,6 +84,8 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **They keep the Qt version.** WebView2 exists only on Windows. They get the new colours, icons, tab strip, toolbar and new tab page, the keyboard and screen reader support for tabs, and "Remove Bebrow completely".
 
+**With 0.3 they get nearly all of what is new**, written a second time in Python with the same rules, and tests for both. What the Qt engine has no way to do is left out and named in the documents: the Chrome Web Store, a small window for videos, a page saved as a picture, saved passwords, protected video. A site's window gets an entry in the menu of programs on Linux. A Mac wants a whole program for that, so there it opens from the menu.
+
 **On Linux, the system's own Qt is used when there is one.** The Qt packages from PyPI are built without H.264 and AAC. Those of Fedora and Arch have both. So have Debian and Ubuntu 26.04. Version 0.2 takes the system's Qt when it is 6.10 or newer, and PyPI's otherwise: an older Qt has an older engine, and an old engine is a worse danger than a film that does not play. `BEBROW_QT=system` or `BEBROW_QT=own` decides otherwise.
 
 **Nothing brings DRM there.** The Widevine module may not be passed on, and copying it from Chrome is out of the question. Netflix and Spotify therefore do not play in Bebrow on Mac and Linux.

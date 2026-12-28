@@ -25,7 +25,7 @@ from pathlib import Path
 
 # What Bebrow itself makes in its data folder. Anything else there is someone else's and stays.
 DATA = (
-    "settings.json", "settings.json.*", "library.db", "library.db-*", "library.db.*", "import.db*", "session", "filters", "profile", "cache", "extensions",
+    "settings.json", "settings.json.*", "library.db", "library.db-*", "library.db.*", "import.db*", "session", "filters", "profile", "cache", "extensions", "Profiles",
     "apparmor-profile", "QtWebEngine", "dictionaries", "*.damaged", ".DS_Store",
 )  # fmt: skip
 # The files of the program when it runs from its own folder.
@@ -108,6 +108,10 @@ class Removal:
                 (cache / "Bebrow", cache, "Files kept by the engine"),
                 (cache / "bebrow", cache, "Files kept by the engine"),
                 (share / "applications/bebrow.desktop", share / "applications", "Menu entry"),
+                *(
+                    (p, share / "applications", "Menu entry of a site")
+                    for p in sorted((share / "applications").glob("bebrow-site-*.desktop"))
+                ),
                 (share / "icons/hicolor/256x256/apps/bebrow.png", share / "icons/hicolor/256x256/apps", "Menu entry"),
             ]
         )

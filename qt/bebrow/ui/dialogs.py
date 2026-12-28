@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import Qt, QTimer, qVersion
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QKeyEvent
 from PySide6.QtWebEngineCore import qWebEngineChromiumSecurityPatchVersion, qWebEngineChromiumVersion
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -25,6 +26,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QPlainTextEdit,
     QPushButton,
     QRadioButton,
     QScrollArea,
@@ -32,14 +34,16 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from bebrow import APP_NAME, TAGLINE, __version__, other_browsers, spelling
 from bebrow.blocking import LISTS, list_version
 from bebrow.extensions import add_with_question
+from bebrow.makers import MAKERS
 from bebrow.reading import FONTS
 from bebrow.settings import SEARCH_ENGINES
 from bebrow.ui import theme
-from bebrow.ui.parts import Check, Combo, DoubleSpin, LiveTabs, Spin, label, plain_buttons
+from bebrow.ui.parts import Check, Combo, DoubleSpin, LiveTabs, Spin, clear, label, plain_buttons
 
 if TYPE_CHECKING:
     from bebrow.ui.window import Window
@@ -51,12 +55,20 @@ class SettingsDialog(QDialog):
     def __init__(self, window: Window, part: str = "") -> None:
         super().__init__(window)
         self.setWindowTitle("Settings")
-        self.resize(640, 560)
+        self.resize(760, 620)
         self._window = window
         self._ctx = window.context
         self._s = window.context.settings
         box = QVBoxLayout(self)
-        tabs = QTabWidget()
+        self.find = QLineEdit()
+        self.find.setPlaceholderText("Find a setting, Enter for the next")
+        self.find.setAccessibleName("Find a setting")
+        self.find.setClearButtonEnabled(True)
+        self.find.textChanged.connect(lambda _t: self._find(0))
+        self.find.returnPressed.connect(lambda: self._find(1))
+        self._found: QWidget | None = None
+        box.addWidget(self.find)
+        self.tabs = tabs = QTabWidget()
         tabs.setDocumentMode(True)
         box.addWidget(tabs)
         for name, build in (
@@ -85,6 +97,38 @@ class SettingsDialog(QDialog):
         close.rejected.connect(self.reject)
         plain_buttons(close)
         box.addWidget(close)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.find.hasFocus():
+            return  # it went to the next place already, and must not press a button as well
+        super().keyPressEvent(event)
+
+    def _find(self, step: int) -> None:
+        """Goes to the first or next place that has all the words, and marks it."""
+        words = self.find.text().lower().split()
+        hits: list[tuple[int, QWidget]] = []
+        for i in range(self.tabs.count()):
+            for w in self.tabs.widget(i).findChildren(QWidget) if words else ():
+                text = w.text() if isinstance(w, (QLabel, QAbstractButton)) else ""
+                if not w.isHidden() and text and all(x in text.lower() for x in words):
+                    hits.append((i, w))
+        places = [w for _i, w in hits]
+        at = places.index(self._found) + step if self._found in places else 0
+        self._mark(self._found, False)
+        self._found = None
+        if hits:
+            i, self._found = hits[at % len(hits)]
+            self.tabs.setCurrentIndex(i)
+            self._mark(self._found, True)
+            QTimer.singleShot(
+                0, self._found, lambda i=i, w=self._found: self.tabs.widget(i).ensureWidgetVisible(w, 0, 90)
+            )
+        self.find.setProperty("wrong", bool(words) and not hits)
+        self.find.style().polish(self.find)
+
+    def _mark(self, w: QWidget | None, on: bool) -> None:
+        if w and isValid(w):
+            w.setStyleSheet(f"background: {self._window.palette_.accent_wash}" if on else "")
 
     # -- builders -----------------------------------------------------------------
 
@@ -155,6 +199,11 @@ class SettingsDialog(QDialog):
         f.setRowVisible(custom, engine.currentData() == "custom")
         self._check(lay, "bookmarks_bar", "Show bookmarks in a bar under the address")
         self._check(lay, "show_tab_cost", "Show memory use on each tab")
+        self._check(
+            lay, "search_suggestions", "Suggest searches while you type",
+            "Sends what you type in the address field to the search engine you chose, before you press Enter. Not in private "
+            "windows. Startpage and an address of your own are not asked.",
+        )  # fmt: skip
         self._check(lay, "ask_download_location", "Ask where to save each download")
         words = ", ".join(spelling.found)
         check = self._check(
@@ -218,6 +267,7 @@ class SettingsDialog(QDialog):
     def _reading(self, lay: QVBoxLayout) -> None:
         f = self._form(lay)
         f.addRow("Size of pages", self._number("page_zoom", 50, 300, " %"))
+        f.addRow("Size of everything, after a restart", self._number("interface_size", 75, 250, " %"))
         f.addRow("Smallest text on pages", self._number("minimum_text", 0, 32, " pixels (0 as the site has it)"))
         f.addRow("Font on pages", self._choice("page_font", [("", "As the site has it"), *((x, x) for x in FONTS)]))
         self._check(
@@ -236,12 +286,23 @@ class SettingsDialog(QDialog):
             "Bebrow cannot make subtitles for a video that comes without. Applies to pages you open from now on.",
         )  # fmt: skip
         f2 = self._form(lay)
+        f2.addRow(
+            "Messages at the bottom",
+            self._choice(
+                "message_time",
+                [
+                    ("normal", "Go away by themselves"),
+                    ("long", "Stay three times as long"),
+                    ("stay", "Stay until closed"),
+                ],
+            ),
+        )
         f2.addRow("Speed of reading aloud", self._number("reading_speed", 0.5, 3, " times", 2))
         keys = "Cmd" if sys.platform == "darwin" else "Ctrl"
         self._note(
             lay,
             f"{keys}+Shift+U reads the page or the marked text aloud. {keys}+Shift+L puts letters on everything that can be "
-            f"pressed. {keys}+Shift+H lists the headings. F7 puts a text cursor on the page.",
+            f"pressed. {keys}+Shift+H lists the headings. F7 puts a text cursor on the page. F1 finds any command.",
         )
 
     def _extensions(self, lay: QVBoxLayout) -> None:
@@ -253,11 +314,7 @@ class SettingsDialog(QDialog):
         lay.addLayout(rows)
 
         def fill() -> None:
-            while rows.count():
-                old = rows.takeAt(0).widget()
-                if old:
-                    old.setParent(None)
-                    old.deleteLater()
+            clear(rows)
             if not all_.all:
                 rows.addWidget(label("No extensions yet.", "soft"))
             for x in all_.all:
@@ -286,12 +343,40 @@ class SettingsDialog(QDialog):
                 line.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
                 rows.addWidget(part)
 
-        def later() -> None:
-            QTimer.singleShot(0, self, fill)
+        from_makers = QVBoxLayout()
+        makers = self._ctx.makers
+        look = QPushButton("Look for newer versions")
+        look.clicked.connect(lambda: makers.look_for_newer(self._window))
 
-        all_.changed.connect(later)
-        self.finished.connect(lambda _r: all_.changed.disconnect(later))
+        def offer() -> None:
+            clear(from_makers)
+            have = makers.have()
+            look.setVisible(bool(have))
+            missing = [m for m in MAKERS if m.key not in have]
+            if missing:
+                title = label("From their makers")
+                title.setContentsMargins(0, 8, 0, 0)
+                from_makers.addWidget(title)
+            for m in missing:
+                part = QWidget()
+                line = QHBoxLayout(part)
+                line.setContentsMargins(0, 0, 0, 4)
+                line.addWidget(label(f"{m.name}. {m.about}", "soft", True), 1)
+                b = QPushButton("Getting it…" if m.key in makers.busy else "Add")
+                b.setEnabled(m.key not in makers.busy)
+                b.setAccessibleName(f"Add {m.name}")
+                b.clicked.connect(lambda _=False, m=m: makers.get(m, self._window))
+                line.addWidget(b)
+                from_makers.addWidget(part)
+
+        def later() -> None:
+            QTimer.singleShot(0, self, lambda: (fill(), offer()))
+
+        for source in (all_, makers):
+            source.changed.connect(later)
+            self.finished.connect(lambda _r, s=source: s.changed.disconnect(later))
         fill()
+        offer()
         row = QHBoxLayout()
         file, folder = QPushButton("Add from a file…"), QPushButton("Add from a folder…")
 
@@ -309,8 +394,10 @@ class SettingsDialog(QDialog):
         folder.clicked.connect(pick_folder)
         row.addWidget(file)
         row.addWidget(folder)
+        row.addWidget(look)
         row.addStretch()
         lay.addLayout(row)
+        lay.addLayout(from_makers)
         self._note(
             lay,
             "Many makers put a finished file on their own page, often on GitHub. The stores of Chrome and Firefox cannot install into "
@@ -329,6 +416,25 @@ class SettingsDialog(QDialog):
             "block_third_party_cookies",
             "Block cookies from other sites",
             "Stops most cross-site tracking. Some embedded log-ins need it off for that site.",
+        )
+        self._check(
+            lay, "https_only", "Open sites only with encryption",
+            "Where a site has none, Bebrow asks first. Computers in your own network are left out.",
+        )  # fmt: skip
+        lay.addWidget(label("Rules of your own"))
+        own = QPlainTextEdit(self._s["own_rules"])
+        own.setPlaceholderText("example.org##.banner")
+        own.setAccessibleName("Rules of your own")
+        own.setTabChangesFocus(True)
+        own.setFixedHeight(72)
+        rest = QTimer(own, singleShot=True, interval=900)
+        rest.timeout.connect(lambda: self._s.__setitem__("own_rules", own.toPlainText()))
+        own.textChanged.connect(rest.start)
+        self.finished.connect(lambda _r: self._s.__setitem__("own_rules", own.toPlainText()))
+        lay.addWidget(own)
+        self._note(
+            lay,
+            "One to a line, in the form EasyList uses. “Hide something on this page” in the menu adds one for you.",
         )
         self._check(
             lay, "javascript", "Allow JavaScript", "Turning this off breaks many sites. You can allow it per site."

@@ -19,9 +19,10 @@ from PySide6.QtWebEngineCore import (
 from bebrow import spelling
 from bebrow.blocking import Blocker
 from bebrow.downloads import Downloads
-from bebrow.filtering import LiteImages, RequestFilter
 from bebrow.extensions import Extensions
+from bebrow.filtering import LiteImages, RequestFilter
 from bebrow.icons import Icons
+from bebrow.makers import Makers
 from bebrow.manager import TabManager
 from bebrow.paths import resource
 from bebrow.reading import NAMES as READING
@@ -88,6 +89,9 @@ class Context(QObject):
         self.blocked_total = 0
         self.may_notify: set[str] = set()  # hosts allowed to show notifications, until Bebrow closes
         self.user_agent = ""
+        # Sites opened without encryption although it is wanted everywhere. Only until Bebrow closes.
+        self.unencrypted: set[str] = set()
+        self.had_window = False  # there was an ordinary window, so what is saved of the tabs can be written anew
         self._private: QWebEngineProfile | None = None
 
         # The places have to be known from the beginning. Moved later, the engine crashes with the first extension.
@@ -98,6 +102,7 @@ class Context(QObject):
         self.profile = builder.createProfile("main", self)
         self._set_up(self.profile)
         self.extensions = Extensions(self)
+        self.makers = Makers(self)
         self.settings.changed.connect(self._setting_changed)
 
     def _set_up(self, profile: QWebEngineProfile) -> None:
@@ -250,7 +255,9 @@ class Context(QObject):
     def save_session(self) -> None:
         if self._closing:  # a Mac asks once more after the windows are gone, and nothing would be left of the tabs
             return
-        windows = [w.to_dict() for w in self.windows if not w.private]
+        if not self.had_window and self.windows and all(w.site for w in self.windows):
+            return  # the tabs from last time are not here, so what is saved of them stays
+        windows = [w.to_dict() for w in self.windows if w.kept]
         windows = [w for w in windows if w["tabs"]]
         try:
             self.session.save({"windows": windows})
@@ -309,7 +316,9 @@ class Context(QObject):
         return cleared
 
     def _setting_changed(self, name: str) -> None:
-        if name == "block_cookie_notices":
+        if name == "own_rules":
+            self.updater.own_changed()
+        elif name == "block_cookie_notices":
             self.updater.reload()
             if self.settings[name]:
                 self.updater.update_now()

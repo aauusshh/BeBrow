@@ -106,7 +106,10 @@ def test_reading_aloud_ends_well_and_tells_pages_nothing(browser):
 
 
 def test_kept_answer_is_not_asked_again(browser):
-    page("/cam", "<title>x</title><script>navigator.mediaDevices.getUserMedia({video:true}).then(()=>document.title='yes',()=>document.title='no')</script>")
+    page(
+        "/cam",
+        "<title>x</title><script>navigator.mediaDevices.getUserMedia({video:true}).then(()=>document.title='yes',()=>document.title='no')</script>",
+    )
     local = f"http://127.0.0.1:{SITE.port}"
     browser.start()
     tab = browser.open(local + "/cam")

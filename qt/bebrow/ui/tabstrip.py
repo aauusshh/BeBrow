@@ -22,6 +22,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QSizePolicy, QTabBar, QToolTip, QWidget
 from shiboken6 import isValid
 
+from bebrow.grouping import TabGroup, over
 from bebrow.sleep import Level
 from bebrow.tab import Tab
 from bebrow.ui import theme
@@ -45,6 +46,9 @@ class TabStrip(QWidget):
     new_asked = Signal()
     all_asked = Signal()
     menu_asked = Signal(object, object)
+    group_asked = Signal(object)  # open or close it
+    group_menu_asked = Signal(object, object)
+    group_moved = Signal(object, int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -53,6 +57,7 @@ class TabStrip(QWidget):
         self.side = False
         self.show_cost = True
         self.private = False
+        self.still = False  # the sign for loading does not turn
         self.palette_ = theme.LIGHT
         self.describe: Callable[[Tab], str] = lambda t: t.label
         self._hover: Tab | None = None
@@ -63,7 +68,7 @@ class TabStrip(QWidget):
         self._dragging = False
         self._offset = 0
         self._first = 0  # with more tabs than fit, the first unpinned one that shows
-        self._at = -1  # where the keyboard is: a tab, or len(tabs) for "New tab"
+        self._at = -1  # where the keyboard is, in _stops()
         self._turn = 0
         self._spin = QTimer(self, interval=60)
         self._spin.timeout.connect(self._step_spinner)
@@ -93,13 +98,14 @@ class TabStrip(QWidget):
 
     def set_tabs(self, tabs: list[Tab], current: Tab | None) -> None:
         self.tabs, self.current = tabs, current
-        if self._at > len(tabs) or not self.has_keyboard():
-            self._at = tabs.index(current) if current in tabs else 0
+        stops = self._stops()
+        if self._at > len(stops) or not self.has_keyboard():
+            self._at = stops.index(current) if current in stops else 0
         self._reveal()
         self.refresh()
 
     def refresh(self) -> None:
-        busy = any(t.moving for t in self.tabs)
+        busy = any(t.moving for t in self.tabs) and not self.still
         if busy != self._spin.isActive():
             self._spin.start() if busy else self._spin.stop()
         self.spoken_bar.tell()
@@ -109,10 +115,11 @@ class TabStrip(QWidget):
         return self.spoken_bar.hasFocus()
 
     def keyboard_at(self) -> int:
-        return max(0, min(self._at, len(self.tabs)))
+        return max(0, min(self._at, len(self._stops())))
 
     def keyboard_came(self) -> None:
-        self._at = self.tabs.index(self.current) if self.current in self.tabs else 0
+        stops = self._stops()
+        self._at = stops.index(self.current) if self.current in stops else 0
         self.refresh()
 
     def _step_spinner(self) -> None:
@@ -121,46 +128,82 @@ class TabStrip(QWidget):
             if t.moving:
                 self.update(r)
 
-    def _rects(self) -> list[QRect]:
-        out: list[QRect] = []
+    def _stops(self) -> list[Tab | TabGroup]:
+        """What stands in the row: tabs, and before each group its name. The tabs of a closed group are not there."""
+        out: list[Tab | TabGroup] = []
+        last: TabGroup | None = None
+        for t in self.tabs:
+            if t.group and t.group is not last:
+                out.append(t.group)
+            last = t.group
+            if not (t.group and t.group.closed):
+                out.append(t)
+        return out
+
+    def _count(self, g: TabGroup) -> int:
+        return sum(1 for t in self.tabs if t.group is g)
+
+    def _name_of(self, g: TabGroup) -> str:
+        return f"{g.label} {self._count(g)}" if g.closed else g.label
+
+    def _wide(self, stops: list[Tab | TabGroup]) -> tuple[int, list[int]]:
+        """The room for what is not pinned, and how wide each of it is."""
+        loose = [x for x in stops if isinstance(x, TabGroup) or not x.pinned]
+        pinned = len(stops) - len(loose)
+        metrics = self.fontMetrics()
+        names = {
+            id(g): min(150, metrics.horizontalAdvance(self._name_of(g)) + 22) for g in loose if isinstance(g, TabGroup)
+        }
+        tabs, heads = len(loose) - len(names), sum(names.values())
+        room = self.width() - 46 - pinned * PINNED
+        if heads + tabs * LEAST > room:
+            room -= 34  # for the button that lists all
+        each = WIDE if tabs == 0 else max(LEAST, min(WIDE, (room - heads) // tabs))
+        return room, [names.get(id(x), each) for x in loose]
+
+    def _places(self) -> list[tuple[Tab | TabGroup, QRect]]:
+        stops = self._stops()
+        out: list[tuple[Tab | TabGroup, QRect]] = []
         if self.side:
             y = 8 - self._offset
-            for _ in self.tabs:
-                out.append(QRect(8, y, self.width() - 16, ROW))
+            for x in stops:
+                inset = 10 if isinstance(x, Tab) and x.group else 0
+                out.append((x, QRect(8 + inset, y, self.width() - 16 - inset, ROW)))
                 y += ROW + 2
             return out
-        pinned = sum(1 for t in self.tabs if t.pinned)
-        others = len(self.tabs) - pinned
-        room = self._room(pinned, others)
-        each = WIDE if others == 0 else max(LEAST, min(WIDE, room // others))
-        fits = max(1, room // each)
-        x, top = 8, TOP_HEIGHT - S["tab"]
-        for i, t in enumerate(self.tabs):
-            w = PINNED if t.pinned else each
-            shown = i < pinned or self._first <= i - pinned < self._first + fits
-            out.append(QRect(x, top, w, S["tab"]) if shown else QRect())
+        room, wide = self._wide(stops)
+        pinned = len(stops) - len(wide)
+        x, top, used = 8, TOP_HEIGHT - S["tab"], 0
+        for i, stop in enumerate(stops):
+            w = PINNED if i < pinned else wide[i - pinned]
+            shown = i < pinned
+            if not shown and i - pinned >= self._first:
+                shown = used == 0 or used + w <= room and used >= 0
+                used = used + w if shown else -1  # nothing after the first that does not fit
+            out.append((stop, QRect(x, top, w, S["tab"]) if shown else QRect()))
             x += w if shown else 0
         return out
 
-    def _fits(self) -> int:
-        pinned = sum(1 for t in self.tabs if t.pinned)
-        others = max(1, len(self.tabs) - pinned)
-        room = self._room(pinned, others)
-        return max(1, room // max(LEAST, min(WIDE, room // others)))
+    def _rects(self) -> list[QRect]:
+        """The place of each tab. Empty for one that is out of view or in a closed group."""
+        at = {id(x): r for x, r in self._places()}
+        return [at.get(id(t), QRect()) for t in self.tabs]
 
-    def _room(self, pinned: int, others: int) -> int:
-        """What the ordinary tabs can use, beside the pinned ones and the buttons after them."""
-        room = self.width() - 46 - pinned * PINNED
-        return room - 34 if others * LEAST > room else room
+    def _heads(self) -> list[tuple[TabGroup, QRect]]:
+        return [(x, r) for x, r in self._places() if isinstance(x, TabGroup)]
+
+    def group_at(self, pos: QPoint) -> TabGroup | None:
+        return next((g for g, r in self._heads() if self._reaches(r, pos)), None)
 
     def all_rect(self, rects: list[QRect]) -> QRect:
         """The button that lists all tabs. It is there while some of them are out of view."""
-        if self.side or not any(r.isEmpty() for r in rects):
+        if self.side or not any(r.isEmpty() for _x, r in self._places()):
             return QRect()
         n = self._new_rect(rects)
         return QRect(n.right() + 3, n.top(), 30, 28)
 
     def _new_rect(self, rects: list[QRect]) -> QRect:
+        rects = [r for _x, r in self._places()] if any(t.group for t in self.tabs) else rects
         if self.side:
             return QRect(8, (rects[-1].bottom() + 3) if rects else 8, self.width() - 16, ROW)
         last = max((r.right() for r in rects if not r.isEmpty()), default=7)
@@ -168,22 +211,30 @@ class TabStrip(QWidget):
 
     def _span(self) -> int:
         """How far a side column reaches past the visible area."""
-        return max(0, 8 + len(self.tabs) * (ROW + 2) + ROW + 8 - self.height()) if self.side else 0
+        return max(0, 8 + len(self._stops()) * (ROW + 2) + ROW + 8 - self.height()) if self.side else 0
 
-    def _reveal(self) -> None:
-        if self.current not in self.tabs:
+    def _reveal(self, what: Tab | TabGroup | None = None) -> None:
+        stops = self._stops()
+        what = what or self.current
+        if what not in stops:
             return
-        at = self.tabs.index(self.current)
+        at = stops.index(what)
         if self.side:
             self._offset = min(self._offset, self._span())
             top = 8 + at * (ROW + 2)
             self._offset = max(0, min(max(self._offset, top + ROW + 8 - self.height()), top - 8))
             return
-        pinned = sum(1 for t in self.tabs if t.pinned)
-        others, fits = len(self.tabs) - pinned, self._fits()
-        first = min(self._first, max(0, others - fits))
-        if at >= pinned:
-            first = max(min(first, at - pinned), at - pinned - fits + 1)
+        room, wide = self._wide(stops)
+        at -= len(stops) - len(wide)
+        latest, rest = len(wide), 0  # the last place to begin at without leaving room unused
+        while latest and rest + wide[latest - 1] <= room:
+            latest -= 1
+            rest += wide[latest]
+        first = min(self._first, latest)
+        if at >= 0:
+            first = min(first, at)
+            while first < at and sum(wide[first : at + 1]) > room:
+                first += 1
         self._first = max(0, first)
 
     def resizeEvent(self, _event: object) -> None:
@@ -206,13 +257,24 @@ class TabStrip(QWidget):
         rects = self._rects()
         longest = max([RULER, *(t.cost.memory for t in self.tabs)])
         before: tuple[Tab, QRect] | None = None
-        for tab, r in zip(self.tabs, rects, strict=False):
+        for tab, r in self._places():
             if r.isEmpty() or not r.intersects(self.rect()):
+                continue
+            if isinstance(tab, TabGroup):
+                self._paint_head(p, tab, r)
+                before = None
                 continue
             quiet = (self.current, self._hover)
             if before and not self.side and tab not in quiet and before[0] not in quiet:
                 p.fillRect(QRect(r.left(), r.top() + 9, 1, r.height() - 18), QColor(c.line))
             self._paint_tab(p, tab, r, longest)
+            if tab.group:
+                p.fillRect(
+                    QRect(r.left() - 7, r.top() - 1, 2, r.height() + 2)
+                    if self.side
+                    else QRect(r.left(), r.top(), r.width(), 2),
+                    QColor(tab.group.fill),
+                )
             before = (tab, r)
         n, every = self._new_rect(rects), self.all_rect(rects)
         p.setPen(Qt.PenStyle.NoPen)
@@ -229,8 +291,31 @@ class TabStrip(QWidget):
             p.drawText(n.adjusted(34, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, "New tab")
         else:
             p.drawPixmap(n.center().x() - 7, n.center().y() - 7, pm)
-        if self.has_keyboard() and self._at == len(self.tabs):
+        if self.has_keyboard() and self._at == len(self._stops()):
             self._paint_focus(p, n)
+
+    def _paint_head(self, p: QPainter, g: TabGroup, r: QRect) -> None:
+        """The name of a group on its colour."""
+        box = r if self.side else r.adjusted(2, 7, -3, -7)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(g.fill))
+        p.drawRoundedRect(QRectF(box), S["radius"], S["radius"])
+        p.setPen(QColor("#ffffff"))
+        name = self._name_of(g).replace("\n", " ")
+        room = box.adjusted(10, 0, -26, 0) if self.side else box.adjusted(8, 0, -6, 0)
+        align = Qt.AlignmentFlag.AlignVCenter | (
+            Qt.AlignmentFlag.AlignLeft if self.side else Qt.AlignmentFlag.AlignHCenter
+        )
+        p.drawText(room, align, self.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, room.width()))
+        if self.side:
+            p.save()
+            p.translate(box.right() - 15, box.center().y() + 1)
+            p.rotate(-90 if g.closed else 0)
+            p.drawPixmap(-7, -7, theme.pixmap("chevron-down", "#ffffff", 14, self.devicePixelRatioF()))
+            p.restore()
+        stops = self._stops()
+        if self.has_keyboard() and 0 <= self._at < len(stops) and stops[self._at] is g:
+            self._paint_focus(p, r)
 
     def _paint_focus(self, p: QPainter, r: QRect) -> None:
         p.setBrush(Qt.BrushStyle.NoBrush)
@@ -239,7 +324,7 @@ class TabStrip(QWidget):
 
     def _paint_tab(self, p: QPainter, tab: Tab, r: QRect, longest: int) -> None:
         c = self.palette_
-        current = tab is self.current
+        current = tab is self.current or tab.partner is not None and tab.partner is self.current
         asleep = not tab.awake and not tab.blank and not tab.visible and not tab.problem
         ratio = self.devicePixelRatioF()
         p.save()
@@ -288,7 +373,8 @@ class TabStrip(QWidget):
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor(c.accent if current else c.warn if tab.busy_since else c.meter))
             p.drawRoundedRect(QRect(r.left() + 10, y, length, 2), 1, 1)
-        if self.has_keyboard() and 0 <= self._at < len(self.tabs) and self.tabs[self._at] is tab:
+        stops = self._stops() if self.has_keyboard() else []
+        if 0 <= self._at < len(stops) and stops[self._at] is tab:
             self._paint_focus(p, r)
         p.restore()
 
@@ -384,6 +470,11 @@ class TabStrip(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:
         pos = event.position().toPoint()
         tab = self.tab_at(pos)
+        group = None if tab else self.group_at(pos)
+        if group:
+            if event.button() == Qt.MouseButton.LeftButton:
+                self.group_asked.emit(group)
+            return
         if event.button() == Qt.MouseButton.LeftButton:
             self._press, self._pressed, self._dragging = pos, tab, False
             if tab and not self._on_close(tab, pos):
@@ -406,23 +497,26 @@ class TabStrip(QWidget):
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         pos = event.position().toPoint()
-        if not self.tab_at(pos) and not self._on_new(pos) and not self._on_all(pos):
+        if not self.tab_at(pos) and not self.group_at(pos) and not self._on_new(pos) and not self._on_all(pos):
             self.new_asked.emit()
 
     def contextMenuEvent(self, event: object) -> None:
         tab = self.tab_at(event.pos())  # type: ignore[attr-defined]
         if tab:
             self.menu_asked.emit(tab, event.globalPos())  # type: ignore[attr-defined]
+        elif group := self.group_at(event.pos()):  # type: ignore[attr-defined]
+            self.group_menu_asked.emit(group, event.globalPos())  # type: ignore[attr-defined]
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         d = event.angleDelta().y() or event.angleDelta().x()
         if self.side:
             self._offset = max(0, min(self._span(), self._offset - d))
             self.update()
-        elif self.current in self.tabs and d:
-            at = self.tabs.index(self.current) + (-1 if d > 0 else 1)
-            if 0 <= at < len(self.tabs):
-                self.picked.emit(self.tabs[at])
+        elif d:
+            seen = [x for x in self._stops() if isinstance(x, Tab)]
+            at = seen.index(self.current) + (-1 if d > 0 else 1) if self.current in seen else -1
+            if 0 <= at < len(seen):
+                self.picked.emit(seen[at])
 
     # -- keyboard ---------------------------------------------------------------------
 
@@ -430,42 +524,56 @@ class TabStrip(QWidget):
         key, mods = event.key(), event.modifiers()
         K = Qt.Key
         back, on = (K.Key_Up, K.Key_Down) if self.side else (K.Key_Left, K.Key_Right)
-        tab = self.tabs[self._at] if 0 <= self._at < len(self.tabs) else None
+        stops = self._stops()
+        stop = stops[self._at] if 0 <= self._at < len(stops) else None
+        tab = stop if isinstance(stop, Tab) else None
+        group = stop if isinstance(stop, TabGroup) else None
         both = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier
-        if key in (back, on) and mods & both == both and tab:
-            to = max(0, min(len(self.tabs) - 1, self._at + (-1 if key == back else 1)))
-            if self.tabs[to].pinned == tab.pinned:
-                self.moved.emit(tab, to)
-                self._at = to
+        if key in (back, on) and mods & both == both and stop:
+            step = -1 if key == back else 1
+            if group:
+                self.group_moved.emit(group, step)
+            elif tab:
+                here = self.tabs.index(tab)
+                to = over(
+                    [t.group for t in self.tabs], lambda g: g.closed, here, max(0, min(len(self.tabs) - 1, here + step))
+                )
+                if self.tabs[to].pinned == tab.pinned:
+                    self.moved.emit(tab, to)
+            stops = self._stops()
+            self._at = stops.index(stop) if stop in stops else self._at
         elif key in (back, on, K.Key_Home, K.Key_End):
-            n = len(self.tabs) + 1
+            n = len(stops) + 1
             self._at = {back: (self._at - 1) % n, on: (self._at + 1) % n, K.Key_Home: 0, K.Key_End: n - 1}[key]
             self._show_at()
         elif key in (K.Key_Return, K.Key_Enter, K.Key_Space):
-            self.picked.emit(tab) if tab else self.new_asked.emit()
+            self.picked.emit(tab) if tab else self.group_asked.emit(group) if group else self.new_asked.emit()
         elif key == K.Key_Delete and tab:
             self.close_asked.emit(tab)
         elif (key == K.Key_Menu or (key == K.Key_F10 and mods & Qt.KeyboardModifier.ShiftModifier)) and tab:
             self.menu_asked.emit(tab, self.mapToGlobal(self.rect_of(tab).bottomLeft()))
+        elif (key == K.Key_Menu or (key == K.Key_F10 and mods & Qt.KeyboardModifier.ShiftModifier)) and group:
+            at = next(r for g, r in self._heads() if g is group)
+            self.group_menu_asked.emit(group, self.mapToGlobal(at.bottomLeft()))
         else:
             event.ignore()
             return
         self.refresh()
 
     def _show_at(self) -> None:
-        pinned = sum(1 for t in self.tabs if t.pinned)
-        if self.side:
-            top = 8 + self._at * (ROW + 2)
-            self._offset = max(0, min(max(self._offset, top + ROW + 8 - self.height()), top - 8))
-        elif pinned <= self._at < len(self.tabs):
-            at = self._at - pinned
-            self._first = max(0, max(min(self._first, at), at - self._fits() + 1))
+        stops = self._stops()
+        if self._at < len(stops):
+            self._reveal(stops[self._at])
 
     def spoken(self, tab: Tab) -> str:
         """What a screen reader says for a tab."""
         parts = [tab.label]
         if tab is self.current:
             parts.append("showing")
+        elif tab.partner and tab.partner is self.current:
+            parts.append("showing beside it")
+        if tab.group:
+            parts.append(f"in the group {tab.group.label}")
         if tab.pinned:
             parts.append("pinned")
         if not tab.blank:
@@ -475,11 +583,17 @@ class TabStrip(QWidget):
                 parts.append(human_bytes(tab.cost.memory) + (", paused" if tab.level is Level.FROZEN else ""))
         return ", ".join(parts)
 
+    def spoken_group(self, g: TabGroup) -> str:
+        n = self._count(g)
+        return f"Group {g.label}, {n} tab{'' if n == 1 else 's'}, {'closed' if g.closed else 'open'}"
+
     def event(self, event: QEvent) -> bool:
         if event.type() == QEvent.Type.ToolTip and isinstance(event, QHelpEvent):
             tab = self.tab_at(event.pos())
             if tab:
                 QToolTip.showText(event.globalPos(), self.describe(tab), self)
+            elif group := self.group_at(event.pos()):
+                QToolTip.showText(event.globalPos(), self.spoken_group(group), self)
             elif self._on_all(event.pos()):
                 QToolTip.showText(event.globalPos(), tip(f"All {len(self.tabs)} tabs", "Ctrl+Shift+A"), self)
             else:
@@ -514,7 +628,8 @@ class _Spoken(QTabBar):
         shape = QTabBar.Shape.RoundedWest if strip.side else QTabBar.Shape.RoundedNorth
         if self.shape() != shape:
             self.setShape(shape)
-        names = [strip.spoken(t) for t in strip.tabs] + ["New tab"]
+        stops = strip._stops()
+        names = [strip.spoken_group(x) if isinstance(x, TabGroup) else strip.spoken(x) for x in stops] + ["New tab"]
         while self.count() > len(names):
             self.removeTab(self.count() - 1)
         for i, name in enumerate(names):
@@ -525,7 +640,7 @@ class _Spoken(QTabBar):
         self.setCurrentIndex(strip.keyboard_at())
 
     def tabSizeHint(self, index: int) -> QSize:
-        rects = self._strip._rects()
+        rects = [r for _x, r in self._strip._places()]
         r = rects[index] if index < len(rects) else self._strip._new_rect(rects)
         return r.size() if not r.isEmpty() else QSize(1, 1)
 

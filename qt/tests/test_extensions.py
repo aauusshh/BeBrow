@@ -61,8 +61,13 @@ def test_other_files_are_refused(tmp_path, data):
 
 def test_rights_in_words(tmp_path):
     m = extensions.manifest(make(tmp_path / "x"))
-    assert extensions.rights(m) == ["read and change pages on example.org, a.test", "see the addresses and titles of your tabs"]
-    assert extensions.rights({"host_permissions": ["<all_urls>"]}) == ["read and change everything on every page you visit"]
+    assert extensions.rights(m) == [
+        "read and change pages on example.org, a.test",
+        "see the addresses and titles of your tabs",
+    ]
+    assert extensions.rights({"host_permissions": ["<all_urls>"]}) == [
+        "read and change everything on every page you visit"
+    ]
     assert extensions.rights({"permissions": "x", "content_scripts": [5]}) == []
 
 
@@ -86,7 +91,9 @@ def test_runs_stays_and_goes(browser, tmp_path, site):
     browser.start()
     all_ = browser.context.extensions
     assert all_.possible
-    extensions.add_with_question(browser.window, pack(make(tmp_path / "x"), tmp_path / "a.zip"), lambda x: x.name == "Probe")
+    extensions.add_with_question(
+        browser.window, pack(make(tmp_path / "x"), tmp_path / "a.zip"), lambda x: x.name == "Probe"
+    )
     x = all_.all[0]
     wait_until(lambda: x.info, 8, "the engine to take it")
     tab = browser.open("http://a.test/with")

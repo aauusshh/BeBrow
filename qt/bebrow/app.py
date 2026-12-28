@@ -128,11 +128,37 @@ class BrowserApp:
         for w in self.context.windows:
             w.marks_changed()
 
+    def open_app(self, url: Any) -> Any:
+        """A site in a window of its own, without tabs and address field."""
+        from bebrow.ui.window import Window
+        from bebrow.urls import origin_of
+
+        for w in self.context.windows:
+            if w.site and origin_of(address_argument(w.site)) == origin_of(url):
+                w.raise_()
+                w.activateWindow()
+                return w
+        w = Window(self.context, site=url.toString())
+        self.context.windows.append(w)
+        w.new_tab(url)
+        w.show()
+        return w
+
+    def elsewhere(self, url: Any, background: bool = False) -> Any:
+        """For a window that belongs to one site: a tab in a window with tabs."""
+        w = next((w for w in self.context.windows if w.kept), None) or self.new_window(blank=False)
+        tab = w.new_tab(url, background)
+        if not background:
+            w.raise_()
+            w.activateWindow()
+        return tab
+
     def new_window(self, private: bool = False, urls: list[Any] | None = None, blank: bool = True) -> Any:
         from bebrow.ui.window import Window
 
         w = Window(self.context, private)
         self.context.windows.append(w)
+        self.context.had_window |= not private
         for url in urls or []:
             w.new_tab(url)
         if not w.tabs and blank:
@@ -143,8 +169,8 @@ class BrowserApp:
     def window_closing(self, window: Any) -> None:
         """Keep the last window's tabs in the saved session; a window closed earlier is really closed."""
         ctx = self.context
-        ordinary = [w for w in ctx.windows if not w.private]
-        if len(ctx.windows) == 1 or (not window.private and len(ordinary) == 1):
+        ordinary = [w for w in ctx.windows if w.kept]
+        if len(ctx.windows) == 1 or (window.kept and len(ordinary) == 1):
             ctx.save_session()
         if len(ctx.windows) == 1:
             self.quit()
@@ -154,7 +180,7 @@ class BrowserApp:
         window.deleteLater()
         if window.private and not any(w.private for w in ctx.windows):
             ctx.drop_private_profile()
-        if not (len(ordinary) == 1 and not window.private):
+        if not (len(ordinary) == 1 and window.kept):
             self.save_soon()
 
     def save_soon(self) -> None:
@@ -171,10 +197,15 @@ class BrowserApp:
             g = saved.get("geometry")
             if isinstance(g, list) and len(g) == 4 and all(isinstance(v, int) for v in g):
                 w.place(*g)
+            pairs: list[tuple[Any, Any]] = []
             for t in saved["tabs"]:
                 if isinstance(t, dict) and t.get("url"):
-                    w.restore_tab(t)
+                    pairs.append((w.restore_tab(t), t.get("pair")))
                     n += 1
+            for (a, share), (b, _s) in zip(pairs, pairs[1:], strict=False):
+                if isinstance(share, (int, float)) and not a.partner:
+                    a.partner, b.partner = b, a
+                    a.share = b.share = min(0.9, max(0.1, share))
             if w.tabs:
                 at = saved.get("current", 0)
                 w.show_tab(w.tabs[at if isinstance(at, int) and 0 <= at < len(w.tabs) else 0])
@@ -222,10 +253,14 @@ class BrowserApp:
                     return
                 urls = [str(u) for u in message.get("urls", [])][:50]
                 private = message.get("private") is True
+                site = str(message.get("app") or "")
             except (ValueError, AttributeError):
                 return
             finally:
                 sock.disconnectFromServer()
+            if site and (to := site_argument(site)):
+                self.open_app(to)
+                return
             self.open_from_outside(urls, private)
 
         sock.readyRead.connect(read)
@@ -233,7 +268,13 @@ class BrowserApp:
 
     def open_from_outside(self, urls: list[str], private: bool) -> None:
         targets = [u for u in map(address_argument, urls) if u]
-        w = next((w for w in self.context.windows if w.private == private), None)
+        back = False
+        w = next((w for w in self.context.windows if w.private == private and not w.site), None)
+        if w is None and not private and not self.context.had_window and self.context.settings["startup"] == "restore":
+            # Until now there was only a site in a window of its own. The tabs from last time come with the first other one.
+            data = self.context.session.load()
+            if data and self.restore(data):
+                w, back = next(w for w in self.context.windows if w.kept), True
         if w is None:
             self.new_window(private=private, urls=targets)
             return
@@ -242,25 +283,28 @@ class BrowserApp:
                 w.open_url(u)
             else:
                 w.new_tab(u)
-        if not targets:
+        if not targets and not back:
             w.new_tab()
         w.raise_()
         w.activateWindow()
 
     # -- start and stop --------------------------------------------------------------------
 
-    def start(self, urls: list[str], private: bool) -> None:
+    def start(self, urls: list[str], private: bool, site: str = "") -> None:
         ctx = self.context
         crashed = ctx.session.begin()
         ctx.updater.start()
         ctx.manager.start()
         targets = [u for u in map(address_argument, urls) if u]
         restored = 0
-        if not private and (crashed or ctx.settings["startup"] == "restore"):
+        alone = site_argument(site)
+        if not private and not alone and (crashed or ctx.settings["startup"] == "restore"):
             data = ctx.session.load()
             if data:
                 restored = self.restore(data)
-        if private:
+        if alone:
+            self.open_app(alone)
+        elif private:
             self.new_window(private=True, urls=targets)
         elif not ctx.windows:
             self.new_window(urls=targets)
@@ -312,11 +356,16 @@ def address_argument(text: str) -> Any | None:
     return url if url.isValid() and not url.isEmpty() else None
 
 
+def site_argument(text: str) -> Any | None:
+    url = address_argument(text) if text else None
+    return url if url and url.scheme() in ("http", "https") and url.host() else None
+
+
 def server_name(folder: Path) -> str:
     return "bebrow-" + hashlib.sha256(str(folder.resolve()).encode()).hexdigest()[:20]
 
 
-def hand_over(name: str, urls: list[str], private: bool) -> bool:
+def hand_over(name: str, urls: list[str], private: bool, site: str = "") -> bool:
     """Pass the addresses to a copy that is already running. False when there is none."""
     from PySide6.QtNetwork import QLocalSocket
 
@@ -325,7 +374,7 @@ def hand_over(name: str, urls: list[str], private: bool) -> bool:
     if not sock.waitForConnected(400):
         return False
     here = [os.path.abspath(u) if os.path.exists(u) else u for u in urls]
-    sock.write(json.dumps({"urls": here, "private": private}).encode() + b"\n")
+    sock.write(json.dumps({"urls": here, "private": private, "app": site}).encode() + b"\n")
     sock.waitForBytesWritten(2000)
     if sock.state() != QLocalSocket.LocalSocketState.UnconnectedState:
         sock.waitForDisconnected(2000)
@@ -339,6 +388,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     ap.add_argument(
         "--data-dir", type=Path, help="keep settings, history and cookies in this folder instead of the usual one"
     )
+    ap.add_argument("--profile", default="", help="use the profile with this name, with data of its own")
+    ap.add_argument("--app", default="", metavar="ADDRESS", help="open this site in a window of its own")
     ap.add_argument("--remove", action="store_true", help="remove Bebrow and everything it keeps from this computer")
     ap.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
     return ap.parse_args(argv)
@@ -354,7 +405,12 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    folder: Path = args.data_dir or default_data_dir()
+    from bebrow import profiles
+
+    name = profiles.clean(args.profile)
+    if name and not args.data_dir:
+        profiles.mine = name
+    folder: Path = args.data_dir or (profiles.data_of(name) if name else default_data_dir())
     if args.remove:
         from bebrow.ui.remove import run
 
@@ -372,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtNetwork import QNetworkProxyFactory
 
     name = server_name(folder)
-    if hand_over(name, args.urls, args.private):
+    if hand_over(name, args.urls, args.private, args.app):
         return 0
 
     from PySide6 import QtWebEngineWidgets  # noqa: F401  (must be loaded before the application object)
@@ -381,6 +437,14 @@ def main(argv: list[str] | None = None) -> int:
         import ctypes
 
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Bebrow.Bebrow")
+    saved = read_json(folder / "settings.json")
+    size = saved.get("interface_size") if isinstance(saved, dict) else None
+    if isinstance(size, (int, float)) and 75 <= size <= 250 and size != 100:
+        try:
+            before = float(os.environ.get("QT_SCALE_FACTOR") or 1)
+        except ValueError:
+            before = 1.0
+        os.environ["QT_SCALE_FACTOR"] = str(round(before * size / 100, 3))
     qt = _application()
     qt.setApplicationName(APP_NAME)
     qt.setApplicationVersion(__version__)
@@ -391,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
     app = BrowserApp(qt, folder)
     qt.bebrow = app
     app.listen(name)
-    app.start(args.urls, args.private)
+    app.start(args.urls, args.private, args.app)
     # Ctrl+C in a terminal and a shutdown request both save the session first.
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: app.quit())

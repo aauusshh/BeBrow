@@ -8,7 +8,7 @@
 
 ![Bebrow with six tabs and the list of what they cost](docs/costs.png)
 
-This is Bebrow on the Qt engine. **On Windows, take [the Windows version](../README.md)**: it plays more video, has tab groups and profiles, and Windows keeps its engine up to date.
+This is Bebrow on the Qt engine. **On Windows, take [the Windows version](../README.md)**: it plays more video, and Windows keeps its engine up to date.
 
 ## Start it
 
@@ -61,6 +61,19 @@ The Qt packages that Python downloads have no H.264 and AAC, the formats of most
 - **Lite mode:** no autoplay, no web fonts, large pictures only when you click them.
 - **Asks** before a site gets your camera, microphone, location or notifications, and before a link opens another program. No sound before you click. No way past a bad certificate.
 
+**Tabs and pages**
+
+- **Tab groups** with a name and a colour. A closed one shows its name only, and its tabs sleep.
+- **Two pages side by side** in one window. A click on either brings the toolbar to it.
+- **Profiles** for work and home, each with tabs, bookmarks, cookies, extensions and settings of its own.
+- **Sites with a window of their own**, without tabs and address field. On Linux they get an entry in the menu of programs. On a Mac they open from the menu each time.
+- **Read later**, a QR code for the phone, copying an address without the parts that follow you, and hiding something on a page for good.
+- **Only sites with encryption**, if you want that, and suggestions from the search engine, if you switch them on.
+
+**Easier to read, see and use:** size of all pages and of Bebrow itself, smallest text, a font of your choice, more space between letters and lines, underlined links, dark pages everywhere, less movement, subtitles, reading aloud with the voices of your computer, letters on links, a text cursor, a list of headings, and `F1` to find any command.
+
+**Extensions** come straight from their makers with one click, from a file or from a folder. Bebrow says what each will be able to do before it adds it.
+
 **The rest you expect:** address field with search, bookmarks with folders, a bar for them if you want one, import from other browsers and from files, history, tidying up tabs, translation with Google, downloads, find in page, zoom, private windows, reader view, PDF, printing, spell checking, tabs along the top or down the side, light and dark. After a crash your tabs come back, and the last six sessions are kept.
 
 | | |
@@ -77,6 +90,11 @@ The Qt packages that Python downloads have no H.264 and AAC, the formats of most
 | `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+1` to `9` | Next, previous, or a certain tab |
 | `Ctrl+Shift+A` | Search open tabs |
 | `Ctrl+L` | Address field |
+| `F1` | Find a command and its shortcut |
+| `Ctrl+\`, `Ctrl+Shift+\`, `Alt+Shift+O` | Two pages side by side, change sides, go to the other one |
+| `Alt+Shift+G` | New group with this tab |
+| `Ctrl+Shift+E` | Keep this page for later |
+| `Ctrl+Shift+L`, `Ctrl+Shift+U`, `Ctrl+Shift+H`, `F7` | Letters on links, read aloud, headings, text cursor |
 | `Shift+Esc` | What tabs cost |
 | `Ctrl+Shift+S` | Put all other tabs to sleep |
 | `Ctrl+F`, `F3` | Find in page, next match |
@@ -117,8 +135,8 @@ The saving comes from sleeping tabs and blocked ads. With both switched off, 30 
 - **No warning about dangerous sites or downloads.** Chrome checks them against Google's Safe Browsing list. Bebrow has no such list.
 - **H.264 and AAC only with the Qt of some Linux systems**, see [above](#video-on-linux), and not on a Mac. Sites that offer VP9 or AV1 play everywhere.
 - **No protected video anywhere.** Netflix, Spotify and similar services need Widevine, whose owner does not allow it to be passed on, and Bebrow does not take it from another browser.
-- **No sync, no saved passwords, no small window for videos, no tab groups, no two pages side by side, no profiles.**
-- **Extensions** come from a file or folder and have to be of the current kind (Manifest V3). What lies behind their button opens in a tab. They do not run in private windows.
+- **No sync, no saved passwords, no small window for videos, no page saved as a picture, no contrast themes.**
+- **Extensions** come from their makers, a file or a folder, not from the stores of Chrome or Firefox. They have to be of the current kind (Manifest V3). What lies behind their button opens in a tab. They do not run in private windows.
 - **Spell checking knows American English.** On Linux it also uses the dictionaries of your system that Qt can read.
 - **On some Linux desktops**, sites follow a change between light and dark only after a restart.
 - **The Mac package is not signed**, so the Mac asks before the first start.
@@ -135,7 +153,7 @@ Everything stays on your computer: settings, history, bookmarks and cookies.
 | macOS | `~/Library/Application Support/Bebrow` |
 | Linux | `~/.local/share/bebrow` |
 
-The only thing Bebrow fetches on its own is fresh filter lists from easylist.to, every four days. You can switch that off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter and not while you type. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
+The only thing Bebrow fetches on its own is fresh filter lists from easylist.to, every four days. You can switch that off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
 
 ## Remove it
 
@@ -156,6 +174,8 @@ python run.py --check                           # makes .venv with everything ne
 | `bebrow/manager.py`, `meter.py` | Carrying them out, and measuring |
 | `bebrow/blocking.py`, `filtering.py` | Filter lists and requests |
 | `bebrow/tab.py`, `ui/` | Pages and the window |
+| `bebrow/extensions.py`, `makers.py` | Extensions, and where they come from |
+| `bebrow/profiles.py`, `grouping.py` | Profiles, and the rules for tab groups |
 | `bench/` | The benchmark and its test pages |
 
 [PROBLEMS.md](PROBLEMS.md) has the research this is based on, [DECISIONS.md](DECISIONS.md) the choices and why, and [CHANGELOG.md](CHANGELOG.md) what each round of fixes changed.
