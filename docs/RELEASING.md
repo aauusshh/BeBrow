@@ -33,7 +33,7 @@ The secret half of the key is made on the owner's own computer and goes to GitHu
 5. Open the file [tools/update-key.html](../tools/update-key.html) on your computer with a double-click. It works in Edge, without internet. Press **Make the key and copy the secret**. Click into the box **Value** on GitHub, press `Ctrl+V`, then **Add secret**.
 6. Back on the page, press **GitHub has it, copy the public half**. That line belongs into `windows/update-key.txt`, without the words before it. Commit it together with the next version.
 
-Without `windows/update-key.txt` the installer still works. Bebrow then asks nobody, and **Settings > About** says how to get a new version by hand. Versions up to 0.3.0 do not have the key, so whoever has one of them downloads one more version by hand.
+Without `windows/update-key.txt` the installer still works. Bebrow then asks nobody, and **Settings > About** says how to get a new version by hand. Versions up to 0.4.0 do not have the key, so whoever has one of them downloads one more version by hand.
 
 ### What it protects from, and what not
 

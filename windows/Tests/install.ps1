@@ -178,6 +178,9 @@ $tests['by hand: install, browse, remove everything'] = {
   foreach ($f in "$Prog\Bebrow.exe", "$Prog\Remove Bebrow completely.exe", "$Prog\lists\easylist.list", "$Start\Bebrow.lnk", "$Start\Remove Bebrow completely.lnk", "$Desk\Bebrow.lnk") { Check (Test-Path $f) "$f is there" }
   $u = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Bebrow'
   Check ($u.DisplayName -eq 'Bebrow' -and $u.UninstallString -match 'uninstall') 'Windows lists the program'
+  $key = "$PSScriptRoot\..\update-key.txt"
+  if (Test-Path $key) { $o = Get-Content "$Prog\update.json" -Raw | ConvertFrom-Json; Check ($o.key -eq (Get-Content $key -Raw).Trim() -and $o.url -like 'https://github.com/*/update.json') 'it knows the key and the address for updates' }
+  else { Check (-not (Test-Path "$Prog\update.json")) 'without a key it looks nowhere' }
   & "$Prog\Bebrow.exe" --quit-running; Quit
   Browse
   $names = RemoveAll $Prog 'remove'

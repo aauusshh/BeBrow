@@ -2,7 +2,7 @@
 
 What changed, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
 
-## Next version
+## 0.4.1
 
 **New versions of Bebrow, on Windows**
 
