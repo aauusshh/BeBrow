@@ -3,13 +3,15 @@
 name: Windows
 on:
   workflow_dispatch:
+    inputs:
+      only: { description: "Parts of the names of the tests to run, with commas between them. Empty for all.", default: "" }
   push:
     branches: [main]
     paths: ["windows/**", "shared/**", "qt/bebrow/__init__.py", ".github/workflows/windows.yml"]
   pull_request:
     paths: ["windows/**", "shared/**"]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
@@ -22,11 +24,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: dotnet test windows/Tests/Core -c Release --nologo
-      - run: windows/tools/build.ps1 -Out build
+      - run: windows/tools/build.ps1 -Out build -Version 0.2.99
         shell: pwsh
       - run: dotnet publish windows/Tests/App -c Release -r win-x64 -o build/tests --nologo -v q
       - uses: actions/upload-artifact@v4
         with: { name: installer, path: build/BebrowSetup.exe, retention-days: 7 }
+      - shell: bash
+        run: mkdir give && cp build/BebrowSetup.exe build/x64/Bebrow.exe give/ && cp -r build/payload/all give/all
+      - if: always()
+        shell: bash
+        run: |
+          cd give && git init -q && git add -A && git -c user.name="Aayush Dhakal" -c user.email="160143918+aauusshh@users.noreply.github.com" commit -qm "Files of a test run" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci/connect-build
       - uses: actions/upload-artifact@v4
         with:
           name: tests
@@ -50,10 +58,14 @@ jobs:
         run: |
           New-Item -ItemType Directory run | Out-Null
           Copy-Item t\tests\BebrowTests.exe, t\x64\Bebrow.exe run; Copy-Item t\payload\all\lists run\lists -Recurse
-          windows/Tests/browser.ps1 -Program run\BebrowTests.exe -Part "${{ matrix.part }}/4" -Out results
+          windows/Tests/browser.ps1 -Program run\BebrowTests.exe -Part "${{ matrix.part }}/4" -Out results -Only "${{ inputs.only }}"
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "browser-${{ matrix.part }}", path: results, retention-days: 7 }
+      - if: always()
+        shell: bash
+        run: |
+          cd results && git init -q && git add -A && git -c user.name="Aayush Dhakal" -c user.email="160143918+aauusshh@users.noreply.github.com" commit -qm "Files of a test run" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci/connect-${{ matrix.part }}
   # The same program under a lower and a higher number, to install this version over one and then the other over it.
   others:
     runs-on: windows-latest
@@ -85,6 +97,10 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: install, path: results, retention-days: 7 }
+      - if: always()
+        shell: bash
+        run: |
+          cd results && git init -q && git add -A && git -c user.name="Aayush Dhakal" -c user.email="160143918+aauusshh@users.noreply.github.com" commit -qm "Files of a test run" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci/connect-install
   publish:
     needs: [build, browser, install]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
