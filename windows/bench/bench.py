@@ -17,7 +17,8 @@ How each number is made:
 
 * music      one page that plays a song over and over and keeps changing, as a music site does. Measured in front, then behind
              a new tab, then with the window minimised, each after two minutes. "Task Manager" is the private working set, the
-             figure Windows shows there. Brave takes part when it is installed. It is a page made for this, not Spotify.
+             figure Windows shows there. Chrome, Edge and Brave take part when they are there. It is a page made for this.
+             With --page it is the start page of a site instead, such as https://open.spotify.com, which plays nothing.
 
 Both programs get a folder of their own that has been used once before, so the first start with its one-time work is not counted.
 Test sites: names ending in .test lead to this computer through the hosts file (needs an administrator, so a throw-away machine).
@@ -50,6 +51,7 @@ import testsite  # noqa: E402
 
 CHROME = [r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]
 BRAVE = [r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe", str(Path(os.environ.get("LOCALAPPDATA", "")) / r"BraveSoftware\Brave-Browser\Application\brave.exe")]
+EDGE = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
 user, gdi, kernel, ntdll, advapi = (ctypes.WinDLL(n, use_last_error=True) for n in ("user32", "gdi32", "kernel32", "ntdll", "advapi32"))
 user.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
 P, N = ctypes.c_void_p, ctypes.c_int
@@ -378,6 +380,7 @@ function row() {
 for (let i = 0; i < 40; i++) row();
 setInterval(row, 700);
 (function draw() { const a = document.getElementById("a"); bar.style.width = 100 * a.currentTime / (a.duration || 1) + "%"; requestAnimationFrame(draw); })();
+setInterval(() => fetch("/beat?" + Math.round(document.getElementById("a").currentTime * 10) + "&" + n), 5000);
 </script>"""
 
 
@@ -385,6 +388,7 @@ def music(args) -> dict:
     site = testsite.Server().start()
     site.pages["/song.wav"] = ("audio/wav", song())
     site.pages["/player"] = ("text/html", PLAYER)
+    site.pages["/beat"] = ("text/plain", b"")
     site.pages["/other"] = ("text/html", b"<!doctype html><title>other</title><h1>Another page</h1>")
     all_ = programs(args)
     more = [("older", args.older)] if args.older else []
@@ -395,8 +399,11 @@ def music(args) -> dict:
             (p.folder / "settings.json").write_text(json.dumps({"auto_update_lists": False, "check_updates": False, "welcomed": True, "sound_needs_click": False}))
         else:
             p.rest.append("--autoplay-policy=no-user-gesture-required")
-    if brave := next((b for b in BRAVE if Path(b).exists()), None):
-        all_.append(Program("brave", brave, ["--user-data-dir={folder}", "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required"], "Chrome_WidgetWin_1"))
+    for name, places in (("brave", [args.brave, *BRAVE]), ("edge", EDGE)):
+        if found := next((b for b in places if b and Path(b).exists()), None):
+            all_.append(Program(name, found, ["--user-data-dir={folder}", "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required"], "Chrome_WidgetWin_1"))
+    random.shuffle(all_)
+    player = args.page or f"http://127.0.0.1:{site.port}/player"
     got: dict = {}
 
     def note(p: Program, when: str) -> None:
@@ -405,11 +412,18 @@ def music(args) -> dict:
             with contextlib.suppress(psutil.Error):
                 m = x.memory_full_info()
                 private, shown = private + m.private, shown + m.uss
-        got.setdefault(p.name, {})[when] = {"private_mb": private >> 20, "task_manager_mb": shown >> 20}
-        print(f"{p.name:8} {when:10} {private >> 20:5} MB private, {shown >> 20:5} MB in Task Manager", flush=True)
+        with site.log.lock:
+            beats = [path for _host, path in site.log.requests if path.startswith("/beat")]
+        got.setdefault(p.name, {})[when] = {"private_mb": private >> 20, "task_manager_mb": shown >> 20, "beats": len(beats)}
+        print(f"{p.name:8} {when:10} {private >> 20:5} MB private, {shown >> 20:5} MB in Task Manager, {len(beats)} signs of life, {beats[-1:]}", flush=True)
+        with contextlib.suppress(ImportError, OSError):
+            from PIL import ImageGrab
+
+            ImageGrab.grab().save(Path(args.out) / f"music-{p.name}-{when.replace(' ', '-')}.png")
 
     for p in all_:
-        p.run(f"http://127.0.0.1:{site.port}/player")
+        site.log.reset()
+        p.run(player)
         time.sleep(args.stay)
         note(p, "in front")
         p.run(f"http://127.0.0.1:{site.port}/other")
@@ -435,9 +449,11 @@ if __name__ == "__main__":
     ap.add_argument("--settle", type=float, default=30, help="how long each program runs once before anything counts")
     ap.add_argument("--tabs", type=int, nargs="+", default=[10, 30])
     ap.add_argument("--older", default="", help="music: an older Bebrow.exe to put beside it")
+    ap.add_argument("--brave", default="", help="music: where brave.exe is, if it is not installed")
+    ap.add_argument("--page", default="", help="music: the address of a site in place of the page made for this")
     ap.add_argument("--stay", type=float, default=120, help="music: seconds before each look")
     a = ap.parse_args()
     args_picture = a.out
-    result = {"start": start, "memory": memory, "real": real, "music": music}[a.what](a)
     Path(a.out).mkdir(parents=True, exist_ok=True)
+    result = {"start": start, "memory": memory, "real": real, "music": music}[a.what](a)
     (Path(a.out) / f"bench-{a.what}.json").write_text(json.dumps(result, indent=1))
