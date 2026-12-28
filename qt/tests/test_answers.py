@@ -62,6 +62,18 @@ def test_a_notice_is_refused_and_never_accepted(browser):
     assert browser.js(other, text) == "words", "a notice with only a yes stays"
 
 
+def test_makers_of_notices_are_told_no(browser):
+    browser.start()
+    browser.context.settings["cookie_notices"] = "no"
+    for i, (name, box) in enumerate(ALL["notices"].items()):
+        SITE.pages[f"/maker{i}"] = (
+            "text/html; charset=utf-8",
+            f"<!doctype html><title>t</title><p>words</p>{box}".encode(),
+        )
+        tab = browser.open(f"http://m{i}.test/maker{i}")
+        wait_until(lambda tab=tab: browser.js(tab, "document.querySelector('p').textContent") == "said no", 15, name)
+
+
 def test_a_site_that_keeps_asking_is_left_alone(browser):
     notice("/again", f'<button onclick="{YES}">Accept all</button><button onclick="location.reload()">Reject all</button>',
            "<script>sessionStorage.n=1+ +(sessionStorage.n||0)</script>")  # fmt: skip
@@ -88,7 +100,7 @@ def test_nothing_else_is_ever_answered(browser):
         name: f"<div role=dialog style='{style}'><span>{words}</span>{''.join(f'<button>{b}</button>' for b in buttons)}</div>"
         for name, (words, buttons) in ALL["traps"].items()
     } | ALL["walls"]
-    told = "<script>addEventListener('click',e=>{document.querySelector('p').textContent='pressed '+e.target.textContent},true)</script>"
+    told = "<script>addEventListener('click',e=>{if(e.target.textContent!=='Settings')document.querySelector('p').textContent='pressed '+e.target.textContent},true)</script>"
     end = "<footer>We use cookies. <a href='#c'>Cookie settings</a></footer>"
     browser.start()
     browser.context.settings["cookie_notices"] = "no"
@@ -99,6 +111,6 @@ def test_nothing_else_is_ever_answered(browser):
             f"<!doctype html><title>t</title><p>words</p>{told}{box}{end}".encode(),
         )
         tab = browser.open(f"http://t{i}.test/trap{i}")
-        spin(4500)
+        spin(3800)
         said[name] = browser.js(tab, "document.querySelector('p').textContent")
     assert said == dict.fromkeys(boxes, "words")

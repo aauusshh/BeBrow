@@ -166,6 +166,12 @@ static class NewTests
         t.B.Settings["cookie_notices"] = "no";
         tab.Reload();
         await Until(async () => await Str(tab, text) == "said no", "the notice to be refused", 15);
+        foreach (var (name, notice) in ((JsonMap)Json.Parse(Built.Text("traps.json"))!).Map("notices")!)
+        {
+            await Page("/maker-" + name.Length, "<!doctype html><title>t</title><p>words</p>" + notice);
+            tab = await t.Open("http://a.test/maker-" + name.Length);
+            await Until(async () => await Str(tab, text) == "said no", name, 15);
+        }
         tab = await t.Open("http://a.test/framed");
         await Until(async () => await Str(tab, text) == "said no", "the notice in a frame to be refused", 20);
         tab = await t.Open("http://a.test/again");
@@ -191,7 +197,7 @@ static class NewTests
             var row = string.Concat(((JsonList)((JsonList)trap!)[1]!).OfType<string>().Select(b => $"<button>{b}</button>"));
             boxes.Add((name, $"<div role=dialog style='position:fixed;bottom:0;left:0;width:100%;min-height:160px;background:#ccc;z-index:99'><span>{((JsonList)trap!)[0]}</span>{row}</div>"));
         }
-        const string told = "<script>addEventListener('click',e=>{document.querySelector('p').textContent='pressed '+e.target.textContent},true)</script>";
+        const string told = "<script>addEventListener('click',e=>{if(e.target.textContent!=='Settings')document.querySelector('p').textContent='pressed '+e.target.textContent},true)</script>";
         foreach (var (name, box) in boxes.Where((_, i) => i % 2 == half))
         {
             var path = "/trap-" + name.Replace(' ', '-');

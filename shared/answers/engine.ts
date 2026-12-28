@@ -17,9 +17,17 @@ own.detectCmp = async function (this: AutoConsentHeuristicCMP) {
 };
 // The last word on every press, whatever a rule says: never a yes, and nothing that subscribes, pays or signs up.
 const costs = /subscri|abonn|abbona|suscr|assina|\babo\b|\bpur\b|premium|\bpay\b|payer|pagar|zahl|kauf|\bbuy\b|[€£]|\$ ?\d|sign.?up|register|registrier|log.?in|anmeld/i;
+// Saving what was chosen is fine, because the rules switch everything off before they do it.
+const chosen = /sav|speicher|opslaan|bewaar|enregistr|guard|salva|select|auswahl|selecc|choice|choix|keuze|prefer|voorkeur|einstellung/i;
+const every = /\ball\b|\balle|\btou[ts]|\btod[ao]s?\b|\btutt|\btud|(?:and|und|en|et|y|e|&) (?:accept|agree|akzept|zustimm|acept|accett)/i;
+const closes = /clos|schlie|sluit|ferm|cerr|chiud|dismiss|hide|^\W*x?\W*$/i;
 const may = (e?: HTMLElement | null) => {
-  const says = e ? (e.innerText || (e as HTMLInputElement).value || e.getAttribute("aria-label") || "").trim() : "";
-  return !!e && classifyButtonTextRegex(says) !== "accept" && !costs.test(says);
+  if (!e) return false;
+  const says = (e.innerText || (e as HTMLInputElement).value || e.getAttribute("aria-label") || "").trim();
+  if (costs.test(says)) return false;
+  if (chosen.test(says)) return !every.test(says);
+  const sort = classifyButtonTextRegex(says);
+  return sort !== "accept" && (sort !== "acknowledge" || closes.test(says));
 };
 const { click, clickElement } = DomActions.prototype;
 DomActions.prototype.clickElement = async function (e) { return may(e) && clickElement.call(this, e); };

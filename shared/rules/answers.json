@@ -44,6 +44,12 @@
   "walls": {
     "iubenda": "<div id='iubenda-cs-banner' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>Usiamo cookie e tracciamento. Accetta, oppure abbonati a 1 € al mese.<button class='iubenda-cs-accept-btn'>Accetta</button><button class='iubenda-cs-reject-btn'>Rifiuta e abbonati</button></div>",
     "onetrust": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-accept-btn-handler'>Accept all</button><button id='onetrust-reject-all-handler'>Reject and subscribe</button></div>",
+    "only ok": "<div id='onetrust-banner-sdk' class='ot-close-btn-link' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>By using this site you accept all cookies.<button class='onetrust-close-btn-handler'>Got it</button></div>",
+    "save and accept": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-pc-btn-handler'>Settings</button></div><div id='onetrust-consent-sdk'><button class='save-preference-btn-handler'>Save and accept all</button></div>",
     "changed buttons": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-reject-all-handler'>Accept all</button></div>"
+  },
+  "notices": {
+    "one press": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-accept-btn-handler'>Accept all</button><button id='onetrust-reject-all-handler' onclick=\"document.querySelector('p').textContent='said no';this.parentNode.remove()\">Reject all</button></div>",
+    "by choices": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-accept-btn-handler'>Accept all</button><button id='onetrust-pc-btn-handler'>Settings</button></div><div id='onetrust-consent-sdk'><input type='checkbox' class='category-switch-handler' checked><button class='save-preference-btn-handler' onclick=\"document.querySelector('p').textContent=document.querySelector('input').checked?'said yes':'said no';document.getElementById('onetrust-banner-sdk').remove()\">Save my preferences</button></div>"
   }
 }
