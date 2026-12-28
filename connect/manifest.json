@@ -1,0 +1,18 @@
+{
+  "manifest_version": "0.3",
+  "name": "bebrow",
+  "display_name": "Bebrow",
+  "version": "0.0.0",
+  "description": "Opens, reads, clicks and types in Bebrow, the web browser on this computer.",
+  "long_description": "Bebrow gives the AI a window of its own, with your sign-ins and a Stop button. It sees none of your other tabs. Bebrow asks you before anything is sent or deleted; paying, passwords and codes stay yours.\n\nBebrow has to be open, with “Let AI apps use Bebrow” switched on in its settings, under Connected apps.",
+  "author": { "name": "Aayush Dhakal" },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] }
+  },
+  "tools": [],
+  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=18.0.0" } },
+  "license": "MIT"
+}

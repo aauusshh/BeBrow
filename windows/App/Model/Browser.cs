@@ -20,6 +20,7 @@ sealed class Browser
     public LitePictures Lite { get; }
     public ListUpdater Lists { get; }
     public InternalPages Pages { get; }
+    public Connections Connections { get; }
     public SessionStore Session { get; }
     public List<MainWindow> Windows { get; } = [];
     public int BlockedTotal;
@@ -70,6 +71,7 @@ sealed class Browser
         Downloads = new(this);
         Lite = new(this);
         Pages = new(this);
+        Connections = new(this);
         _save = new(1500, SaveSession);
         _saveSettings = new(800, () => Keep(Settings.Save));
         Settings.Changed += OnSetting;
@@ -153,13 +155,14 @@ sealed class Browser
 
     // -- windows and sessions ------------------------------------------------------------------------------------
 
-    public MainWindow NewWindow(bool isPrivate = false, IEnumerable<string>? urls = null, bool blank = true, JsonMap? place = null)
+    /// <param name="quiet">Without taking the keyboard from the program the person is in.</param>
+    public MainWindow NewWindow(bool isPrivate = false, IEnumerable<string>? urls = null, bool blank = true, JsonMap? place = null, bool quiet = false)
     {
         var w = new MainWindow(this, isPrivate, place);
         Windows.Add(w);
         foreach (var u in urls ?? []) w.NewTab(u);
         if (w.Tabs.Count == 0 && blank) w.NewTab();
-        w.Appear(place?.Flag("maximized") == true);
+        w.Appear(place?.Flag("maximized") == true, quiet);
         return w;
     }
 
@@ -168,14 +171,17 @@ sealed class Browser
     /// <summary>Keeps the last window's tabs in the saved session; a window closed earlier is really closed.</summary>
     public void WindowClosing(MainWindow w)
     {
-        var ordinary = Windows.Count(x => !x.Private);
+        // A window that belongs to a connected app is not one of the person's: it is not kept for the next start.
+        var lent = w.Guest is not null;
+        var ordinary = Windows.Count(x => !x.Private && x.Guest is null);
         var last = Windows.Count == 1;
-        if (last || (!w.Private && ordinary == 1)) SaveSession();
+        if (!lent && (last || (!w.Private && ordinary == 1))) SaveSession();
         if (last) { Quit(); return; }
+        foreach (var g in Connections.Guests.ToArray()) g.Closing(w);
         Windows.Remove(w);
         w.Dismantle();
         if (w.Private && !Windows.Any(x => x.Private)) Downloads.DropPrivate();
-        if (!(ordinary == 1 && !w.Private)) SaveSoon();
+        if (!lent && !(ordinary == 1 && !w.Private)) SaveSoon();
     }
 
     public void SaveSoon()
@@ -186,8 +192,10 @@ sealed class Browser
     public void SaveSession()
     {
         var all = new JsonList();
-        foreach (var w in EachWindow.Where(w => !w.Private))
+        foreach (var w in EachWindow.Where(w => !w.Private && w.Guest is null))
             if (w.ToJson() is { } m && m.List("tabs").Count > 0) all.Add(m);
+        // Only a connected app's window is left: what was saved when the last of the person's own closed still counts.
+        if (all.Count == 0 && Windows.Any(w => w.Guest is not null)) return;
         Keep(() => Session.Save(all));
     }
 
@@ -286,6 +294,7 @@ sealed class Browser
                 Downloads.Load();
                 Lists.Start();
                 Updates.Start(this);
+                Connections.SettingChanged();
                 Engine.When(Pages.AddWaiting);
                 foreach (var w in EachWindow) w.Settled();
             });
@@ -372,6 +381,7 @@ sealed class Browser
             foreach (var t in Tabs) t.Page?.Saves(Settings.On("save_passwords"), Settings.On("save_addresses"));
         else if (name is "smartscreen")
             foreach (var p in Tabs.Select(t => t.Page).OfType<Page>()) p.Reputation = Settings.On(name);
+        else if (name is "connect_on") Connections.SettingChanged();
         else if (name is "theme")
             foreach (var t in Tabs) t.Page?.Scheme(Settings.Text("theme"));
         foreach (var w in EachWindow) w.SettingChanged(name);
@@ -442,6 +452,7 @@ sealed class Browser
         if (Quitting) return;
         SaveSession();
         Quitting = true;
+        Connections.Shut();
         _save.Cancel();
         Downloads.DropPages();
         _helper?.Dispose();

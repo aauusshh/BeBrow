@@ -259,6 +259,7 @@
       if (t === 'FORM') { flush(); for (const c of kidsOf(n)) go(c, depth + 1); flush(); return; }
       if (t === 'IMG' || t === 'VIDEO' || t === 'svg') { const a = n.alt || n.getAttribute('aria-label'); if (a && a.trim()) say(` (picture: ${cut(squeeze(a).trim(), 120)}) `); return; }
       if (t === 'BR') { flush(); return; }
+      if (t === 'SUP' && /^\s*\[\s*\w{1,3}\s*\]\s*$/.test(n.textContent || '')) return; // the number of a footnote
       if (t === 'IFRAME' || t === 'FRAME') {
         const r = n.getBoundingClientRect(), d = inside(n);
         if (r.width < 40 || r.height < 20) return;

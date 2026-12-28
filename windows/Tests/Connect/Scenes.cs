@@ -84,7 +84,7 @@ sealed partial class Scene(ChromiumRoom room, Chromium browser, TestSite site, s
             <img src="/img/1?w=40&h=40" width=40 height=40 alt="A teapot"><details><summary>More details</summary><p>folded away</p></details>
             """);
         Check(!text.Contains("hidden-"), text);
-        Has(text, "# Green teapots", "Two kinds of teapot, see [", " the list]", "- One", "Price | Rs 900", "Light on dark is fine", "Inside a", "button Shadow button]", "(picture: A teapot)", "button More details]", "tab 1: Scene | http://shop.example/scene");
+        Has(text, "# Green teapots", "Two kinds of teapot, see [the list]", "- One", "Price | Rs 900", "Light on dark is fine", "Inside a", "button Shadow button]", "(picture: A teapot)", "button More details]", "tab 1: Scene | http://shop.example/scene");
         Check(!text.Contains("abc123") && !text.Contains("folded away"), text);
     }
 

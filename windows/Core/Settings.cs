@@ -55,6 +55,9 @@ public sealed class Settings
         ["hardware_acceleration"] = new("auto", ["auto", "on", "off"]),
         ["check_updates"] = new(true),
         ["welcomed"] = new(false),
+        // AI apps on this computer that may use Bebrow, and which ones the person said yes to
+        ["connect_on"] = new(false),
+        ["connect_apps"] = new(""),
     };
 
     static readonly Dictionary<string, Type> SiteKeys = new()

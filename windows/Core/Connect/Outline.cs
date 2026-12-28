@@ -25,6 +25,9 @@ public sealed record Control(int Ref, string Kind, string Name)
     public bool Saves { get; init; }
     public bool? Open { get; init; }
 
+    /// <summary>Another control on the page has the same name but does something else, or the name is long: then it goes by its number.</summary>
+    public bool Numbered { get; init; } = true;
+
     /// <summary>The brackets belong to Bebrow. A page's own words cannot close them.</summary>
     static string Quoted(string s) => Guard.Plain(s).Replace('[', '(').Replace(']', ')');
 
@@ -39,14 +42,23 @@ public sealed record Control(int Ref, string Kind, string Name)
     /// <summary>The same control as a moment ago, as far as anybody can tell from outside.</summary>
     public bool Same(Control c) => c.Name == Name && c.Also == Also && c.Href == Href && c.Kind == Kind && c.Submits == Submits && c.Type == Type;
 
-    /// <summary>As the app reads it: [12 Reviews] is a link, [13 button Show more], [14 field City: Pokhara]. Every character here
-    /// is paid for again and again, so there are few.</summary>
+    /// <summary>A link without a text, such as an arrow, is known by where it leads.</summary>
+    string Named()
+    {
+        if (Name.Length > 0) return Guard.Shorten(Name, 160);
+        if (Kind != "link") return Kind is "button" or "thing" ? "(no name)" : "";
+        var way = Guard.Bare(Address.Split(Href).Rest).Trim('/');
+        return $"({(way.Length > 0 ? Guard.Shorten(way[(way.LastIndexOf('/') + 1)..], 24) : "no name")})";
+    }
+
+    /// <summary>As the app reads it: [Reviews] or [12 Reviews] is a link, [13 button Show more], [14 field City: Pokhara]. Every
+    /// character here is paid for again and again, so there are few.</summary>
     public string Say(string site, bool number = true)
     {
         var s = new StringBuilder("[");
-        if (number) s.Append(Ref).Append(' ');
+        if (number && Numbered) s.Append(Ref).Append(' ');
         s.Append(Kind switch { "link" or "jump" => "", "thing" => "button ", "field" => Type == "search" ? "search " : "field ", _ => Kind + " " });
-        s.Append(Guard.Shorten(Name.Length > 0 ? Name : Kind is "link" or "button" or "thing" ? "(no name)" : "", 160));
+        s.Append(Named());
         if (Kind == "link" && Address.Host(Href) is { Length: > 0 } there && Blocker.Site(there) != site) s.Append(" > ").Append(there);
         if (Kind == "field") s.Append(Type is "text" or "long" or "search" ? "" : $" ({Type})").Append(':').Append(State.Length > 0 ? " " + State : "");
         if (Kind == "check") s.Append(State == "on" ? ": on" : ": off");
@@ -100,22 +112,24 @@ public sealed class Outline
         foreach (var f in m.List("frames").OfType<string>()) o.Frames.Add(f.ToLowerInvariant());
         var site = Blocker.Site(Address.Host(url));
         var all = new StringBuilder();
-        var row = false; // the line before holds nothing but controls, so more of them can join it
-        foreach (var l in m.List("lines").OfType<JsonList>())
+        var row = false; // the line before is an entry of a list that holds nothing but links, so the next one can join it
+        var lines = m.List("lines").OfType<JsonList>().ToList();
+        var twins = o.Sort(lines);
+        foreach (var l in lines)
         {
             StringBuilder s = new(), k = new();
             string lead = "", zone = "";
             var words = false;
             foreach (var part in l)
             {
-                if (part is string text) { all.Append(text); text = Guard.Plain(text); words |= text.Any(char.IsLetterOrDigit); s.Append(text); k.Append(text); }
+                if (part is string text) { all.Append(text); text = Guard.Plain(text); words |= text.Any(char.IsLetterOrDigit); if (s.Length > 0 && s[^1] == ' ') text = text.TrimStart(); s.Append(text); k.Append(text); }
                 else if (part is JsonMap c && c.ContainsKey("is")) (lead, zone) = (c.Text("is") switch { "li" => "- ", ['h', var n] => new string('#', n - '0') + " ", _ => "" }, c.Text("z"));
                 else if (part is JsonMap f && f.ContainsKey("frame")) { words = true; var said = f.Text("frame") is { Length: > 0 } host ? $"(a part from {host} that was not read)" : "(a part that was not read)"; s.Append(said); k.Append(said); }
                 else if (part is JsonMap map)
                 {
-                    var control = Control.From(map);
-                    o.Controls[control.Ref] = control;
+                    var control = o.Controls[(int)map.Number("r")];
                     all.Append(' ').Append(control.Name).Append(' ').Append(control.Also).Append(' ').AppendJoin(" . ", control.Options).Append(' ');
+                    if (twins.Contains(control.Ref)) continue;
                     foreach (var (to, number) in ((StringBuilder, bool)[])[(s, true), (k, false)])
                     {
                         if (to.Length > 0 && to[^1] != ' ') to.Append(' ');
@@ -127,7 +141,7 @@ public sealed class Outline
             var line = Guard.Clean(s.ToString().Trim(), rules);
             if (line.Length == 0) continue;
             var key = k.ToString().Trim();
-            var plain = !words && lead is "" or "- " && line.Length < 90;
+            var plain = !words && lead == "- " && line.Length < 90;
             if (plain && row && o.Lines[^1] is var last && last.Zone == zone && last.Text.Length + line.Length < 260) o.Lines[^1] = new(last.Text + " " + line, last.Key + " " + key, zone);
             else o.Lines.Add(new((plain ? "" : lead) + line, key, zone));
             row = plain;
@@ -135,6 +149,41 @@ public sealed class Outline
         o.Trick = rules.Trick(all.ToString());
         if (o.Trick.Length == 0 && rules.Trick(m.Text("hidden")) is { Length: > 0 } dark) (o.Trick, o.TrickHidden) = (dark, true);
         return o;
+    }
+
+    /// <summary>Takes in all controls. Decides which need a number, and which links say the same as the one beside them, like the
+    /// picture and the title of one thing in a shop.</summary>
+    /// <returns>The links that need not be said.</returns>
+    HashSet<int> Sort(List<JsonList> lines)
+    {
+        var twins = new HashSet<int>();
+        var near = new Dictionary<string, (Control C, int Line)>(StringComparer.Ordinal);
+        for (var i = 0; i < lines.Count; i++)
+            foreach (var part in lines[i])
+            {
+                if (part is not JsonMap m || !m.ContainsKey("r")) continue;
+                var c = Control.From(m);
+                if (c.Kind == "link" && c.Href.Length > 0)
+                {
+                    if (near.TryGetValue(c.Href, out var other) && i - other.Line <= 4)
+                    {
+                        // One of the two may be cut short, like “A Light in the …”. Two different texts are both said.
+                        string mine = c.Name.TrimEnd('.', '…', ' '), before = other.C.Name.TrimEnd('.', '…', ' ');
+                        if (mine.Length == 0) twins.Add(c.Ref);
+                        else if (before.StartsWith(mine, StringComparison.Ordinal) || mine.StartsWith(before, StringComparison.Ordinal))
+                        {
+                            twins.Add(other.C.Ref);
+                            if (other.C.Name.Length > c.Name.Length) c = c with { Name = other.C.Name };
+                        }
+                    }
+                    if (!twins.Contains(c.Ref)) near[c.Href] = (c, i);
+                }
+                Controls[c.Ref] = c;
+            }
+        foreach (var same in Controls.Values.Where(c => c.Name.Length is > 1 and <= 32).GroupBy(c => string.Join(' ', Rules.Words(c.Name))).ToList())
+            if (same.Key.Length > 1 && !same.Key.All(char.IsAsciiDigit) && same.All(c => c.Kind == "link" && c.Href == same.First().Href))
+                foreach (var c in same) Controls[c.Ref] = c with { Numbered = false };
+        return twins;
     }
 
     string More => Math.Ceiling(Below) is var n && n > 1 ? $"{n:0} more screens" : "1 more screen";
@@ -184,7 +233,7 @@ public sealed class Outline
         var names = new List<string>();
         for (var i = from; i < to; i++)
             foreach (var part in Lines[i].Text.Split('[').Skip(1))
-                if (part.IndexOf(' ') is > 0 and var blank && part.IndexOf(']') is var close && close > blank && int.TryParse(part[..blank], out var r) && Controls.TryGetValue(r, out var c) && c.Name.Length > 0) names.Add(Guard.Shorten(c.Name, 24));
+                if (part.IndexOf(']') is > 0 and var close) names.Add(Guard.Shorten(part[..close].TrimStart("0123456789".ToCharArray()).Trim(), 24));
         if (zone == "foot") return names.Count > 3 ? $"(foot of the page: {names.Count} links)\n" : null;
         return names.Count > 10 ? $"(menu: {string.Join(", ", names.Distinct().Take(14))}{(names.Count > 14 ? $" and {names.Count - 14} more" : "")})\n" : null;
     }

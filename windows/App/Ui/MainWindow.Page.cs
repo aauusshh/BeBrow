@@ -94,11 +94,12 @@ sealed unsafe partial class MainWindow
         var places = new List<Element?> { Address.Box, Strip.For(Current!) };
         var mark = Marks.Visible ? Marks.Kids.FirstOrDefault(k => k is { Visible: true, Focusable: true }) : null;
         if (mark is not null) places.Insert(1, mark);
+        if (Guests.First is { } guest) places.Add(guest);
         if (Info.Visible) places.Add(Info.Kids.FirstOrDefault(k => k is TextButton));
         if (Current is { Blank: false, Problem: null }) places.Add(null); // the page
         var on = FocusElement;
         var now = Address.Box.HasFocus ? 0 : on is null ? places.IndexOf(null) : on is TabElement ? places.FindIndex(p => p is TabElement)
-            : mark is not null && Marks.All.Contains(on) ? 1 : Info.All.Contains(on) ? places.FindIndex(p => p is TextButton && p != mark) : 0;
+            : mark is not null && Marks.All.Contains(on) ? 1 : Guests.All.Contains(on) ? places.IndexOf(Guests.First) : Info.All.Contains(on) ? places.FindIndex(p => p is TextButton && p != mark && p != Guests.First) : 0;
         var to = places[(now + (back ? -1 : 1) + places.Count) % places.Count];
         if (to is TextBox) FocusAddress(); else if (to is null) FocusPage(); else Focus(to);
     }

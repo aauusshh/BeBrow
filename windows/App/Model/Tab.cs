@@ -116,11 +116,26 @@ sealed class Tab
             if (_b.Settings.Site(Host, "never_sleep") is true) w |= Why.Site;
             if (Tools) w |= Why.DevTools;
             if (Small) w |= Why.Small;
+            if (Guest is not null) w |= Why.Guest;
             return w;
         }
     }
 
     public string Origin => Address.Split(Url).Origin;
+
+    /// <summary>The connected app that uses this tab.</summary>
+    public Guest? Guest;
+    /// <summary>The app has just clicked or typed. What the page does now is not the person's wish, so it gets no file, no
+    /// permission and no other program out of it.</summary>
+    public bool GuestActs;
+    public readonly List<string> GuestRefused = [];
+
+    bool RefuseGuest(string what)
+    {
+        if (!GuestActs) return false;
+        if (!GuestRefused.Contains(what)) GuestRefused.Add(what);
+        return true;
+    }
 
     // -- the page -----------------------------------------------------------------------------------------------
 
@@ -179,14 +194,15 @@ sealed class Tab
         };
         p.Lost = _b.EngineLost;
         p.SignIn = (url, challenge, answer) => Window.SignIn(this, url, challenge, answer);
-        p.OtherProgram = (url, _, answer) => Window.OtherProgram(this, url, answer);
+        p.OtherProgram = (url, _, answer) => { if (RefuseGuest("opening another program")) answer(false); else Window.OtherProgram(this, url, answer); };
         p.Hovered = text => Window.LinkHovered(this, text);
         p.Message = json => _b.PageMessage(this, json, Key);
         p.WindowAsked = (w, answer) => Window.OpenRequested(this, w, answer);
         p.Download = (t, answer) =>
         {
             _becameFile = Loading; // the engine may have reported the end of the visit already
-            _b.Downloads.Handle(this, t, answer);
+            if (RefuseGuest("a download")) { answer(null); t.Release(); }
+            else _b.Downloads.Handle(this, t, answer);
             if (_becameFile) return;
             if (p.Source is "" or "about:blank") Window.OnlyDownloaded(this); else StayHere(p);
         };
@@ -810,6 +826,7 @@ sealed class Tab
             answer(_b.Library.IsBookmarked(Url) || _b.Granted(origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS) == true);
             return;
         }
+        if (RefuseGuest("a permission")) { answer(false); return; }
         void Give(bool? yes)
         {
             if (yes == true && kind is COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_CAMERA or COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_MICROPHONE) Listening = true;

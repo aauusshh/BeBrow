@@ -179,7 +179,7 @@ sealed class ChromiumRoom(Chromium browser, Func<Card, string>? answers = null) 
     public bool Show(ITab tab) { _front = tab; _ = browser.Send("Target.activateTarget", new() { ["targetId"] = ((ChromiumTab)tab).Target }); return ((ChromiumTab)tab).Shown; }
     public void Close(ITab tab) { ((ChromiumTab)tab).Gone = true; lock (browser.Tabs) browser.Tabs.Remove((ChromiumTab)tab); if (_front == tab) _front = null; _ = browser.Send("Target.closeTarget", new() { ["targetId"] = ((ChromiumTab)tab).Target }); }
     public ITab? Theirs => Person;
-    public void Take(ITab tab) { _taken.Add(tab.Id); _front = tab; }
+    public ITab Take(ITab tab) { _taken.Add(tab.Id); return _front = tab; }
     public Task<string> Admit(CancellationToken stop) => Task.FromResult(Refusal);
     public void Say(string text) { if (text.Length > 0) Said.Add(text); }
 

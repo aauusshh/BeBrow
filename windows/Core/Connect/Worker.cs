@@ -32,7 +32,8 @@ public interface IRoom
     void Close(ITab tab);
     /// <summary>The tab the person is looking at, that could be handed over.</summary>
     ITab? Theirs { get; }
-    void Take(ITab tab);
+    /// <returns>The same tab, with the number the app calls it by.</returns>
+    ITab Take(ITab tab);
     Task<string> Ask(Card card, CancellationToken stop);
     /// <summary>Whether the person lets this app connect at all. "" for yes, otherwise what the app is told.</summary>
     Task<string> Admit(CancellationToken stop);
@@ -360,11 +361,10 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (await Ask(new($"Let {app} use the tab you have open?", Guard.Shorten(theirs.Title, 120), $"It reads and clicks on {Shown(url)} with your sign-in. Your other tabs stay closed to it.", (Card.Yes, "Allow"), (Card.No, "No"))) != Card.Yes) throw new Ended("The person does not want to hand over their tab.");
             if (theirs.Gone || Site(theirs.Url) != Site(url)) return new("The tab went somewhere else in the meantime. Try again.", Failed: true);
             _sites[Site(url)] = true;
-            room.Take(theirs);
-            var s = Of(theirs);
+            var s = Of(room.Take(theirs));
             s.Page = await See(s);
             var picked = s.Page.Picked.Length > 0 ? $"(the person has selected: {Guard.Shorten(s.Page.Picked, 2000)})\n" : "";
-            return new(Note(s.Page) + Wrap(picked + s.Page.Say(theirs.Id, First)));
+            return new(Note(s.Page) + Wrap(picked + s.Page.Say(s.Tab.Id, First)));
         }
         if ((int)with.Number("close") is > 0 and var id)
         {

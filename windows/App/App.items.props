@@ -5,6 +5,12 @@
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\quiet.js" LogicalName="quiet.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\reader.js" LogicalName="reader.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Scripts\Readability.js" LogicalName="Readability.js" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\Core\Connect\eyes.js" LogicalName="eyes.js" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\rules\connect.json" LogicalName="connect.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\connect\manifest.json" LogicalName="connect/manifest.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\connect\icon.png" LogicalName="connect/icon.png" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\connect\server\index.js" LogicalName="connect/server/index.js" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\connect\server\tools.json" LogicalName="connect/server/tools.json" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\index.html" LogicalName="index.html" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.css" LogicalName="page.css" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.js" LogicalName="page.js.internal" />

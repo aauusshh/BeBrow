@@ -16,7 +16,7 @@ sealed unsafe partial class MainWindow
         Tabs.Insert(Math.Clamp(i, 0, Tabs.Count), t);
     }
 
-    public Tab NewTab(string? url = null, bool background = false, Tab? after = null)
+    public Tab NewTab(string? url = null, bool background = false, Tab? after = null, bool quiet = false)
     {
         var t = new Tab(Browser, this, Private);
         Take(t, after is not null && Tabs.Contains(after) ? Tabs.IndexOf(after) + 1 : null);
@@ -32,7 +32,7 @@ sealed unsafe partial class MainWindow
         else
         {
             ShowTab(t);
-            if (t.Blank) FocusAddress();
+            if (t.Blank && !quiet) FocusAddress();
         }
         Browser.SaveSoon();
         return t;
@@ -93,6 +93,7 @@ sealed unsafe partial class MainWindow
         if (t.Page is { Gone: false } p) p.Visible = !problem && !blank;
         Arrange();
         ShowQuestion();
+        GuestChanged();
         Sync();
         if (changed) Told(Root, What.Structure);
     }
@@ -492,6 +493,7 @@ sealed unsafe partial class MainWindow
             t.Opener = from;
             from.ChildrenOpen++;
         }
+        from.Guest?.Adopt(t); // what a page of a connected app opens belongs to the app too
         t.MakeFor(w.Url, answer);
         if (background)
         {

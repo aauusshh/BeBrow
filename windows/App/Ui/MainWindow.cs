@@ -25,6 +25,7 @@ sealed unsafe partial class MainWindow : Surface
     public AddressField Address { get; }
     public BookmarkBar Marks { get; }
     public InfoBar Info { get; }
+    public GuestBar Guests { get; }
     public Toast Toast { get; }
     public StatusLine Status { get; }
     public NewTabPage NewPage { get; }
@@ -61,6 +62,7 @@ sealed unsafe partial class MainWindow : Surface
         _down = _bar.Add(new IconButton("download", "Downloads", "Ctrl+J", () => ToggleDownloads()));
         _menu = _bar.Add(new IconButton("menu", "Menu", "Alt+F", MainMenu));
         Marks = Root.Add(new BookmarkBar(this));
+        Guests = Root.Add(new GuestBar(this));
         Info = Root.Add(new InfoBar(this));
         NewPage = Root.Add(new NewTabPage(this));
         Notice = Root.Add(new Notice(this) { Visible = false });
@@ -103,11 +105,11 @@ sealed unsafe partial class MainWindow : Surface
         return Rect.At(Math.Min(area.Left + (area.Width - width) / 2 + n, area.Right - width), Math.Min(area.Top + (area.Height - height) / 2 + n, area.Bottom - height), width, height);
     }
 
-    public void Appear(bool maximised)
+    public void Appear(bool maximised, bool quiet = false)
     {
         if (Shown) return;
         Shown = true;
-        Win.ShowWindow(Hwnd, maximised ? 3 : 1);
+        Win.ShowWindow(Hwnd, quiet ? 4 : maximised ? 3 : 1);
         Win.UpdateWindow(Hwnd);
         if (Browser.Manager.Snapshot.Total > 0) Figures(); // a second window need not wait for the next measurement
         if (Current is null && Tabs.Count > 0) return;
@@ -184,6 +186,9 @@ sealed unsafe partial class MainWindow : Surface
             Strip.Place();
             if (side) Strip.NewButton.Box = Rect.At(S(8), y + S(8), S(32), S(32));
         }
+        var guest = Guests.Visible && bars ? Guests.Wants(c, width - left) : 0;
+        Guests.Place(c, guest > 0 ? Rect.At(left, y, width - left, guest) : default);
+        y += guest;
         var info = Info.Visible && bars ? Info.Wants(c, width - left) : 0;
         Info.Place(c, info > 0 ? Rect.At(left, y, width - left, info) : default);
         y += info;
@@ -253,7 +258,8 @@ sealed unsafe partial class MainWindow : Surface
             if (total > 0 && Strip.ShowCost) Canvas.Text("Tabs", new(S(48), r.Bottom + S(8), Area.Left - S(16), r.Bottom + S(40)), Font.Small, Look.Soft, Align.Right);
         }
         Root.PaintAll(Canvas, Look);
-        if (!side) Canvas.Fill(new(0, Info.Visible ? Info.Box.Bottom : r.Bottom, c.Right, (Info.Visible ? Info.Box.Bottom : r.Bottom) + 1), Look.Line);
+        var under = Info.Visible ? Info.Box.Bottom : Guests.Visible ? Guests.Box.Bottom : r.Bottom;
+        if (!side) Canvas.Fill(new(0, under, c.Right, under + 1), Look.Line);
         else Canvas.Fill(new(0, r.Bottom - 1, c.Right, r.Bottom), Look.Line);
         if (Current is { Page: null, Blank: false, Problem: null } || (Current?.Page is not null && !NewPage.Visible && !Notice.Visible)) Canvas.Fill(Area, Look.Page);
         if (!Win.Is11 && !Zoomed_) Canvas.Fill(new(0, 0, c.Right, 1), Lit ? Look.Soft : Look.PopupLine);

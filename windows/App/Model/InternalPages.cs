@@ -87,6 +87,12 @@ sealed class InternalPages(Browser b)
             case "download": Act(w, ask); return Fine;
             case "clearDownloads": b.Downloads.Clear(); return Fine;
 
+            case "connect": return b.Connections.State();
+            case "forgetApp": Later.Run(() => b.Connections.Forget(ask.Text("key"))); return Fine;
+            case "giveExtension":
+                Later.Run(() => { if (Connections.GiveExtension(!ask.Flag("folder")) is { Length: > 0 } wrong) w.Info.Ask(wrong, [("Close message", w.Info.Hide)]); });
+                return Fine;
+
             case "extensions": return Extensions();
             case "addExtension": return AddExtension(w);
             case "extension": Extension(ask); return Fine;

@@ -5,7 +5,7 @@
 const fs = require('node:fs'), net = require('node:net'), path = require('node:path'), readline = require('node:readline');
 
 const { instructions, tools } = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'), 'utf8'));
-const serverInfo = { name: 'bebrow', title: 'Bebrow', version: require('./version.json').version };
+const serverInfo = { name: 'bebrow', title: 'Bebrow', version: require('../manifest.json').version };
 const OLD = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], NEW = ['2026-07-28'];
 const META = 'io.modelcontextprotocol/';
 const where = process.env.BEBROW_CONNECT || path.join(process.env.LOCALAPPDATA || '', 'Bebrow', 'Data', 'connect.json');
