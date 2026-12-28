@@ -147,6 +147,7 @@
     } else if (e.tagName === 'INPUT') text = e.type === 'image' ? e.alt : e.value || (e.type === 'submit' ? 'Submit' : '');
     else text = seen(e);
     const other = extra.find(x => x && x.trim());
+    if (text && other && !/[\p{L}\p{N}]/u.test(text) && /[\p{L}\p{N}]/u.test(other)) text = ''; // a cross or an arrow that is called “Close” or “Next month”
     if (text) return { n: cut(text, 160), a: other && squeeze(other).trim().toLowerCase() !== text.toLowerCase() ? cut(squeeze(other).trim(), 100) : '' };
     return { n: other ? cut(squeeze(other).trim(), 160) : '', made: true, a: '' };
   }
@@ -213,13 +214,16 @@
   function look(limit) {
     round++;
     const lines = [], frames = [], hidden = [], began = performance.now();
-    let line = [], size = 0, dark = 0, full = false, zone = '';
+    let line = [], row = null, size = 0, dark = 0, full = false, zone = '';
     const page = { password: false, card: false, secret: false, loose: false };
 
     const flush = kind => {
       while (typeof line[0] === 'string' && !line[0].trim()) line.shift();
       while (typeof line.at(-1) === 'string' && !line.at(-1).trim()) line.pop();
-      if (line.length) lines.push(kind || zone ? [{ is: kind || '', z: zone }, ...line] : line);
+      // The days of a calendar and the pages of a list stand side by side, each in a box of its own.
+      const tiny = !kind && line.length > 0 && line.every(x => typeof x === 'string' ? !x.trim() : (x.k === 'thing' || x.k === 'button') && x.n.length > 0 && x.n.length <= 3);
+      if (tiny && row && row.length < 14) row.push(' ', ...line);
+      else if (line.length) { lines.push(kind || zone ? [{ is: kind || '', z: zone }, ...line] : line); row = tiny && !zone ? line : null; }
       line = [];
     };
     const say = text => {
@@ -278,7 +282,7 @@
           if (c.n || c.k !== 'thing') {
             const block = !s.display.startsWith('inline') && c.k !== 'link';
             size += (c.n || '').length + 12;
-            if (block && s.display !== 'flex' && t !== 'BUTTON' && t !== 'INPUT') flush();
+            if (block && !['flex', 'table-cell'].includes(s.display) && t !== 'BUTTON' && t !== 'INPUT') flush();
             line.push(c);
           }
           return;
@@ -422,17 +426,18 @@
 
   // A frame around the button that a question is about. A page could draw one too, so the words in Bebrow's own bar count.
   let mark = null;
-  function point(r) {
+  function point(r, x, y) { // with a place: nothing may move, because the click goes to that place
     unpoint();
-    const e = find(r);
+    const e = find(r), spot = x !== undefined;
     if (!e) return false;
-    e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    if (!spot) e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    const nameless = spot && !kindOf(e, styleOf(e));
     mark = document.createElement('bebrow-mark');
     mark.style.cssText = 'all:initial;position:fixed;pointer-events:none;border:3px solid #d97b06;border-radius:8px;box-shadow:0 0 0 2px #fff,0 0 0 9999px rgba(0,0,0,.12);z-index:2147483647;margin:0;padding:0;background:none;inset:auto;box-sizing:border-box';
     document.documentElement.append(mark);
     const place = () => {
       if (!mark || !e.isConnected) return unpoint();
-      const b = e.getBoundingClientRect(), [ox, oy] = corner(docOf(e));
+      const b = nameless ? { left: x - 14, top: y - 14, width: 28, height: 28 } : e.getBoundingClientRect(), [ox, oy] = nameless ? [0, 0] : corner(docOf(e));
       Object.assign(mark.style, { left: b.left + ox - 5 + 'px', top: b.top + oy - 5 + 'px', width: b.width + 10 + 'px', height: b.height + 10 + 'px' });
       mark.timer = requestAnimationFrame(place);
     };

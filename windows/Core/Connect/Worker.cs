@@ -65,6 +65,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         public (double Scale, double Left, double Top) Picture = (0, 0, 0);
     }
 
+    readonly List<string> _handed = [];
     readonly Dictionary<int, State> _states = [];
     /// <summary>Sites the person let the app use, true for clicking and typing, false for reading.</summary>
     readonly Dictionary<string, bool> _sites = new(StringComparer.Ordinal);
@@ -200,14 +201,15 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     }
 
     /// <summary>Asks when a question is due. Throws when the answer is no.</summary>
-    async Task Permit(Ruling ruling, State s, int r, string title, string quote)
+    /// <param name="at">The click goes to this place of the window, so nothing may scroll for the mark.</param>
+    async Task Permit(Ruling ruling, State s, int r, string title, string quote, (double, double)? at = null)
     {
         if (ruling.Leave == Leave.Never) throw new Ended(ruling.Reason);
         if (ruling.Leave == Leave.Free) return;
         await Enter(s.Tab.Url, true, true);
         var key = ruling.Key.Length > 0 ? ruling.Key + " " + Site(s.Tab.Url) : "";
         if (ruling.Leave == Leave.Site && (key.Length == 0 || _also.Contains(key))) return;
-        if (r > 0) await s.Hands.Point(r);
+        if (r > 0) await s.Hands.Point(r, at);
         try
         {
             var site = ruling.Leave == Leave.Site && !_wary;
@@ -227,6 +229,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         {
             var answer = await Ask(new($"{ruling.Reason} It is marked on the page: do it there if you want it.", c.Name, "", (Card.Yes, "Done, go on"), (Card.No, "Leave it out")) { Tab = s.Tab.Id });
             if (answer != Card.Yes) throw new Ended("That step is the person's own, and they want to leave it out.");
+            _handed.Add(c.Named());
         }
         finally { if (!_stop.IsCancellationRequested) await s.Hands.Unpoint(); }
     }
@@ -254,10 +257,11 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         {
             _stop.ThrowIfCancellationRequested();
             if (s.Tab.Gone) throw new Ended("The tab was closed.");
-            if (s.Tab.Trouble.Length > 0) throw new Ended($"There is no page to read: {s.Tab.Trouble}");
             var url = s.Tab.Url;
-            if (url.Length == 0 || url == "about:blank") throw new Ended("This tab is empty. Use open.");
-            if (guard.ForAddress(url) is { Access: Access.Closed or Access.Person } shut) throw new Ended(shut.Reason);
+            var none = url.Length == 0 || url == "about:blank";
+            if (!none && guard.ForAddress(url) is { Access: Access.Closed or Access.Person } shut) throw new Ended(shut.Reason);
+            if (s.Tab.Trouble.Length > 0) throw new Ended($"There is no page to read: {s.Tab.Trouble}");
+            if (none) throw new Ended(s.Tab.Loading ? "The page has not begun to load yet. Call wait with some seconds, then read." : "This tab is empty. Use open.");
             if (!_sites.ContainsKey(Site(url)) && !(_anywhere && !Guard.Inward(Address.Host(url))))
             {
                 if (Guard.Inward(Address.Host(url)) && s.Page is { } from && !Guard.Inward(Address.Host(from.Url))) throw new Ended("The page led to an address on the person's own computer or network. Bebrow does not read that.");
@@ -421,6 +425,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var doc = s.Page.Doc;
         var done = 0;
         var trouble = "";
+        _handed.Clear();
         try
         {
             foreach (var step in steps)
@@ -439,6 +444,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var opened = room.Tabs.LastOrDefault(t => !had.Contains(t.Id));
         if (opened is not null) { room.Show(opened); s = Of(opened); await s.Hands.Settle(); told = null; }
         var said = (trouble.Length > 0 ? $"{(steps.Count > 1 ? $"Did {done} of {steps.Count} steps. " : "")}{trouble}\n" : "Done.\n")
+            + (_handed.Count > 0 ? $"{string.Join(", ", _handed.Select(h => $"“{h}”"))}: not done by you but left to the person, who says to go on. The page shows whether they did it.\n" : "")
             + (refused.Length > 0 ? $"Bebrow refused {refused}, because it came from this step and not from the person.\n" : "")
             + (opened is not null ? $"This opened tab {opened.Id}.\n" : "");
         try { s.Page = await See(s); }
@@ -490,13 +496,16 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (what is double n)
             return s.Page!.Controls.TryGetValue((int)n, out var c) ? c : throw new Ended($"There is no control {n:0} on this page.");
         if (what is not string name || string.Join(' ', Rules.Words(name)) is not { Length: > 0 } want) throw new Ended(kind == "field" ? "Say in which field, with in." : "Say which control is meant, by its number or name.");
-        foreach (var again in (bool[])[false, true])
+        // Suggestions, calendars and layers come a moment after the step before, so a name that is not there yet gets some time.
+        for (var i = 0; i < 9; i++)
         {
-            if (again) s.Page = await See(s); // it may have come since
-            var fit = s.Page!.Controls.Values.Where(c => kind.Length == 0 || c.Kind == kind).Select(c => (c, Name: string.Join(' ', Rules.Words(c.Name)))).ToList();
+            if (i > 1) await Task.Delay(300);
+            if (i > 0) s.Page = await See(s);
+            var all = s.Page!.Controls.Values.Where(c => kind.Length == 0 || c.Kind == kind).ToList();
+            foreach (var called in (Func<Control, string>[])[c => c.Name, c => c.Also]) // what is written on it goes before what the code calls it
             foreach (var f in (Func<string, bool>[])[x => x == want, x => x.StartsWith(want, StringComparison.Ordinal), x => x.Contains(want, StringComparison.Ordinal)])
             {
-                var hits = fit.Where(x => f(x.Name)).Select(x => x.c).ToList();
+                var hits = all.Where(c => f(string.Join(' ', Rules.Words(called(c))))).ToList();
                 // Two links with the same name and address are one thing to a person.
                 if (hits.Count > 1 && hits.All(h => h.Kind == "link" && h.Href == hits[0].Href)) hits = [hits[0]];
                 if (hits.Count == 1) return hits[0];
@@ -538,11 +547,11 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     }
 
     /// <summary>A link leads somewhere else: that place needs its own permission before anything is loaded from it.</summary>
-    async Task Follow(State s, Control c, Ruling ruling)
+    async Task Follow(State s, Control c, Ruling ruling, (double, double)? at = null)
     {
         if (ruling.Leave == Leave.Never) throw new Ended(ruling.Reason);
         if (!Guard.SameSite(c.Href, s.Tab.Url) && guard.ForAddress(c.Href).Access == Access.Open) await Enter(c.Href, false, true);
-        if (ruling.Leave == Leave.Each) await Permit(ruling, s, c.Ref, $"Let {app} open the link “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(c.Href, 300));
+        if (ruling.Leave == Leave.Each) await Permit(ruling, s, c.Ref, $"Let {app} open the link “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(c.Href, 300), at);
     }
 
     async Task ClickAt(State s, double px, double py)
@@ -554,8 +563,8 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         // A drawing or a map has no names. The person sees where the click goes.
         var ruling = c.Kind == "spot" ? guard.ForPage(s.Page!) is { Access: Access.Person } p ? new(Leave.Yours, p.Reason) : new Ruling(_wary ? Leave.Each : Leave.Site, "The page does not say what is at this place.", Key: "nameless") : guard.Click(c, s.Page!, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
-        if (c.Kind == "link") await Follow(s, c, ruling);
-        else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} click on this place?", c.Name.Length > 0 ? Quote(c) : "");
+        if (c.Kind == "link") await Follow(s, c, ruling, (x, y));
+        else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} click on this place?", c.Name.Length > 0 ? Quote(c) : "", (x, y));
         if (await s.Hands.At(x, y) is not { } now || now.Ref != c.Ref || !now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
         room.Say("Clicking");
         s.Tab.Acting = ruling.Does != Rules.Does.File;

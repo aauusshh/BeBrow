@@ -164,7 +164,8 @@ public sealed class Hands(IPage page, string script, Rules rules)
     }
 
     public async Task<bool> Choose(int r, string option) => await Ask($"eyes.choose({r}, {Json.Quote(option)})") is true;
-    public async Task Point(int r) => await Ask($"eyes.point({r})");
+    /// <summary>Marks a control, or with a place only that place.</summary>
+    public async Task Point(int r, (double X, double Y)? at = null) => await Ask(at is { } p ? $"eyes.point({r}, {N(p.X)}, {N(p.Y)})" : $"eyes.point({r})");
     public async Task Unpoint() { if (!page.Gone && _world != 0) await Ask("eyes.unpoint()"); }
     public async Task<double> Scroll(double pages) => await Ask($"eyes.scroll({N(pages * .85)})") as double? ?? 0;
     /// <summary>Which loading of the page is there now.</summary>
@@ -188,6 +189,8 @@ public sealed class Hands(IPage page, string script, Rules rules)
     /// <summary>Waits until the page has loaded and stopped changing, or until patience runs out.</summary>
     public async Task Settle()
     {
+        // The first page after a start can take long to begin at all.
+        for (var i = 0; i < 300 && page.Loading && page.Url is "" or "about:blank" && !page.Gone; i++) await Task.Delay(100, stop);
         await Task.Delay(Math.Min(120, Patience), stop);
         for (var waited = 120; waited < Patience; waited += 100)
         {

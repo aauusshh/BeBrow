@@ -329,9 +329,9 @@ static class ConnectTests
         tab.Go(Site.Local + "/other");
         await Loaded(tab.Tab);
         // The person closes their own window first. The app's is the last one.
-        t.W.Close();
-        await Wait(300);
-        Check(!t.Quit && t.B.Windows.Count == 1);
+        t.B.Windows.First(w => w.Guest is null).Close();
+        await Until(() => t.B.Windows.Count == 1, "the person's window to close");
+        Check(!t.Quit && t.W.Guest == g);
         t.W.Close();
         await Until(() => t.Quit, "Bebrow to end");
         await t.Stop();
@@ -386,6 +386,7 @@ static class ConnectTests
     {
         await t.Start(s => s["connect_apps"] = "[{\"key\":\"signed:some maker\\\\some.exe\",\"name\":\"Some <b>app</b>\",\"maker\":\"Some Maker\"}]", "bebrow://settings/connect");
         var tab = t.W.Current!;
+        await Loaded(tab);
         await Until(async () => (await Str(tab, "document.body.innerText")).Contains("Let AI apps on this computer use Bebrow"), "the page");
         Check(!(await Str(tab, "document.body.innerText")).Contains("Add to Claude"), "nothing to add as long as it is off");
         await Click(tab, "document.querySelector('.row.check input')");

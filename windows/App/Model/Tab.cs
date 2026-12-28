@@ -694,7 +694,7 @@ sealed class Tab
         if (!redirected) _ownGo = false;
         if (Shell.OtherProgramFor(Address.Split(url).Scheme) is { } program)
         {
-            if (program.Length == 0 && Visible) Window.NoProgramFor(Address.Split(url).Scheme);
+            if (program.Length == 0 && !RefuseGuest("opening another program") && Visible) Window.NoProgramFor(Address.Split(url).Scheme);
             return true; // OtherProgram asks
         }
         if (url.StartsWith("bebrow:", StringComparison.Ordinal) && !own && !Internal) return false; // no web page may open Bebrow's own pages

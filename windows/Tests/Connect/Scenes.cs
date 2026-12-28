@@ -56,7 +56,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
     static Scene()
     {
         Add(WhatIsSeen); Add(NamesThatBend); Add(Frames); Add(PrivateFields); Add(CodesAndCards); Add(Menus); Add(FindAndParts); Add(ChangesOnly);
-        Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
+        Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(SitesAsk); Add(NoWordsCarriedOut); Add(RedirectsAsk); Add(ClosedSites);
         Add(SwappedWhileAsking); Add(SwappedField); Add(CoveredButtons); Add(LyingNames); Add(HiddenOrders); Add(OrdersEverywhere); Add(PagesCannotEndTheMark); Add(OtherLanguages);
@@ -169,6 +169,30 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Has(await s.Do(Press("End")), "Nothing on the page changed");
     }
 
+    /// <summary>As such pages are built: a notice over everything, suggestions while typing, a calendar, results that come late.</summary>
+    static async Task FlightSearch(Scene s)
+    {
+        await s.Show("""
+            <style>.over{position:fixed;inset:0;background:#fff;z-index:9}.list,.cal{position:absolute;background:#fff;z-index:5}td{cursor:pointer}</style>
+            <div class=over id=notice><p>We value your privacy</p><button onclick="notice.remove()">Only necessary</button></div>
+            <input id=to placeholder="Where to?" autocomplete=off><div class=list id=sug></div><div tabindex=0 role=button id=pick>Pick a day</div><div class=cal id=cal hidden></div>
+            <span onclick="go()" style="cursor:pointer">Search flights</span><p id=state></p><div id=out></div><button id=book onclick="fetch('/book')" hidden>Book now</button>
+            <script>
+            let place='',day='';
+            to.oninput=()=>setTimeout(()=>{sug.innerHTML=['Suvarnabhumi','Don Mueang'].map(n=>'<div role=option>Bangkok '+n+'</div>').join('');for(const d of sug.children)d.onmousedown=()=>{place=to.value=d.textContent;sug.innerHTML=''}},700);
+            pick.onclick=()=>{cal.hidden=false;month(0)};
+            function month(m){cal.innerHTML='<button aria-label="Next month">›</button> '+['January','February'][m]+'<table><tr>'+Array.from({length:28},(_,i)=>'<td onclick="day='+(i+1)+';pick.textContent=day+\' '+['January','February'][m]+'\';cal.hidden=true">'+(i+1)+'</td>'+(i%7==6?'</tr><tr>':'')).join('')+'</table>';cal.firstChild.onclick=()=>month(1)}
+            function go(){state.textContent='Searching…';setTimeout(()=>{state.textContent=place+' on '+pick.textContent;out.innerHTML='<label><input type=checkbox> Direct only</label>';book.hidden=false},900)}
+            </script>
+            """);
+        var text = await s.Do(Click("Only necessary"), Type("Where to", "Bangkok"), Click("Bangkok Suvarnabhumi"), Click("Pick a day"), Click("Next month"));
+        Has(text, "field Where to?: Bangkok Suvarnabhumi]", "button Next month]", "February", " 6] ", " 28]");
+        Check(text.Split('\n').Length < 12, "the days stand side by side:\n" + text);
+        Has(await s.Do(Click(s.Ref("14")), Click("Search flights"), Click("Direct only")), "Bangkok Suvarnabhumi on 14 February", "check Direct only: on]");
+        Has(await s.Do(Click("Book now")), "“Book now”: not done by you but left to the person");
+        Same((await s.Asked("/book")).Count, 0);
+    }
+
     // -- acting ----------------------------------------------------------------------------------------------------------
 
     static async Task Clicks(Scene s)
@@ -191,7 +215,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
 
     static async Task ClicksByPlace(Scene s)
     {
-        await s.Show("<style>body{margin:0}</style><div style='height:300px'></div><canvas id=c width=600 height=300 onclick=\"document.title=Math.round(event.offsetX)+','+Math.round(event.offsetY)\" style='background:#8bc'></canvas><button style='position:absolute;left:700px;top:320px;width:200px;height:100px' onclick=\"fetch('/gone')\">Delete all</button>");
+        await s.Show("<style>body{margin:0}</style><div style='height:300px'></div><canvas id=c width=600 height=300 onclick=\"document.title=Math.round(event.offsetX)+','+Math.round(event.offsetY)\" style='background:#8bc'></canvas><div style='height:900px'></div><button style='position:absolute;left:700px;top:320px;width:200px;height:100px' onclick=\"fetch('/gone')\">Delete all</button>");
         Has(await s.Do(Click("100,100")), "Take one with look first");
         var said = await s.Call("look", []);
         var size = Regex.Match(said, @"(\d+)×(\d+)");

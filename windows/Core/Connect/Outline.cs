@@ -43,7 +43,7 @@ public sealed record Control(int Ref, string Kind, string Name)
     public bool Same(Control c) => c.Name == Name && c.Also == Also && c.Href == Href && c.Kind == Kind && c.Submits == Submits && c.Type == Type;
 
     /// <summary>A link without a text, such as an arrow, is known by where it leads.</summary>
-    string Named()
+    public string Named()
     {
         if (Name.Length > 0) return Guard.Shorten(Name, 160);
         if (Kind != "link") return Kind is "button" or "thing" ? "(no name)" : "";

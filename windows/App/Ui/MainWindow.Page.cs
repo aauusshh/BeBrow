@@ -87,10 +87,11 @@ sealed unsafe partial class MainWindow
         return base.Key(vk);
     }
 
-    /// <summary>F6 goes around: address, tabs, message, page.</summary>
+    /// <summary>F6 goes around: address, tabs, message, page. A question of a connected app comes first.</summary>
     void CycleFocus(bool back)
     {
         if (_full) { FocusAddress(); return; }
+        if (Guests is { Card: not null, First: { } first } && !(FocusElement is { } here && Guests.All.Contains(here))) { Focus(first); return; }
         var places = new List<Element?> { Address.Box, Strip.For(Current!) };
         var mark = Marks.Visible ? Marks.Kids.FirstOrDefault(k => k is { Visible: true, Focusable: true }) : null;
         if (mark is not null) places.Insert(1, mark);
