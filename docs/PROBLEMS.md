@@ -34,7 +34,7 @@ Researched on 27 December 2026, before version 0.1. It covers Chrome, Edge, Fire
 
 **Links marked † are Reddit threads.** The tool used for reading pages does not open Reddit, so for those only the title and the excerpt shown by a search engine were read, not the whole thread. All other links were opened and read, unless marked ‡, which were also seen only as a search result.
 
-**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where Bebrow 0.3 stands and why.
+**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where Bebrow 0.4 stands and why.
 
 ## The ranking
 
