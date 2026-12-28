@@ -112,14 +112,26 @@ static class DayTests
             });
     }
 
-    /// <summary>What the Chrome Web Store shows to Bebrow. Nothing is added here.</summary>
+    /// <summary>What the Chrome Web Store shows to Bebrow, and what its button does.</summary>
     static async Task Day_store(Tester t)
     {
         await t.Start(s => s["use_extensions"] = true);
         await Go(t, "https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh");
         await Look(t, "store", 5000);
         Note("   buttons: " + await Str(t.W.Current!, "[...document.querySelectorAll('button')].map(b=>b.innerText.trim()+(b.disabled?' (off)':'')).filter(Boolean).slice(0,25).join(' | ')"));
-        Note("   says: " + await Str(t.W.Current!, "document.body.innerText.slice(0,500)"));
+        await Step("add", async () =>
+        {
+            await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>/no thanks/i.test(b.innerText))?.click();1");
+            await Wait(600);
+            var (x, y) = await At(t, "[...document.querySelectorAll('button')].find(b=>/^add to/i.test(b.innerText.trim()))");
+            await MouseClick(x, y);
+            await Look(t, "store-pressed", 6000, true);
+            await Keys("Tab");
+            await Look(t, "store-question", 500, true);
+            await Keys("Enter");
+            await Look(t, "store-answered", 9000, true);
+            Note($"   extensions: {string.Join(", ", t.B.Extensions.All.Select(e => $"{e.Name} {e.About?.Version} on {e.On}"))}, says: {t.W.Toast.Text}");
+        });
     }
 
     static async Task Day_reading(Tester t)
