@@ -79,6 +79,30 @@ How much depends on the number of tabs you keep live. The same thirty sites in o
 
 Why 30 tabs take less than 10: a tab goes to sleep only after 15 seconds out of sight, and the sites are opened one after another. With 30, the first ones have been asleep for a while.
 
+### Thirty real sites left alone for hours
+<a name="left"></a>
+The same thirty sites, opened one after another and then not touched, on 28 December 2026 with a test build of version 0.4. Each browser ran once, on a machine of its own at GitHub with 16 GB. Everything stood as after installing, except that Chrome's Memory Saver was set to "Maximum". Reserved memory ("private bytes") of all processes of the program:
+
+| After | Bebrow | Chrome, Maximum | Brave | Edge |
+|---|--:|--:|--:|--:|
+| 1 minute | **2,025 MB** | 6,052 MB | 3,565 MB | 5,559 MB |
+| 15 minutes | **663 MB** | 5,888 MB | 3,429 MB | 5,336 MB |
+| 1 hour | **382 MB** | 6,117 MB | 3,604 MB | 5,366 MB |
+| 2 hours 10 minutes | **383 MB** | 701 MB | 3,615 MB | 5,371 MB |
+| 2 hours 30 minutes | **383 MB** | 702 MB | 3,594 MB | 5,374 MB |
+
+And what Windows' Task Manager shows:
+
+| After | Bebrow | Chrome, Maximum | Brave | Edge |
+|---|--:|--:|--:|--:|
+| 1 minute | **1,245 MB** | 4,963 MB | 3,189 MB | 4,686 MB |
+| 15 minutes | **206 MB** | 1,575 MB | 711 MB | 639 MB |
+| 1 hour | **100 MB** | 1,953 MB | 1,212 MB | 508 MB |
+| 2 hours 10 minutes | **93 MB** | 380 MB | 710 MB | 422 MB |
+| 2 hours 30 minutes | **118 MB** | 326 MB | 716 MB | 433 MB |
+
+What to keep in mind: Chrome's Memory Saver does the same as Bebrow, only later, somewhere between one and two hours, and then most of the difference is gone. In Bebrow the tab in front stays and the others load again when you go back to them. Brave and Edge kept nearly all pages ready, so there every tab would have been there at once. Edge has sleeping tabs as well, but what it had reserved did not come down in this run. One run each, so differences of a few percent mean nothing.
+
 ### What a page costs to open
 
 The sites of the list once more, one after another in one tab, in turns with Chrome, on two machines. What arrived from the network was counted until 8 seconds after the page was there. *Loaded* is when the page itself says that everything is there; a page that did not say so counts with 30 seconds. Six of the forty sites are left out, because one of the browsers or both got a question for humans instead of the page: Reddit, eBay, The New York Times, Etsy, npm and Stack Overflow.
@@ -178,7 +202,7 @@ The page that plays music also counted the longest gap between two pictures of a
 - **What a heavy page reserves**, such as Spotify's: 385 MB, against 316 MB in Brave. What it takes in Task Manager is lower than in Brave since 0.4, see [above](#front).
 
 - **A sleeping tab has to load again** when you come back to it. That takes as long as opening the page, and what you had typed into a search field is gone. (Tabs with unsent text do not sleep.) In Chrome, the tab is there at once.
-- **Chrome can sleep tabs too.** Its Memory Saver was left as it is after installing. Somebody who sets it to "maximum" gets a smaller difference.
+- **Chrome can sleep tabs too.** In the comparisons above its Memory Saver was left as it is after installing. Set to "Maximum" and left alone for two hours, Chrome came down to 702 MB with thirty tabs, against 383 MB in Bebrow, see [above](#left).
 - **The engine is the same family.** A single page costs about as much in Bebrow as in Chrome. What Bebrow saves comes from sleeping tabs and blocked ads.
 - **The very first start after switching on** varies a lot in both programs: see the brackets.
 
