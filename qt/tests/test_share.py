@@ -2,11 +2,12 @@
 
 import json
 import random
-import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from conftest import wait_until
+
 from bebrow import share
 from bebrow.settings import Settings
 from bebrow.share import Computer, Mark, Sent, Sharing
@@ -36,43 +37,47 @@ def test_bookmarks_of_several_computers(case):
     assert {k: v for k, v in got.items() if v} == case["do"]
 
 
+def meet(seed):
+    """Three computers change things at random and look into the folder at random."""
+    r, now = random.Random(seed), 1000
+    here = [{}, {}, {}]
+    files = [Computer(share.new_id(), f"PC{i}") for i in range(3)]
+    joined = [False] * 3
+
+    def look(i):
+        others = [Computer.read(json.loads(json.dumps(files[j].to_json()))) for j in range(3) if j != i and joined[j]]
+        if joined[i]:
+            share.notice(files[i].marks, here[i].values(), now + i * 7)
+        else:
+            share.join(files[i].marks, here[i].values(), others, now)
+        joined[i] = True
+        share.take(files[i].marks, others)
+        add, change, remove = share.steps(files[i].marks, here[i].values())
+        here[i].update({e.url: e for e in add + change})
+        for u in remove:
+            del here[i][u]
+
+    for _ in range(200):
+        now += r.randrange(1, 50)
+        i, url = r.randrange(3), f"https://{r.randrange(12)}.example/"
+        match r.randrange(4):
+            case 0:
+                here[i][url] = Entry(url, f"t{r.randrange(5)}", now, 1, f"f{r.randrange(3)}")
+            case 1:
+                here[i].pop(url, None)
+            case _:
+                look(i)
+    for i in range(9):
+        look(i % 3)
+        now += 1
+    said = [sorted((e.url, e.title, e.folder) for e in h.values()) for h in here]
+    return said
+
+
 def test_all_computers_come_to_the_same_end():
     for seed in range(40):
-        r, now = random.Random(seed), 1000
-        here = [{}, {}, {}]
-        files = [Computer(share.new_id(), f"PC{i}") for i in range(3)]
-        joined = [False] * 3
-
-        def look(i):
-            others = [
-                Computer.read(json.loads(json.dumps(files[j].to_json()))) for j in range(3) if j != i and joined[j]
-            ]
-            if joined[i]:
-                share.notice(files[i].marks, here[i].values(), now + i * 7)
-            else:
-                share.join(files[i].marks, here[i].values(), others, now)
-            joined[i] = True
-            share.take(files[i].marks, others)
-            add, change, remove = share.steps(files[i].marks, here[i].values())
-            here[i].update({e.url: e for e in add + change})
-            for u in remove:
-                del here[i][u]
-
-        for _ in range(200):
-            now += r.randrange(1, 50)
-            i, url = r.randrange(3), f"https://{r.randrange(12)}.example/"
-            match r.randrange(4):
-                case 0:
-                    here[i][url] = Entry(url, f"t{r.randrange(5)}", now, 1, f"f{r.randrange(3)}")
-                case 1:
-                    here[i].pop(url, None)
-                case _:
-                    look(i)
-        for i in range(9):
-            look(i % 3)
-            now += 1
-        said = [sorted((e.url, e.title, e.folder) for e in h.values()) for h in here]
-        assert said[0] == said[1] == said[2]
+        a, b, c = meet(seed)
+        assert a == b == c
 
 
 def test_what_others_wrote_is_checked():
@@ -145,75 +150,63 @@ class Pc:
         self.library.close()
 
 
-@pytest.fixture
-def until(qtapp):
-    def wait(ready, seconds=8):
-        end = time.monotonic() + seconds
-        while not ready():
-            assert time.monotonic() < end, "waited in vain"
-            qtapp.processEvents()
-            time.sleep(0.01)
-
-    return wait
-
-
-def test_two_computers(tmp_path, until):
+def test_two_computers(tmp_path):
     shared = tmp_path / "shared"
     shared.mkdir()
     desk = Pc(tmp_path / "desk", shared, "Desk")
     desk.library.add_bookmark("https://one.example/", "One", "News")
     desk.library.add_bookmark("https://two.example/", "Two")
     desk.sharing.look()
-    until(lambda: len(list(shared.glob("Bebrow on Desk (*).json"))) == 1)
+    wait_until(lambda: len(list(shared.glob("Bebrow on Desk (*).json"))) == 1)
     lap = Pc(tmp_path / "lap", shared, "Lap")
     lap.library.add_bookmark("https://three.example/", "Three")
-    until(lambda: len(lap.library.bookmarks()) == 3)
+    wait_until(lambda: len(lap.library.bookmarks()) == 3)
     assert lap.library.bookmark("https://one.example/").folder == "News"
     lap.library.remove_bookmark("https://two.example/")
     lap.sharing.send(lap.sharing.others[0], "https://sent.example/", "A page")
-    until(lambda: "sent.example" in next(shared.glob("Bebrow on Lap*")).read_text())
-    until(lambda: not lap.sharing._busy)
+    wait_until(lambda: "sent.example" in next(shared.glob("Bebrow on Lap*")).read_text())
+    wait_until(lambda: not lap.sharing._busy)
     desk.sharing.look()
-    until(lambda: {e.title for e in desk.library.bookmarks()} == {"One", "Three"})
-    until(lambda: desk.window.infobar.asked == "Lap sent this page: A page, sent.example")
+    wait_until(lambda: {e.title for e in desk.library.bookmarks()} == {"One", "Three"})
+    wait_until(lambda: desk.window.infobar.asked == "Lap sent this page: A page, sent.example")
     desk.window.infobar.buttons["Open"]()
     assert desk.opened == ["https://sent.example/"]
     desk.sharing.look()
-    until(lambda: not desk.sharing._busy)
+    wait_until(lambda: not desk.sharing._busy)
     assert not desk.window.infobar.asked, "shown once only"
     # Closing tells the last change, and the next start takes it from there.
     desk.library.remove_bookmark("https://one.example/")
     desk.close()
     lap.sharing.look()
-    until(lambda: [e.title for e in lap.library.bookmarks()] == ["Three"])
+    wait_until(lambda: [e.title for e in lap.library.bookmarks()] == ["Three"])
     lap.settings["share_folder"] = ""
     assert not list(shared.glob("Bebrow on Lap*"))
     assert len(lap.library.bookmarks()) == 1
     lap.close()
 
 
-def test_many_gone_are_asked_about(tmp_path, until):
+def test_many_gone_are_asked_about(tmp_path):
     shared = tmp_path / "shared"
     shared.mkdir()
     pc = Pc(tmp_path / "pc", shared, "Desk")
     pc.library.import_bookmarks([Entry(f"https://{i}.example/", "n", 1000 + i) for i in range(30)])
     pc.sharing.look()
-    until(lambda: any("29.example" in f.read_text() for f in shared.glob("*.json")))
-    until(lambda: not pc.sharing._busy)
+    wait_until(lambda: any("29.example" in f.read_text() for f in shared.glob("*.json")))
+    wait_until(lambda: not pc.sharing._busy)
     for i in range(25):
         pc.library.remove_bookmark(f"https://{i}.example/")
     pc.sharing.look()
-    until(lambda: pc.window.infobar.asked.startswith("25 bookmarks are gone"))
+    wait_until(lambda: pc.window.infobar.asked.startswith("25 bookmarks are gone"))
     assert "gone" not in next(shared.glob("*.json")).read_text()
     pc.window.infobar.buttons["Bring them back here"]()
     assert len(pc.library.bookmarks()) == 30
     pc.close()
 
 
-def test_a_folder_that_is_away_changes_nothing(tmp_path, until):
+def test_a_folder_that_is_away_changes_nothing(tmp_path):
     pc = Pc(tmp_path / "pc", tmp_path / "stick", "Desk")
     pc.library.add_bookmark("https://one.example/", "One")
-    until(lambda: "not there" in pc.sharing.status)
+    wait_until(lambda: "not there" in pc.sharing.status)
     assert len(pc.library.bookmarks()) == 1
     assert not (tmp_path / "stick").exists()
     pc.close()
