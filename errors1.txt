@@ -1,0 +1,345 @@
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62837)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52802)
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52698)
+Exception occurred during processing of request from ('127.0.0.1', 52055)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58403)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62040)
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 438, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 438, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 438, in handle
+    self.handle_one_request()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 438, in handle
+    self.handle_one_request()
+----------------------------------------
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+----------------------------------------
+----------------------------------------
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+----------------------------------------
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+----------------------------------------
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49460)
+Traceback (most recent call last):
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+----------------------------------------
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 438, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+----------------------------------------
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 64395)
+Exception occurred during processing of request from ('127.0.0.1', 58810)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52268)
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 55930)
+----------------------------------------
+Traceback (most recent call last):
+Exception occurred during processing of request from ('127.0.0.1', 55617)
+Traceback (most recent call last):
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 52398)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 63634)
+Exception occurred during processing of request from ('127.0.0.1', 49941)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+Traceback (most recent call last):
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 355, in _route
+    self._send(src.replace("SCRIPTHOST", json.dumps(host)).encode(), "text/javascript", True)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 338, in _route
+    self._send(
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 355, in _route
+    self._send(src.replace("SCRIPTHOST", json.dumps(host)).encode(), "text/javascript", True)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 355, in _route
+    self._send(src.replace("SCRIPTHOST", json.dumps(host)).encode(), "text/javascript", True)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 294, in do_GET
+    self._route(False)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 343, in _route
+    self._send(png(seed, int(q["w"][0]), int(q["h"][0])), "image/png", True, head)
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+----------------------------------------
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+  File "D:\a\BeBrow\BeBrow\windows\Tests\..\..\shared\testsite.py", line 280, in _send
+    self.wfile.write(body)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+----------------------------------------
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
