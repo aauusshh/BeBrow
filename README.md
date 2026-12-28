@@ -1,0 +1,226 @@
+<p align="center"><img src="docs/images/logo.png" width="96" alt="Bebrow logo: a letter b made of a white bar and a yellow moon"></p>
+
+<h1 align="center">Bebrow</h1>
+
+<p align="center">A web browser that shows what each tab costs,<br>and puts the ones you do not use to sleep.</p>
+
+<p align="center">
+  <a href="https://github.com/aauusshh/BeBrow/raw/download/BebrowSetup.exe"><img src="docs/images/download-windows.png" height="46" alt="Download for Windows"></a>
+  &nbsp;
+  <a href="https://github.com/aauusshh/BeBrow/raw/download/Bebrow-linux.tar.gz"><img src="docs/images/download-linux.png" height="46" alt="Download for Linux"></a>
+</p>
+
+<p align="center"><sub>Version 0.2.1 for Windows 10 and 11, 17 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/costs-dark.png">
+    <img src="docs/images/costs.png" alt="Bebrow on Windows with six tabs and the list of what each one costs">
+  </picture>
+</p>
+
+- **You see the cost.** The line under a tab grows with the memory its page takes. One click lists them all.
+- **Unused tabs sleep.** Open as many as you like. How many stay live at once is up to you, from one to no limit, and it starts with a number that fits your computer.
+- **Ads and trackers are blocked** before they load.
+- **Nothing to sign up for.** No account and no news feed, and Bebrow itself reports nothing about you. [What Microsoft's engine sends](#your-data) is written down, with the switch for it.
+
+Coming from Chrome, Edge or Firefox? Bebrow brings your bookmarks and history over at the first start, and changes nothing there.
+
+> Bebrow is young, and nobody outside the project has checked its security. Please do not use it for banking or anything else where a mistake would be costly. [Known limits](#known-limits) has the details.
+
+## Get it
+
+### Windows
+
+Windows 10 (version 1709 or newer) or 11, on Intel, AMD or ARM, 64-bit or 32-bit.
+
+1. Download **[BebrowSetup.exe](https://github.com/aauusshh/BeBrow/raw/download/BebrowSetup.exe)** and open it.
+2. Windows warns that it does not know the publisher, because the file is not signed yet. Press **More info**, then **Run anyway**, if you trust where you got it.
+3. Choose your shortcuts and press **Install**.
+
+**Updating:** download it again and open it. It goes over the version you have and keeps your tabs, bookmarks, history and settings.
+
+<details>
+<summary>More about the installer</summary>
+
+- It installs for your account only and needs no administrator rights.
+- If the WebView2 Runtime is missing, which happens on some Windows 10 computers, the installer fetches it from Microsoft.
+- To see whether the file arrived whole, compare `certutil -hashfile BebrowSetup.exe SHA256` with [the list of checksums](https://github.com/aauusshh/BeBrow/blob/download/SHA256SUMS.txt).
+- Do you have Bebrow 0.1? Settings, bookmarks, history and open tabs come over at the first start. The old files stay where they are.
+
+</details>
+
+### Mac and Linux
+
+These run the older Qt version of Bebrow with the same look. On **Linux**, [download the package](https://github.com/aauusshh/BeBrow/raw/download/Bebrow-linux.tar.gz), unpack it and run `python3 run.py` in its folder. For a **Mac** there is no download here yet, because the package is larger than GitHub takes outside a release. [qt/README.md](qt/README.md) says how to start it from the source, and what this version cannot do.
+
+| | Windows | Linux | Mac |
+|---|---|---|---|
+| Engine | WebView2, updated by Windows | Qt WebEngine | Qt WebEngine |
+| H.264 and AAC video | Yes | With the Qt of Fedora, Arch and Ubuntu 26.04 | No |
+| Protected video, such as Netflix | Yes | No | No |
+| Extensions, saved passwords, SmartScreen | Yes | No | No |
+| Spell check | Yes | Yes | American English |
+| Cost on every tab, sleeping, blocking, lite mode, reader view | Yes | Yes | Yes |
+
+## What it does
+
+**Keeps tabs in check**
+
+- **Cost on every tab**: memory and processor use, measured from the processes themselves. `Shift+Esc` opens the list.
+- **Sleeping.** A tab you leave alone is paused after 2 minutes, which stops its scripts. After 15 minutes its memory is freed, and it loads again at the same place when you come back. Both times can be changed.
+- **You choose how many stay live.** One for each GB of memory to begin with, at least 5 and at most 50. Pick another number or no limit under **Tabs kept live** in the list of costs, or in **Settings > Tabs and memory**. Beyond that number, the ones used longest ago go to sleep first.
+- **It will not put to sleep** a tab that plays sound, is in a call, is downloading, is pinned, may notify you, or holds text you have not sent. Closing a tab with unsent text asks first.
+
+**Keeps pages in check**
+
+- **Ad and tracker blocking** with EasyList and EasyPrivacy. The shield shows the count, and one click turns blocking off for a site.
+- **For each site**: JavaScript, blocking, lite mode, sleeping, zoom.
+- **Lite mode**: no autoplay, no web fonts, large pictures only when you click them.
+- **Asks** before a site gets your camera, microphone, location or notifications, and before a link opens another program. No sound before you click.
+
+**Helps with many tabs**
+
+- **Tidy up tabs** puts the same sites side by side, closes duplicates, or bookmarks all tabs in a folder, each with a way back.
+- **Search open tabs** with `Ctrl+Shift+A`, and bring back any of the last closed ones.
+- **Tabs down the side** when the row gets too full.
+
+**The rest you expect**: bookmarks with folders, a bar for them if you want one, import and export, history, downloads, find, zoom, private windows, reader view, PDF, printing, translation with Google, a small window for videos and a page saved as a picture on Windows, opening a page in another browser when a site does not work, spell check, saved passwords if you want them, tabs along the top or down the side, light and dark. On Windows it follows the contrast themes and the text size you chose there.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/side-dark.png" alt="Tabs down the side in the dark look"><br><sub>Tabs down the side, in the dark look</sub></td>
+    <td width="50%"><img src="docs/images/settings.png" alt="Settings for tabs and memory"><br><sub>How many tabs stay live, and when they sleep</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/new-tab.png" alt="New tab page"><br><sub>A new tab: the sites you open often, and nothing else</sub></td>
+    <td><img src="docs/images/private.png" alt="A private window"><br><sub>A private window</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>Keyboard shortcuts</summary>
+
+| Keys | |
+|---|---|
+| `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+T` | New tab, close tab, bring back the last closed one |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+1` to `9` | Next, previous, or a certain tab |
+| `Ctrl+Shift+A` | Search open tabs |
+| `Ctrl+L` | Address field |
+| `Shift+Esc` | What tabs cost |
+| `Ctrl+Shift+S` | Put all other tabs to sleep |
+| `Ctrl+F`, `F3` | Find in page, next match |
+| `Ctrl++`, `Ctrl+-`, `Ctrl+0` | Zoom |
+| `Ctrl+D`, `Ctrl+Shift+D` | Bookmark this page, or all tabs in a folder |
+| `Ctrl+B`, `Ctrl+Shift+B` | Show bookmarks, show the bookmarks bar |
+| `Ctrl+H`, `Ctrl+J` | History, downloads |
+| `F9` | Reader view |
+| `Ctrl+Enter` | In the address field: adds `www.` and `.com` |
+| `Shift+Delete` | In the list of suggestions: forgets this page |
+| `Ctrl+U` | Source text of the page |
+| `Ctrl+Shift+N` | Private window |
+| `Ctrl+M` | Mute the tab |
+| `F6`, `Tab`, arrow keys | Move between the parts of the window |
+| `F11`, `F12` | Full screen, developer tools |
+| `Ctrl+,` | Settings |
+
+</details>
+
+## How it compares with Chrome
+
+Measured on GitHub's Windows machines with Chrome 159, the same way for both. All figures, how they were made and where they vary are in [docs/RESULTS.md](docs/RESULTS.md).
+
+| | Bebrow | Chrome |
+|---|--:|--:|
+| Memory, 30 real sites open, five kept live | **865 MB** | 4,290 MB |
+| Memory, 10 real sites open, five kept live | **1,091 MB** | 1,850 MB |
+| Processor while idle, 30 real sites | **4%** | 161% |
+| Processor while idle, 10 real sites | **76%** | 114% |
+| Data to open 34 real sites | **139 MB** | 156 MB |
+| Window after a warm start | **89 ms** | 744 ms |
+| First page after a warm start | **874 ms** | 930 ms |
+| Window after a cold start | **3.4 s** | 6.9 s |
+| First page after a cold start | 8.0 s | **7.2 s** |
+
+100% is one processor core. The figures are from version 0.2.0 with five tabs kept live.
+
+**More live tabs take more memory.** With 30 real sites open, Bebrow's own list showed 681 MB with five of them live, 1,254 MB with eight, 2,224 MB with 16 and 3,056 MB without a limit. A computer with 8 GB starts with eight.
+
+**Where Chrome is ahead:** the first page after a cold start on this machine (on three others Bebrow was first), cold starts that take the same time every time, and the first text of pages without ads, by 20 to 45 thousandths of a second. A tab that Bebrow put to sleep has to load again when you go back to it. Not measured: battery, a machine with a graphics card, and Windows 10.
+
+## Extensions
+
+On Windows, Bebrow runs extensions from a folder on your computer: **Settings > Extensions > Add from folder**. The Chrome and Edge stores cannot install into Bebrow, and extensions do not update themselves.
+
+An extension made for this test tried what extensions can ask for:
+
+| Works | Does not work |
+|---|---|
+| Scripts and styles in pages, blocking rules, watching requests, its own storage, cookies, timers, entries in the right-click menu, notifications, downloads, bookmarks, history, the list of tabs and windows, hidden pages, signing in through the browser, side panel settings | Opening a tab itself, tab groups, opening its own window |
+
+"Works" means that the engine did it. WebView2 has no toolbar button and no side panel, so there is nothing to click: **Open** in the settings shows what is behind an extension's button in a tab. Bookmarks and history are the engine's own and stay empty, because Bebrow keeps its own. Switching an extension off also clears what it saved.
+
+## Your data
+
+Everything stays on your computer: settings, history, bookmarks and cookies.
+
+| System | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\Bebrow` |
+| Mac | `~/Library/Application Support/Bebrow` |
+| Linux | `~/.local/share/bebrow` |
+
+What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter and not while you type. Bookmarks and history of another browser are read from its files on your computer when you ask for it. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
+
+On Windows, the engine is Microsoft's. With SmartScreen on, which it is at first, it sends addresses you open to Microsoft to check them. **Settings > Privacy and protection** has the switch. The engine also asks Microsoft for settings of its own at the start, and fetches its own updates.
+
+## Remove it
+
+- **Windows Settings > Apps > Bebrow > Uninstall** asks whether to keep your browsing data.
+- **Remove Bebrow completely**, in the Start menu and in **Settings > About**, shows every file and registry entry of Bebrow with its size and deletes them when you agree. It also finds what version 0.1 left. It works when Bebrow itself does not start.
+- On a Mac and Linux: **Settings > About**, or `python3 run.py --remove`.
+
+Files you downloaded, Python, the WebView2 Runtime and anything else that other programs may use are never touched.
+
+## Known limits
+
+**On Windows**
+
+- **The file is not signed.** Windows warns when you open `BebrowSetup.exe`. [docs/RELEASING.md](docs/RELEASING.md) says what signing would take.
+- **Bebrow does not look for updates by itself yet.** It can check a newer version's signature and install it, and that starts with the first release. Until then, download the new version here and open it.
+- **Services with an account:** signing in to Google, Netflix and Spotify worked when they were tried by hand, on one PC with one account each. YouTube has not been tried with an account, and it wanted GitHub's machine to sign in before it played anything.
+- **Films protected by the hardware of the computer** (the highest quality of some services) have not been tried.
+- **No toolbar buttons for extensions**, no stores, and three things that extensions cannot do. See [Extensions](#extensions).
+- **Some sites ask for a proof of being human** more often than in Chrome when they do not know a browser. Bebrow does not hide what it is.
+- **Frames of other sites** inside a page are one line of their own in the list of costs. The engine does not say which tab they belong to.
+- **Screen readers**: the window answers the way Windows asks for it, and a test checks that. Nobody has used it with a screen reader yet.
+- **Tested on** GitHub's machines: Windows Server 2025, and the installer also on Windows 11 for ARM. They have no graphics card, no battery, no touch screen and no sound, so games, battery life and touch are untested. So is Windows 10.
+- **Saved passwords of other browsers do not come over.** The engine has no way to take them in.
+- **No sync** between computers, and the window speaks English only.
+- **Translation** is Google's page for it. It does not work for pages behind a sign-in, because Google fetches the page itself.
+
+**On a Mac and Linux**: older engine, no protected video, no extensions, no saved passwords, no warnings about dangerous sites. H.264 and AAC only with the Qt of some Linux distributions. [qt/README.md](qt/README.md) has the rest.
+
+## For developers
+
+| Where | What |
+|---|---|
+| `windows/App` | The browser for Windows: C#, compiled ahead of time, on WebView2 |
+| `windows/Core` | Rules for sleeping, blocking, addresses, storage, with no Windows in them |
+| `windows/Kit` | The small window toolkit: drawing, menus, keyboard, screen readers |
+| `windows/Install`, `Setup`, `Remove` | Installing, updating, removing |
+| `windows/Tests` | Tests. Most need a real Windows |
+| `windows/bench` | Measurements beside Chrome |
+| `qt/` | The version for Mac and Linux, in Python |
+| `shared/` | What both versions use: icons, colours, the pages for settings and history, and test cases |
+| `docs/`, `tools/` | Results, decisions, how a new version comes out |
+
+On Windows, with the [.NET 10 SDK](https://dotnet.microsoft.com/download): `windows\tools\build.ps1` makes `BebrowSetup.exe`, and `dotnet test windows\Tests\Core` runs the tests that need no window. [CONTRIBUTING.md](CONTRIBUTING.md) says how to help, and [docs/RELEASING.md](docs/RELEASING.md) how a new version comes out.
+
+[docs/DECISIONS.md](docs/DECISIONS.md) has the choices and why, [docs/PROBLEMS.md](docs/PROBLEMS.md) what became of each known limit, [SECURITY.md](SECURITY.md) what protects you and what does not, and [CHANGELOG.md](CHANGELOG.md) what each round of testing found.
+
+## Licence
+
+[MIT](LICENSE) for Bebrow's own code. The parts it builds on keep theirs, listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+The pictures show pages of [Wikipedia](https://en.wikipedia.org/wiki/Moon) (text under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), [photo of the Moon](https://en.wikipedia.org/wiki/File:FullMoon2010.jpg) by Gregory H. Revera under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). None of the sites in them has anything to do with Bebrow.

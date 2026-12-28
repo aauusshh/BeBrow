@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Bebrow.Install</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Bebrow.Core.csproj" />
+    <ProjectReference Include="../Kit/Bebrow.Kit.csproj" />
+  </ItemGroup>
+</Project>

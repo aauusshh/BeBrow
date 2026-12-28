@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The real program with tests instead of a person. Compiled the same way as Bebrow itself, so what is tested is what ships. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>BebrowTests</AssemblyName>
+    <RootNamespace>Bebrow</RootNamespace>
+    <DefineConstants>$(DefineConstants);TESTS</DefineConstants>
+    <StartupObject>Bebrow.Tests.Runner</StartupObject>
+    <ApplicationManifest>..\..\App\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\App\bebrow.ico</ApplicationIcon>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\App\**\*.cs" Exclude="..\..\App\bin\**;..\..\App\obj\**" LinkBase="App" />
+  </ItemGroup>
+  <Import Project="..\..\Native.props" />
+  <Import Project="..\..\App\App.items.props" />
+</Project>

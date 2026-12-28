@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Benchmark helper: keep five tabs loaded",
+  "version": "1",
+  "description": "Gives Chrome the same rule Bebrow has, so the comparison shows more than a missing feature.",
+  "permissions": ["tabs"],
+  "background": { "service_worker": "background.js" }
+}

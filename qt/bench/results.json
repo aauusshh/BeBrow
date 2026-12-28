@@ -1,0 +1,407 @@
+{
+ "final": {
+  "tabs": [
+   {
+    "config": "bebrow",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 530,
+    "private_mb": 370,
+    "processes": 9,
+    "idle_cpu_percent": 0.3
+   },
+   {
+    "config": "bebrow-no-sleep",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 700,
+    "private_mb": 533,
+    "processes": 14,
+    "idle_cpu_percent": 0.8
+   },
+   {
+    "config": "bebrow-plain",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 784,
+    "private_mb": 614,
+    "processes": 18,
+    "idle_cpu_percent": 2.2
+   },
+   {
+    "config": "bebrow",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 545,
+    "private_mb": 380,
+    "processes": 9,
+    "idle_cpu_percent": 0.5
+   },
+   {
+    "config": "bebrow-no-sleep",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1403,
+    "private_mb": 1231,
+    "processes": 34,
+    "idle_cpu_percent": 1.5
+   },
+   {
+    "config": "bebrow-plain",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1585,
+    "private_mb": 1407,
+    "processes": 38,
+    "idle_cpu_percent": 5.9
+   },
+   {
+    "config": "chrome",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 897,
+    "private_mb": 633,
+    "processes": 25,
+    "idle_cpu_percent": 1.6
+   },
+   {
+    "config": "chrome-limit",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 870,
+    "private_mb": 610,
+    "processes": 24,
+    "idle_cpu_percent": 0.8
+   },
+   {
+    "config": "chrome",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1643,
+    "private_mb": 1375,
+    "processes": 45,
+    "idle_cpu_percent": 3.9
+   },
+   {
+    "config": "chrome-limit",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1589,
+    "private_mb": 1321,
+    "processes": 44,
+    "idle_cpu_percent": 2.4
+   }
+  ],
+  "start": {
+   "bebrow": {
+    "median_s": 0.42,
+    "all_s": [
+     0.432,
+     0.426,
+     0.422,
+     0.429,
+     0.407,
+     0.421,
+     0.415
+    ]
+   },
+   "chrome": {
+    "median_s": 0.21,
+    "all_s": [
+     0.253,
+     0.205,
+     0.213,
+     0.204,
+     0.229,
+     0.204,
+     0.21
+    ]
+   }
+  },
+  "start_new_profile": {
+   "bebrow": {
+    "median_s": 0.61,
+    "all_s": [
+     0.598,
+     0.601,
+     0.601,
+     0.612,
+     0.635,
+     0.673,
+     0.634
+    ]
+   },
+   "chrome": {
+    "median_s": 0.28,
+    "all_s": [
+     0.291,
+     0.263,
+     0.273,
+     0.283,
+     0.283,
+     0.281,
+     0.277
+    ]
+   }
+  },
+  "machine": {
+   "system": "Linux 6.18.44-fc-v5796",
+   "cpu": "Intel(R) Xeon(R) Processor",
+   "cores": 4,
+   "ram_gb": 16,
+   "python": "3.13.18",
+   "graphics": "none (software drawing)"
+  },
+  "versions": {
+   "chrome": "Google Chrome for Testing 159.0.8154.112",
+   "bebrow": "Bebrow 0.1.0"
+  },
+  "when": "2026-12-27 15:45"
+ },
+ "first_version": {
+  "tabs": [
+   {
+    "config": "bebrow",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 591,
+    "private_mb": 430,
+    "processes": 9,
+    "idle_cpu_percent": 0.4
+   },
+   {
+    "config": "bebrow-no-sleep",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 704,
+    "private_mb": 537,
+    "processes": 14,
+    "idle_cpu_percent": 0.6
+   },
+   {
+    "config": "bebrow-plain",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 785,
+    "private_mb": 614,
+    "processes": 18,
+    "idle_cpu_percent": 2.3
+   },
+   {
+    "config": "chrome",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 900,
+    "private_mb": 637,
+    "processes": 25,
+    "idle_cpu_percent": 1.3
+   },
+   {
+    "config": "chrome-limit",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 900,
+    "private_mb": 635,
+    "processes": 25,
+    "idle_cpu_percent": 1.2
+   },
+   {
+    "config": "bebrow",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 611,
+    "private_mb": 471,
+    "processes": 9,
+    "idle_cpu_percent": 0.6
+   },
+   {
+    "config": "bebrow-no-sleep",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1402,
+    "private_mb": 1235,
+    "processes": 34,
+    "idle_cpu_percent": 1.8
+   },
+   {
+    "config": "bebrow-plain",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1583,
+    "private_mb": 1407,
+    "processes": 38,
+    "idle_cpu_percent": 5.3
+   },
+   {
+    "config": "chrome",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1571,
+    "private_mb": 1322,
+    "processes": 45,
+    "idle_cpu_percent": 3.9
+   },
+   {
+    "config": "chrome-limit",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1586,
+    "private_mb": 1318,
+    "processes": 44,
+    "idle_cpu_percent": 2.7
+   }
+  ],
+  "when": "2026-12-27 14:10"
+ },
+ "round1": {
+  "tabs": [
+   {
+    "config": "bebrow",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 536,
+    "private_mb": 373,
+    "processes": 9,
+    "idle_cpu_percent": 0.4
+   },
+   {
+    "config": "bebrow",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 548,
+    "private_mb": 381,
+    "processes": 9,
+    "idle_cpu_percent": 0.6
+   }
+  ],
+  "when": "2026-12-27 14:35"
+ },
+ "round2": {
+  "tabs": [
+   {
+    "config": "bebrow",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 530,
+    "private_mb": 370,
+    "processes": 9,
+    "idle_cpu_percent": 0.4
+   },
+   {
+    "config": "bebrow",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 545,
+    "private_mb": 380,
+    "processes": 9,
+    "idle_cpu_percent": 0.7
+   }
+  ],
+  "when": "2026-12-27 14:44"
+ },
+ "round3": {
+  "tabs": [
+   {
+    "config": "bebrow",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 531,
+    "private_mb": 369,
+    "processes": 9,
+    "idle_cpu_percent": 0.4
+   },
+   {
+    "config": "bebrow",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 546,
+    "private_mb": 380,
+    "processes": 9,
+    "idle_cpu_percent": 0.6
+   }
+  ],
+  "when": "2026-12-27 14:49"
+ },
+ "round4": {
+  "tabs": [
+   {
+    "config": "bebrow",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 533,
+    "private_mb": 369,
+    "processes": 9,
+    "idle_cpu_percent": 0.5
+   },
+   {
+    "config": "bebrow",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 539,
+    "private_mb": 374,
+    "processes": 9,
+    "idle_cpu_percent": 0.5
+   }
+  ],
+  "when": "2026-12-27 14:55"
+ },
+ "round5": {
+  "tabs": [
+   {
+    "config": "bebrow",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 529,
+    "private_mb": 369,
+    "processes": 9,
+    "idle_cpu_percent": 0.4
+   },
+   {
+    "config": "bebrow-no-sleep",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 682,
+    "private_mb": 521,
+    "processes": 14,
+    "idle_cpu_percent": 0.5
+   },
+   {
+    "config": "bebrow-plain",
+    "tabs": 10,
+    "loaded": 10,
+    "memory_mb": 788,
+    "private_mb": 618,
+    "processes": 18,
+    "idle_cpu_percent": 2.3
+   },
+   {
+    "config": "bebrow",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 534,
+    "private_mb": 376,
+    "processes": 9,
+    "idle_cpu_percent": 0.6
+   },
+   {
+    "config": "bebrow-no-sleep",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1406,
+    "private_mb": 1241,
+    "processes": 34,
+    "idle_cpu_percent": 1.9
+   },
+   {
+    "config": "bebrow-plain",
+    "tabs": 30,
+    "loaded": 30,
+    "memory_mb": 1596,
+    "private_mb": 1419,
+    "processes": 38,
+    "idle_cpu_percent": 4.9
+   }
+  ],
+  "when": "2026-12-27 15:01"
+ }
+}

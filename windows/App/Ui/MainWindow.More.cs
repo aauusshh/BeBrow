@@ -1,0 +1,159 @@
+using Bebrow.Kit;
+
+namespace Bebrow;
+
+/// <summary>Order among many tabs, and things to do with one page.</summary>
+sealed unsafe partial class MainWindow
+{
+    // -- many tabs ------------------------------------------------------------------------------------------------------------
+
+    List<int> Order() => Tidy.BySite([.. Loose.Select(t => t.Blank ? "" : t.Host.Length > 0 ? Blocker.Site(t.Host) : t.Url)]);
+    List<Tab> Loose => [.. Tabs.Where(t => !t.Pinned)];
+    List<Tab> Doubles
+    {
+        get
+        {
+            var loose = Loose;
+            return [.. Tidy.Twice([.. loose.Select(t => t.Blank || t.Internal ? "" : t.Url)], Current is { } c ? loose.IndexOf(c) : -1).Select(i => loose[i])];
+        }
+    }
+
+    bool Mixed { get { var o = Order(); return o.Where((x, i) => x != i).Any(); } }
+
+    public void SameSitesTogether()
+    {
+        var before = Tabs.ToList();
+        var loose = Loose;
+        Put([.. Tabs.Where(t => t.Pinned), .. Order().Select(i => loose[i])]);
+        Toast.Say("Tabs of the same site are together", "Undo", () => Put([.. before.Where(Tabs.Contains), .. Tabs.Where(t => !before.Contains(t))]));
+
+        void Put(List<Tab> order)
+        {
+            Tabs.Clear();
+            Tabs.AddRange(order);
+            Strip.Sync();
+            Browser.SaveSoon();
+        }
+    }
+
+    public void CloseDoubles()
+    {
+        var had = Closed.Select(c => c.Data).ToHashSet();
+        CloseThese(Doubles, () =>
+        {
+            var these = Closed.Where(c => !had.Contains(c.Data)).ToList();
+            if (these.Count > 0) Toast.Say($"{these.Count} {(these.Count == 1 ? "tab" : "tabs")} closed", "Undo", () =>
+            {
+                foreach (var one in Enumerable.Reverse(these))
+                    if (Closed.Remove(one)) RestoreTab(one.Data, one.At);
+            });
+        });
+    }
+
+    /// <summary>All pages of this window in a folder of their own, to be opened together again.</summary>
+    public void BookmarkAll()
+    {
+        var pages = Tabs.Where(t => t.Web).DistinctBy(t => t.Url).ToList();
+        if (pages.Count == 0) return;
+        var lib = Browser.Library;
+        var (day, taken) = ($"Tabs of {DateTime.Now:d MMMM}", lib.Folders());
+        var folder = day;
+        for (var i = 2; taken.Contains(folder); i++) folder = $"{day} ({i})";
+        // A page that is bookmarked already stays where the person put it.
+        var added = lib.ImportBookmarks(pages.Select(t => new Entry(t.Url, t.Label, Library.Now, 1, folder)));
+        if (added == 0) { Toast.Say("All of them are bookmarked already"); return; }
+        Browser.MarksChanged();
+        Toast.Say($"{added} {(added == 1 ? "page" : "pages")} in the folder “{folder}”", "Undo", () =>
+        {
+            foreach (var e in lib.BookmarksInOrder().Where(e => e.Folder == folder)) lib.RemoveBookmark(e.Url);
+            Browser.MarksChanged();
+        }, 8);
+    }
+
+    // -- one page ----------------------------------------------------------------------------------------------------------------
+
+    static string Speaks
+    {
+        get
+        {
+            var name = stackalloc char[86];
+            var n = Win.GetUserDefaultLocaleName(name, 86);
+            var all = n > 1 ? new string(name, 0, n - 1) : "en";
+            return all.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? all.Contains("Hant") || all.EndsWith("TW") || all.EndsWith("HK") ? "zh-TW" : "zh-CN" : all.Split('-')[0];
+        }
+    }
+
+    public bool CanTranslate => Current is { Internal: false, Blank: false, Problem: null } t && t.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !Bebrow.Address.IsLocal(t.Host);
+
+    /// <summary>Google fetches the page itself and shows it translated. Bebrow sends it the address and nothing else, and only when asked to, so the menu says whose service it is.</summary>
+    public void Translate()
+    {
+        if (CanTranslate) NewTab($"https://translate.google.com/translate?sl=auto&tl={Speaks}&u={Uri.EscapeDataString(Current!.Url)}", after: Current);
+    }
+
+    /// <summary>For a site that does not work here.</summary>
+    List<Item> OtherBrowsersMenu(string url)
+    {
+        var items = Registration.Others().Select(b => new Item(b.Name, () => { if (!Registration.OpenIn(b.Program, url)) Toast.Say($"{b.Name} did not start"); })).ToList();
+        if (items.Count == 0) items.Add(new("No other browser found") { Enabled = false });
+        return items;
+    }
+
+    public void SmallVideo()
+    {
+        if (Current is not { Page: not null } t) return;
+        t.SmallVideo(said =>
+        {
+            if (said == "none") Toast.Say("No video was found on this page");
+            else if (said == "frame") Toast.Say("The video here belongs to another site. Its own menu may have a small window.");
+            else if (said == "no") Toast.Say("This site does not allow a small window for its video");
+        });
+    }
+
+    /// <summary>The tabs closed last, newest first. One of them comes back where it was.</summary>
+    List<Item> ClosedOnes()
+    {
+        var items = new List<Item>();
+        for (var i = Closed.Count - 1; i >= 0 && items.Count < 15; i--)
+        {
+            var one = Closed[i];
+            var (url, title) = (one.Data.Text("url"), one.Data.Text("title"));
+            items.Add(new(title.Length > 0 ? title : Bebrow.Address.Display(url), () =>
+            {
+                if (Closed.Remove(one)) ShowTab(RestoreTab(one.Data, one.At));
+            }, items.Count == 0 ? "Ctrl+Shift+T" : "") { Icon = "globe", Picture = Private ? null : Browser.Icons.Of(url) });
+        }
+        if (items.Count == 0) items.Add(new("No closed tabs in this window") { Enabled = false });
+        items.Add(Item.Separator);
+        items.Add(new("Earlier sessions") { Sub = Sessions });
+        return items;
+    }
+
+    void SavePicture()
+    {
+        if (Current is not { } t) return;
+        if (Shell.AskSave(Hwnd, "Save as picture", Browser.Downloads.Folder, Downloads.SafeName(t.Label) + ".png", ("Picture", "*.png")) is { } to) SavePicture(t, to);
+    }
+
+    /// <summary>The whole page, also what is below the window.</summary>
+    public void SavePicture(Tab t, string to)
+    {
+        if (t.Page is not { Gone: false } p) return;
+        void No() => Toast.Say("The picture could not be saved");
+        p.Command("Page.getLayoutMetrics", "{}", a =>
+        {
+            if (Json.TryParse(a) is not JsonMap m || m.Map("cssContentSize") is not { } size || p.Gone) { No(); return; }
+            // The engine draws no picture that is higher than this. In a longer one, everything below would be missing or repeated.
+            var most = Math.Floor(16000 / (Dpi / 96.0 * (t.Page?.Zoom ?? 1)));
+            var (wide, high) = (size.Number("width"), size.Number("height"));
+            var cut = high > most;
+            p.Command("Page.captureScreenshot", $"{{\"format\":\"png\",\"captureBeyondViewport\":true,\"clip\":{{\"x\":0,\"y\":0,\"width\":{Json.Write(wide)},\"height\":{Json.Write(Math.Min(high, most))},\"scale\":1}}}}", b =>
+            {
+                if ((Json.TryParse(b) as JsonMap)?.Text("data") is not { Length: > 0 } data) { No(); return; }
+                try { File.WriteAllBytes(to, Convert.FromBase64String(data)); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException) { No(); return; }
+                Toast.Say(cut ? $"Saved {Path.GetFileName(to)}, without the end of this very long page" : $"Saved {Path.GetFileName(to)}", "Show in folder", () => Shell.ShowInFolder(to));
+            });
+        });
+    }
+}

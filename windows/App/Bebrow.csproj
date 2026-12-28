@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Bebrow</AssemblyName>
+    <RootNamespace>Bebrow</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>bebrow.ico</ApplicationIcon>
+    <AssemblyTitle>Bebrow</AssemblyTitle>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+  <Import Project="..\Native.props" />
+  <Import Project="App.items.props" />
+</Project>

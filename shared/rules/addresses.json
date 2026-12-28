@@ -1,0 +1,16 @@
+{
+"about": "What typed text becomes, and how addresses are shown. Search address: https://search.example/?q=%s",
+"typed": [
+["example.org", "https://example.org"], ["example.org/a?b=c#d", "https://example.org/a?b=c#d"], ["example.org:8443/x", "https://example.org:8443/x"],
+["http://example.org/", "http://example.org/"], ["localhost:3000", "http://localhost:3000"], ["192.168.1.1", "http://192.168.1.1"], ["8.8.8.8", "https://8.8.8.8"],
+["cheap flights", "https://search.example/?q=cheap+flights"], ["what is 3.14", "https://search.example/?q=what+is+3.14"], ["3.14", "https://search.example/?q=3.14"],
+["weather", "https://search.example/?q=weather"], ["c++ & rust", "https://search.example/?q=c%2B%2B+%26+rust"],
+["javascript:alert(1)", "https://search.example/?q=javascript%3Aalert%281%29"], ["define: word", "https://search.example/?q=define%3A+word"],
+["http://user:pw@bank.example@evil.example/", "https://search.example/?q=http%3A%2F%2Fuser%3Apw%40bank.example%40evil.example%2F"], ["   ", ""]
+],
+"shown": [
+["https://www.example.org/", "example.org"], ["https://example.org/a/", "example.org/a/"], ["https://bank.example@evil.example/", "evil.example"],
+["https://ann:tea@router.test/x", "router.test/x"], ["https://xn--mnchen-3ya.de/", "münchen.de"], ["https://xn--paypa-r4a.com/", "xn--paypa-r4a.com"], ["https://xn--goole-tmc.com/", "xn--goole-tmc.com"], ["https://xn--hrsz-lzac.com.tr/", "hırsız.com.tr"], ["https://xn--80ak6aa92e.com/", "xn--80ak6aa92e.com"],
+["https://xn--e1afmkfd.xn--p1ai/", "пример.рф"], ["https://example.org/", "example.org"], ["http://example.org:8080/a", "example.org:8080/a"]
+]
+}

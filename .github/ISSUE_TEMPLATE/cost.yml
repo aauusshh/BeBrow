@@ -1,0 +1,15 @@
+name: Memory or processor use
+description: Bebrow or a tab costs more than it should
+labels: [cost]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: "What did you see?", description: "A screenshot of the panel What tabs cost (Shift+Esc) helps most. Check it for private page titles first." }
+    validations: { required: true }
+  - type: input
+    id: compare
+    attributes: { label: "The same pages in another browser", description: "Browser, version and its figure, if you compared" }
+  - type: textarea
+    id: machine
+    attributes: { label: "Computer: system, memory, processor" }
+    validations: { required: true }

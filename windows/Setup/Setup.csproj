@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One file that holds the program for every kind of processor. Build the others first and pass -p:Payload=payload.zip,
+       see windows/tools/release.ps1. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>BebrowSetup</AssemblyName>
+    <RootNamespace>Bebrow.Setup</RootNamespace>
+    <ApplicationManifest>..\App\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\App\bebrow.ico</ApplicationIcon>
+    <AssemblyTitle>Bebrow Setup</AssemblyTitle>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+  <Import Project="..\Native.props" />
+  <PropertyGroup>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\shared\icons.json" LogicalName="icons.json" />
+    <EmbeddedResource Include="$(Payload)" LogicalName="payload.zip" Condition="'$(Payload)' != ''" />
+    <ProjectReference Include="..\Install\Bebrow.Install.csproj" />
+  </ItemGroup>
+</Project>

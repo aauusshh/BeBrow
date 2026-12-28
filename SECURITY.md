@@ -1,0 +1,62 @@
+# Security
+
+This page is about Bebrow 0.2 for Windows. The Mac and Linux version is built on another engine and has [a page of its own](qt/SECURITY.md).
+
+Bebrow is young, and nobody outside the project has checked its security. Please do not use it for banking, health records or anything else where a mistake would be costly.
+
+## What protects you
+
+| | How it was checked |
+|---|---|
+| Web pages run in the sandbox of the WebView2 Runtime. Bebrow drops every switch that would weaken it. | Tests look at the rights Windows gives the page processes, and at the list of switches |
+| Windows keeps the engine up to date, as it does for Edge. When a newer one is ready, Bebrow offers a restart. | The offer is tested. The update itself is Microsoft's |
+| A bad certificate cannot be passed. There is no button for it. | Test with a certificate nobody signed |
+| SmartScreen warns about dangerous sites and downloads. | The switch is tested. Whether SmartScreen knows a certain site is up to Microsoft |
+| Camera, microphone, location, notifications, reading the clipboard and similar ask first. The answer lasts until you close Bebrow. | Tests for camera, location, notifications and clipboard |
+| Links that open other programs ask first. | Test |
+| Windows and sound need a click by you, not by a script. | Tests |
+| Cookies of other sites are refused. | Test with two sites |
+| Web pages cannot open or read Bebrow's own pages, such as the settings, and find no trace of Bebrow's scripts. | Tests |
+| A page opened from your disk cannot read your other files. | Test |
+| Files that can run something ask before they open, and every download keeps the mark by which Windows knows that it came from the internet. | Tests |
+| Site names that use foreign letters to look like another site are shown in their technical form. | Tests |
+| A page you remove from the history is wiped from the file of the history too. | Test that reads the file |
+| Private windows leave no history, cookies or files of their own behind. | Test |
+
+## What SmartScreen sends
+
+SmartScreen is on when you install Bebrow. It sends addresses you open and details of files you download to Microsoft, which compares them with its list. If you do not want that, switch off **Settings > Privacy and protection > Warn with Microsoft Defender SmartScreen**. Then nothing warns you any more.
+
+## Passwords
+
+Saving passwords is off until you switch it on or agree when you are asked. They are kept in the WebView2 Runtime's own store in your Bebrow data folder, encrypted by Windows for your account. Anyone who can use your Windows account can use them. Bebrow has no password store of its own and never sees the passwords.
+
+## Bookmarks and history of other browsers
+
+Bebrow reads them only when you ask for it, from a copy that it deletes at once. It does not open the files with passwords or cookies of other browsers, and it changes nothing there.
+
+## Translation
+
+"Translate with Google" opens translate.google.com in a new tab with the address of the page. Google fetches the page itself, so it does not see anything that only you can see there, but it does learn the address. The menu item is off for pages on your own computer or network. Nothing is sent before you choose it.
+
+## Extensions
+
+An extension can read and change every page you visit. Bebrow adds only a folder you picked yourself, asks first, and keeps a copy. It does not check what an extension does, and extensions do not update themselves.
+
+## The installer
+
+- It installs for your account only and never asks for administrator rights.
+- If the WebView2 Runtime is missing, it fetches Microsoft's installer and runs it only when Windows confirms Microsoft's signature.
+- `BebrowSetup.exe` is not signed yet, so Windows shows a warning. A checksum is published with each release, so you can see whether your file is the one that was published. [docs/RELEASING.md](docs/RELEASING.md) says what signing would take.
+- All programs of Bebrow load parts of Windows from the Windows folder only. A file that a web page has put into your download folder is not picked up by the installer there. This is tested with 15 such files.
+- Updates have a signature of their own. Bebrow throws away a file that does not fit it.
+
+## What Bebrow does not protect you from
+
+- **Fingerprinting.** Sites can tell your computer from others by its details, and a rare browser is easier to tell.
+- **Ads and trackers that a site serves from its own address.**
+- **Anyone who can use your Windows account.** History, bookmarks and open tabs are ordinary files there.
+
+## Reporting a problem
+
+If this repository has **Security > Report a vulnerability**, please use that. If not, open an issue that says only that you found something, without any details, and you will be told where to send them.

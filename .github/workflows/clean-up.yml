@@ -1,0 +1,16 @@
+# Removes the branches called ci/…, in which test runs on GitHub's machines left their files. Nothing starts it but a person:
+# Actions > Remove test branches > Run workflow.
+name: Remove test branches
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - run: |
+          for ref in $(gh api --paginate "repos/$GH_REPO/git/matching-refs/heads/ci" -q '.[].ref | select(startswith("refs/heads/ci/"))'); do
+            gh api -X DELETE "repos/$GH_REPO/git/$ref" && echo "removed $ref"
+          done

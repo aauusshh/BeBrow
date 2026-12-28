@@ -1,0 +1,157 @@
+# Bebrow and Chrome on Windows, measured
+
+Bebrow 0.2.0 beside Chrome 159 on the same machine, started and read from the outside in the same way by [bench.py](../windows/bench/bench.py). Measured on 28 December 2026, with five tabs kept live, which was the starting value of 0.2.0. Since 0.2.1 it follows the memory of the computer and would be eight on these machines with 8 GB, so more tabs stay loaded and Bebrow takes more memory with many tabs open. The Mac and Linux version has [figures of its own](../qt/bench/RESULTS.md).
+
+**In short:** Bebrow's window is there within 0.1 s when warm and in about half of Chrome's time when cold. The first page comes at about the same time as Chrome's. With 30 real sites open and five of them live, Bebrow takes a fifth of Chrome's memory. **Chrome is ahead** with the first page after a cold start on one of four machines, with the evenness of cold starts, and with the first text of pages without ads.
+
+## Start
+
+Ten warm and ten cold starts of each program. The middle one counts, the fastest and slowest are in brackets.
+
+The finished program:
+
+| Middle of ten | Bebrow | Chrome |
+|---|--:|--:|
+| Warm, window | **89 ms** (88 to 107) | 744 ms (629 to 862) |
+| Warm, first page | **874 ms** (851 to 914) | 930 ms (834 to 1,022) |
+| Cold, window | **3.4 s** (3.0 to 19.8) | 6.9 s (6.0 to 10.2) |
+| Cold, first page | 8.0 s (7.4 to 25.7) | **7.2 s** (6.5 to 10.5) |
+
+Test machines differ a lot, above all in how fast they read from the disk. So these are the builds before it on three other machines:
+
+| Middle value | Bebrow | Chrome |
+|---|--:|--:|
+| Second machine, 10 warm: window | **73 ms** | 491 ms |
+| Second machine, 10 warm: first page | 572 ms | **564 ms** |
+| Second machine, 10 cold: window | **6.0 s** | 15.5 s |
+| Second machine, 10 cold: first page | **13.3 s** | 15.7 s |
+| Third machine, 22 cold: window | **7.3 s** | 15.3 s |
+| Third machine, 22 cold: first page | **14.4 s** | 16.0 s |
+| Fourth machine, 27 December, 10 warm: window | **88 ms** | 688 ms |
+| Fourth machine, 10 warm: first page | **876 ms** | 954 ms |
+| Fourth machine, 10 cold: window | **2.6 s** | 6.8 s |
+| Fourth machine, 10 cold: first page | **7.1 s** | 7.3 s |
+
+**Two cold starts of 52 went badly:** one on the first machine took 20 seconds until the window was there, and one on the second machine had no window after 40 seconds, which counts as the slowest here. Chrome had no such start in 52. The first one may have been the disk of the machine, because Chrome's next start was its slowest too. For the second one the cause is not known.
+
+*Window* is the time until the window is on the screen with its toolbar drawn, and answers Windows. *First page* is the time until a page of our own has loaded and been drawn; the page itself reports it. *Warm* means that the program ran a moment ago, but no process of it is left. *Cold* means that Windows had to read every file from the disk again, as after switching the computer on.
+
+The goals were a warm window within 300 ms and a first page no later than Chrome's. The window is well within its goal on every machine. The first page is earlier than Chrome's in five of seven comparisons, 8 ms later in one, and 0.8 s later in one, a cold start. So this goal is met most of the time, not always. There is no splash screen, and nothing keeps running after Bebrow is closed.
+
+**Where the time of a warm start goes** (middle values, counted from the start of the program):
+
+| | ms |
+|---|--:|
+| Program running | 16 |
+| First picture of the window | 69 |
+| Window finished | 76 |
+| Engine asked for, history and tabs read | 85 |
+| Filter lists ready | 95 |
+| Engine has made the first page | 585 to 665 |
+| Page asked for | 690 to 830 |
+| Page arrives | 860 to 900 |
+
+Nearly all of the wait for the first page is the WebView2 Runtime starting its own processes. Bebrow can hardly do anything about that part.
+
+## Memory and idle processor use
+
+Memory is what the processes of a program have for themselves ("private bytes"), added up, 20 seconds after the last tab was opened. Idle CPU is the processor time over the next 20 seconds with nobody touching anything, where 100% is one core.
+
+### Real sites
+<a name="real-sites"></a>
+Thirty sites that many people know, among them YouTube, Amazon, Reddit, GitHub, the BBC, Netflix and LinkedIn, all signed out. [The list](../windows/bench/sites.txt). Middle of three machines, lowest and highest in brackets.
+
+| | Bebrow | Chrome |
+|---|--:|--:|
+| Memory, 10 tabs | **1,091 MB** (892 to 1,091) | 1,850 MB (1,716 to 2,496) |
+| Memory, 30 tabs | **865 MB** (692 to 1,035) | 4,290 MB (4,010 to 4,712) |
+| Idle CPU, 10 tabs | **76%** (56 to 84) | 114% (104 to 168) |
+| Idle CPU, 30 tabs | **4%** (3 to 5) | 161% (160 to 164) |
+
+How much depends on the number of tabs you keep live. The same thirty sites in one window of version 0.2.1, one run on one machine with 8 GB, as Bebrow's own list of costs counts it. That is another way of counting than in the table above, so compare these figures only with each other:
+
+| Tabs kept live | Memory of all of Bebrow | Processor while idle |
+|---|--:|--:|
+| 5 | 681 MB | 0% |
+| 8, the starting value with 8 GB | 1,254 MB | 0% |
+| 16 | 2,224 MB | 11% |
+| No limit | 3,056 MB | 20% |
+
+Why 30 tabs take less than 10: a tab goes to sleep only after 15 seconds out of sight, and the sites are opened one after another. With 30, the first ones have been asleep for a while.
+
+### What a page costs to open
+
+The sites of the list once more, one after another in one tab, in turns with Chrome, on two machines. What arrived from the network was counted until 8 seconds after the page was there. *Loaded* is when the page itself says that everything is there; a page that did not say so counts with 30 seconds. Six of the forty sites are left out, because one of the browsers or both got a question for humans instead of the page: Reddit, eBay, The New York Times, Etsy, npm and Stack Overflow.
+
+| | Bebrow | Chrome |
+|---|--:|--:|
+| All 34 sites: data | **138 and 139 MB** | 155 and 157 MB |
+| All 34 sites: requests | **5,000 and 5,610** | 7,443 and 7,921 |
+| All 34 sites: loaded, added up | **56 and 56 s** | 116 and 121 s |
+| The site in the middle: loaded | 1.2 and 1.1 s | 1.1 and 1.1 s |
+| The site in the middle: first text or picture | 486 and 508 ms | 490 and 484 ms |
+
+The difference comes from pages with many ads:
+
+| Middle of two visits | Bebrow | Chrome |
+|---|--:|--:|
+| weather.com | 6.0 MB, 193 requests | 11.6 MB, 812 requests |
+| yahoo.com | 3.2 MB, 207 requests | 7.0 MB, 697 requests |
+| theguardian.com | 1.5 MB, 132 requests | 3.0 MB, 317 requests |
+| bbc.com | 2.5 MB, 117 requests | 4.2 MB, 413 requests |
+| imdb.com | 3.2 MB, 85 requests | 4.8 MB, 383 requests |
+
+On pages without ads there is nothing to save, and Bebrow is no faster than Chrome there. Compared site by site, the first text or picture came 20 and 44 ms later in Bebrow (the middle value on each machine).
+
+### Do the sites look right?
+
+Forty popular sites were opened in Bebrow and in Chrome on the same machine and compared by picture, length of the page and number of pictures.
+
+| | Sites |
+|---|---|
+| The same in both, apart from ads | 32 |
+| Refused GitHub's machine in both | Reddit, eBay |
+| Asked for a proof of being human in Bebrow only | The New York Times, Etsy |
+| Asked for it in Chrome only | Medium, npm |
+| Did not answer the measuring program in time | CNN in Chrome, and IMDb in Bebrow. IMDb was the same in both on a second try |
+
+Who gets such a question changes from visit to visit. It came in Bebrow with blocking on and off.
+
+### Do films play?
+
+One of the tests opens real pages on Windows. A film in H.264 with AAC sound played, and so did the public [Widevine sample of dash.js](https://reference.dashif.org/dash.js/latest/samples/drm/widevine.html), with its keys. Netflix and Spotify were tried by hand on 28 December 2026, on one PC with one account each, and both worked, as did signing in to Google. Other services with an account, YouTube among them, were not tried.
+
+### Made-up pages
+
+Thirty pages from [testsite.py](../shared/testsite.py) that play news sites, shops, dashboards and documentation, with ads that ask for the addresses of real ad networks. They are lighter than real sites and the same every time.
+
+| | Bebrow | Chrome |
+|---|--:|--:|
+| Memory, 10 tabs | **313 MB** | 808 MB |
+| Memory, 30 tabs | **383 MB** | 1,575 MB |
+| Idle CPU, 10 tabs | **1.1%** | 3.1% |
+| Idle CPU, 30 tabs | **2.8%** | 5.8% |
+
+## Where Bebrow loses
+
+- **A sleeping tab has to load again** when you come back to it. That takes as long as opening the page, and what you had typed into a search field is gone. (Tabs with unsent text do not sleep.) In Chrome, the tab is there at once.
+- **Chrome can sleep tabs too.** Its Memory Saver was left as it is after installing. Somebody who sets it to "maximum" gets a smaller difference.
+- **The engine is the same family.** A single page costs about as much in Bebrow as in Chrome. What Bebrow saves comes from sleeping tabs and blocked ads.
+- **The very first start after switching on** varies a lot in both programs: see the brackets.
+
+## What these numbers are not
+
+- The machines are virtual ones at GitHub (Windows Server 2025, 2 processor cores, no graphics card). An ordinary PC is faster, and Windows 11 may behave differently in details.
+- Real sites change from hour to hour and show different ads and questions to different visitors. That is why there are three machines and brackets.
+- Nobody was signed in anywhere, and no video was playing.
+
+## Run it yourself
+
+On a Windows computer that can be thrown away, because it changes the hosts file, as administrator:
+
+```
+python -m pip install psutil pillow
+python windows\bench\bench.py start --bebrow path\to\Bebrow.exe --out results
+python windows\bench\bench.py memory --bebrow path\to\Bebrow.exe --out results
+python windows\bench\bench.py real --bebrow path\to\Bebrow.exe --out results
+```

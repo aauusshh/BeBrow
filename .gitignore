@@ -1,0 +1,35 @@
+# Build output
+bin/
+obj/
+out/
+dist/
+build/
+*.user
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Browsing data and keys must never be committed
+profile/
+cache/
+session/
+filters/
+library.db*
+settings.json
+*.damaged
+*.pem
+*.pfx
+*.key
+
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vs/
+.vscode/

@@ -1,0 +1,22 @@
+{
+"about": "Cases that the sleep rules must answer the same way in every version of Bebrow. Times are seconds, now is 10000. idle: how long ago the tab was used. to: what each tab should become, all others stay.",
+"config": {"freeze_after": 60, "discard_after": 600, "live_limit": 5, "limit_grace": 15, "busy_after": 20},
+"cases": [
+{"name": "nothing happens to recent tabs", "tabs": [{"id": 1, "idle": 5}, {"id": 2, "idle": 30}], "to": {}},
+{"name": "an idle tab is frozen", "tabs": [{"id": 1, "idle": 61}], "to": {"1": "frozen"}},
+{"name": "a frozen tab stays frozen", "tabs": [{"id": 1, "idle": 61, "level": "frozen"}], "to": {}},
+{"name": "a frozen tab is discarded later", "tabs": [{"id": 1, "idle": 601, "level": "frozen"}], "to": {"1": "asleep"}},
+{"name": "timers can be longer", "config": {"freeze_after": 1000, "discard_after": 2000}, "tabs": [{"id": 1, "idle": 601}], "to": {}},
+{"name": "longer timers still end", "config": {"freeze_after": 1000, "discard_after": 2000}, "tabs": [{"id": 1, "idle": 1001}], "to": {"1": "frozen"}},
+{"name": "the limit takes the least recently used first", "tabs": [{"id": 0, "idle": 20}, {"id": 1, "idle": 21}, {"id": 2, "idle": 22}, {"id": 3, "idle": 23}, {"id": 4, "idle": 24}, {"id": 5, "idle": 25}, {"id": 6, "idle": 26}, {"id": 7, "idle": 27}], "to": {"7": "asleep", "6": "asleep", "5": "asleep"}},
+{"name": "over the limit but just left is only paused", "tabs": [{"id": 0, "idle": 0}, {"id": 1, "idle": 1}, {"id": 2, "idle": 2}, {"id": 3, "idle": 3}, {"id": 4, "idle": 4}, {"id": 5, "idle": 5}], "to": {"5": "frozen"}},
+{"name": "protected tabs count towards the limit", "tabs": [{"id": 0, "idle": 50, "keep": ["pinned"]}, {"id": 1, "idle": 50, "keep": ["pinned"]}, {"id": 2, "idle": 50, "keep": ["pinned"]}, {"id": 3, "idle": 50, "keep": ["pinned"]}, {"id": 4, "idle": 40}, {"id": 5, "idle": 30}, {"id": 6, "idle": 0, "keep": ["visible"]}], "to": {"4": "asleep", "5": "asleep"}},
+{"name": "the limit cannot be met when everything is protected", "tabs": [{"id": 0, "idle": 9999, "keep": ["audio"]}, {"id": 1, "idle": 9999, "keep": ["audio"]}, {"id": 2, "idle": 9999, "keep": ["audio"]}, {"id": 3, "idle": 9999, "keep": ["audio"]}, {"id": 4, "idle": 9999, "keep": ["audio"]}, {"id": 5, "idle": 9999, "keep": ["audio"]}, {"id": 6, "idle": 9999, "keep": ["audio"]}], "to": {}},
+{"name": "sleeping tabs do not count", "tabs": [{"id": 0, "idle": 5000, "level": "asleep"}, {"id": 1, "idle": 5000, "level": "asleep"}, {"id": 2, "idle": 5000, "level": "asleep"}, {"id": 3, "idle": 1}, {"id": 4, "idle": 1}, {"id": 5, "idle": 1}, {"id": 6, "idle": 1}, {"id": 7, "idle": 1}], "to": {}},
+{"name": "a busy background tab is paused", "tabs": [{"id": 1, "idle": 30, "busy": 25}], "to": {"1": "frozen"}},
+{"name": "a short burst is fine", "tabs": [{"id": 1, "idle": 30, "busy": 5}], "to": {}},
+{"name": "the busy rule can be off", "config": {"busy_after": null}, "tabs": [{"id": 1, "idle": 30, "busy": 25}], "to": {}},
+{"name": "the memory budget frees the oldest until it fits", "config": {"freeze_after": 1000000, "discard_after": 1000000, "memory_budget": 650}, "tabs": [{"id": 1, "idle": 50, "memory": 300}, {"id": 2, "idle": 40, "memory": 300}, {"id": 3, "idle": 30, "memory": 300}], "to": {"1": "asleep"}},
+{"name": "switched off means off", "config": {"enabled": false}, "tabs": [{"id": 1, "idle": 1000000}], "to": {}}
+]
+}

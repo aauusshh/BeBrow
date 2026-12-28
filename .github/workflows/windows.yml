@@ -1,0 +1,62 @@
+# Builds Bebrow for Windows and tests it on a real one: the rules, the browser with its engine, and installing and removing.
+name: Windows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["windows/**", "shared/**"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet test windows/Tests/Core -c Release --nologo
+      - run: windows/tools/build.ps1 -Out build
+        shell: pwsh
+      - run: dotnet publish windows/Tests/App -c Release -r win-x64 -o build/tests --nologo -v q
+      - uses: actions/upload-artifact@v4
+        with: { name: installer, path: build/BebrowSetup.exe, retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tests
+          path: |
+            build/tests/BebrowTests.exe
+            build/x64/Bebrow.exe
+            build/payload/all/lists
+          retention-days: 1
+  browser:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: tests, path: t }
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory run | Out-Null
+          Copy-Item t\tests\BebrowTests.exe, t\x64\Bebrow.exe run; Copy-Item t\payload\all\lists run\lists -Recurse
+          windows/Tests/browser.ps1 -Program run\BebrowTests.exe -Part "${{ matrix.part }}/4" -Out results
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "browser-${{ matrix.part }}", path: results, retention-days: 7 }
+  install:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installer }
+      - shell: pwsh
+        run: windows/Tests/install.ps1 -Setup BebrowSetup.exe -Out results
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: install, path: results, retention-days: 7 }

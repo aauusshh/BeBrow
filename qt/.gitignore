@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+*.spec.bak
+.pytest_cache/
+.ruff_cache/
+
+# Browsing data must never be committed
+profile/
+cache/
+session/
+filters/
+library.db*
+settings.json
+*.damaged
+
+# Benchmarks and local files
+bench/out/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Remove Bebrow completely</AssemblyName>
+    <RootNamespace>Bebrow.Remove</RootNamespace>
+    <ApplicationManifest>..\App\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\App\bebrow.ico</ApplicationIcon>
+    <AssemblyTitle>Remove Bebrow completely</AssemblyTitle>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+  <Import Project="..\Native.props" />
+  <PropertyGroup>
+    <!-- Opened once in a lifetime, so small matters more than fast. -->
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\shared\icons.json" LogicalName="icons.json" />
+    <ProjectReference Include="..\Install\Bebrow.Install.csproj" />
+  </ItemGroup>
+</Project>

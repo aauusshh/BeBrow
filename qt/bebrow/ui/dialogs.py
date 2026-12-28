@@ -1,0 +1,574 @@
+"""Settings, per-site choices and clearing data."""
+
+from __future__ import annotations
+
+import sqlite3
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from PySide6.QtCore import Qt, qVersion
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWebEngineCore import qWebEngineChromiumSecurityPatchVersion, qWebEngineChromiumVersion
+from PySide6.QtWidgets import (
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from bebrow import APP_NAME, TAGLINE, __version__, other_browsers, spelling
+from bebrow.blocking import LISTS, list_version
+from bebrow.settings import SEARCH_ENGINES
+from bebrow.ui import theme
+from bebrow.ui.parts import Check, Combo, DoubleSpin, LiveTabs, Spin, label, plain_buttons
+
+if TYPE_CHECKING:
+    from bebrow.ui.window import Window
+
+
+class SettingsDialog(QDialog):
+    """Every change applies at once. There is nothing to save or forget to save."""
+
+    def __init__(self, window: Window) -> None:
+        super().__init__(window)
+        self.setWindowTitle("Settings")
+        self.resize(640, 560)
+        self._window = window
+        self._ctx = window.context
+        self._s = window.context.settings
+        box = QVBoxLayout(self)
+        tabs = QTabWidget()
+        tabs.setDocumentMode(True)
+        box.addWidget(tabs)
+        for name, build in (
+            ("General", self._general),
+            ("Tabs and memory", self._sleeping),
+            ("Blocking and privacy", self._privacy),
+            ("Sites", self._sites),
+            ("About", self._about),
+        ):
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            inner = QWidget()
+            lay = QVBoxLayout(inner)
+            lay.setSpacing(9)
+            lay.setContentsMargins(14, 16, 14, 14)
+            build(lay)
+            lay.addStretch()
+            scroll.setWidget(inner)
+            tabs.addTab(scroll, name)
+        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        close.rejected.connect(self.reject)
+        plain_buttons(close)
+        box.addWidget(close)
+
+    # -- builders -----------------------------------------------------------------
+
+    def _check(self, lay: QVBoxLayout, name: str, text: str, note: str = "") -> Check:
+        b = Check(text)
+        b.setChecked(self._s[name])
+        b.toggled.connect(lambda on: self._s.__setitem__(name, on))
+        lay.addWidget(b)
+        if note:
+            self._note(lay, note, 27)
+        return b
+
+    @staticmethod
+    def _note(lay: QVBoxLayout, text: str, indent: int = 0) -> None:
+        n = label(text, "soft", True)
+        n.setContentsMargins(indent, 0, 0, 4)
+        lay.addWidget(n)
+
+    def _choice(self, name: str, options: list[tuple[str, str]]) -> Combo:
+        b = Combo()
+        for key, text in options:
+            b.addItem(text, key)
+        b.setCurrentIndex(b.findData(self._s[name]))
+        b.currentIndexChanged.connect(lambda _i: self._s.__setitem__(name, b.currentData()))
+        return b
+
+    def _number(self, name: str, low: float, high: float, suffix: str, decimals: int = 0) -> QWidget:
+        b: Any = DoubleSpin() if decimals else Spin()
+        if decimals:
+            b.setDecimals(decimals)
+        b.setRange(low, high)
+        b.setValue(self._s[name])
+        b.setSuffix(suffix)
+        b.valueChanged.connect(lambda v: self._s.__setitem__(name, v))
+        return b
+
+    @staticmethod
+    def _form(lay: QVBoxLayout) -> QFormLayout:
+        f = QFormLayout()
+        f.setHorizontalSpacing(18)
+        f.setVerticalSpacing(10)
+        f.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        f.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
+        lay.addLayout(f)
+        return f
+
+    # -- pages ----------------------------------------------------------------------
+
+    def _general(self, lay: QVBoxLayout) -> None:
+        f = self._form(lay)
+        f.addRow(
+            "Appearance",
+            self._choice("theme", [("system", "Same as this computer"), ("light", "Light"), ("dark", "Dark")]),
+        )
+        f.addRow("Tabs", self._choice("tab_layout", [("top", "Along the top"), ("side", "Down the side")]))
+        f.addRow(
+            "When Bebrow starts",
+            self._choice("startup", [("restore", "Bring back the tabs from last time"), ("new_tab", "Open a new tab")]),
+        )
+        engine = self._choice("search_engine", [(k, v[0]) for k, v in SEARCH_ENGINES.items()])
+        f.addRow("Search with", engine)
+        custom = QLineEdit(self._s["custom_search_url"])
+        custom.setPlaceholderText("https://example.org/search?q=%s")
+        custom.setMinimumWidth(300)
+        custom.textChanged.connect(lambda t: self._s.__setitem__("custom_search_url", t.strip()))
+        f.addRow("Custom address", custom)
+        engine.currentIndexChanged.connect(lambda _i: f.setRowVisible(custom, engine.currentData() == "custom"))
+        f.setRowVisible(custom, engine.currentData() == "custom")
+        self._check(lay, "bookmarks_bar", "Show bookmarks in a bar under the address")
+        self._check(lay, "show_tab_cost", "Show memory use on each tab")
+        self._check(lay, "ask_download_location", "Ask where to save each download")
+        words = ", ".join(spelling.found)
+        check = self._check(
+            lay,
+            "spellcheck",
+            "Check spelling while you type",
+            f"Languages: {words}" if words else "There are no spelling dictionaries for Qt WebEngine on this computer.",
+        )
+        check.setEnabled(bool(words))
+        row = QHBoxLayout()
+        folder = label(self._ctx.downloads.folder(), "soft")
+        change = QPushButton("Change folder…")
+
+        def pick() -> None:
+            chosen = QFileDialog.getExistingDirectory(self, "Download folder", self._ctx.downloads.folder())
+            if chosen:
+                self._s["download_dir"] = chosen
+                folder.setText(chosen)
+
+        change.clicked.connect(pick)
+        row.addWidget(label("Downloads go to"))
+        row.addWidget(folder, 1)
+        row.addWidget(change)
+        lay.addLayout(row)
+
+    def _sleeping(self, lay: QVBoxLayout) -> None:
+        self._check(
+            lay, "sleep_enabled", "Put unused tabs to sleep",
+            "First a tab is paused, which stops its scripts and costs nothing to undo. Later its memory is freed, "
+            "and it reloads when you come back.",
+        )  # fmt: skip
+        f = self._form(lay)
+        f.addRow("Tabs kept live", LiveTabs(self._s))
+        f.addRow("Pause after", self._number("freeze_minutes", 0.1, 1440, " min", 1))
+        f.addRow("Free memory after", self._number("discard_minutes", 0.1, 1440, " min", 1))
+        f.addRow("Memory budget for tabs", self._number("memory_budget_mb", 0, 262144, " MB (0 for none)"))
+        self._note(
+            lay,
+            "You can open as many tabs as you like. Beyond the number kept live, the ones used longest ago go to sleep. "
+            "A higher number means less reloading and more memory. The times count beside it: a tab that nobody uses "
+            "goes to sleep after its time, also when there is no limit.",
+        )
+        self._check(
+            lay, "quiet_busy_tabs", "Pause background tabs that keep the processor busy",
+            "A hidden tab that uses more than 15% of a core for 20 seconds is paused.",
+        )  # fmt: skip
+        f2 = self._form(lay)
+        f2.addRow(
+            "Battery mode",
+            self._choice("battery_mode", [("auto", "On when running on battery"), ("on", "Always on"), ("off", "Off")]),
+        )
+        self._note(
+            lay, "Battery mode pauses tabs after 30 seconds, frees them after 5 minutes and keeps at most 3 live."
+        )
+        self._note(
+            lay,
+            "These never sleep: the tab you are looking at, pinned tabs, and tabs that are playing sound, in a call, "
+            "downloading, holding text you have not sent or files you gave them, or allowed to notify you.",
+        )
+
+    def _privacy(self, lay: QVBoxLayout) -> None:
+        self._check(lay, "blocking", "Block ads and trackers", f"{self._ctx.blocker.rules:,} rules in use.")
+        self._check(
+            lay, "block_cookie_notices", "Also hide cookie notices",
+            "Downloads one more list. Hiding a notice does not answer it, and a few sites stop scrolling without it.",
+        )  # fmt: skip
+        self._check(
+            lay,
+            "block_third_party_cookies",
+            "Block cookies from other sites",
+            "Stops most cross-site tracking. Some embedded log-ins need it off for that site.",
+        )
+        self._check(
+            lay, "javascript", "Allow JavaScript", "Turning this off breaks many sites. You can allow it per site."
+        )
+        self._check(
+            lay,
+            "sound_needs_click",
+            "No sound before you click or type on a page",
+            "Stops videos that start talking by themselves. Applies to pages you open from now on.",
+        )
+        self._check(
+            lay,
+            "lite_mode",
+            "Lite mode everywhere",
+            "No autoplay, no web fonts, and large pictures load only when you click them.",
+        )
+        f = self._form(lay)
+        f.addRow("Large picture means over", self._number("lite_image_kb", 10, 10000, " KB"))
+        self._check(
+            lay, "auto_update_lists", "Update filter lists automatically",
+            "Every four days, straight from the list makers. This is the only thing Bebrow downloads on its own.",
+        )  # fmt: skip
+        row = QHBoxLayout()
+        update = QPushButton("Update lists now")
+        when = self._ctx.updater.last_update()
+        state = label(
+            "Last update: "
+            + (
+                datetime.fromtimestamp(when).strftime("%d %b %Y, %H:%M")
+                if when
+                else "using the lists that came with Bebrow"
+            ),
+            "soft",
+            True,
+        )
+        self._ctx.updater.status.connect(state.setText)
+        update.clicked.connect(self._ctx.updater.update_now)
+        row.addWidget(update)
+        row.addWidget(state, 1)
+        lay.addLayout(row)
+        clear = QPushButton("Clear browsing data…")
+        clear.clicked.connect(self._window.clear_data)
+        lay.addWidget(clear, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def _sites(self, lay: QVBoxLayout) -> None:
+        self._note(
+            lay, "Choices you made for single sites. Pick one and press Forget to go back to the normal settings."
+        )
+        listing = QListWidget()
+        listing.setMinimumHeight(260)
+        listing.setWordWrap(True)
+        words = {
+            "javascript": "JavaScript",
+            "blocking": "blocking",
+            "lite": "lite mode",
+            "never_sleep": "stays awake",
+            "zoom": "zoom",
+        }
+
+        def fill() -> None:
+            listing.clear()
+            for host, choices in sorted(self._s.sites().items()):
+                bits = []
+                for k, v in choices.items():
+                    bits.append(
+                        f"zoom {v:.0%}"
+                        if k == "zoom"
+                        else words[k]
+                        if k == "never_sleep" and v
+                        else f"{words[k]} {'on' if v else 'off'}"
+                    )
+                listing.addItem(f"{host}:  {', '.join(bits)}")
+            button.setEnabled(listing.count() > 0)
+            if not listing.count():
+                listing.addItem("None yet. The button left of the address bar has the choices for the site you are on.")
+                listing.item(0).setFlags(Qt.ItemFlag.NoItemFlags)
+
+        def forget() -> None:
+            item = listing.currentItem()
+            if item:
+                host = item.text().split(":")[0]
+                for key in list(self._s.sites().get(host, {})):
+                    self._s.set_site(host, key, None)
+                fill()
+
+        button = QPushButton("Forget")
+        fill()
+        button.clicked.connect(forget)
+        lay.addWidget(listing, 1)
+        lay.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def _about(self, lay: QVBoxLayout) -> None:
+        top = QHBoxLayout()
+        mark = QLabel()
+        mark.setPixmap(theme.app_icon().pixmap(48, 48))
+        names = QVBoxLayout()
+        names.setSpacing(2)
+        names.addWidget(label(f"{APP_NAME} {__version__}", "big"))
+        names.addWidget(label(TAGLINE))
+        top.addWidget(mark)
+        top.addSpacing(8)
+        top.addLayout(names, 1)
+        lay.addLayout(top)
+        self._note(
+            lay,
+            "Experimental software. Please do not use it for banking or anything you cannot afford to have go wrong.",
+        )
+        versions = [
+            f"Engine: Qt WebEngine, based on Chromium {qWebEngineChromiumVersion()} with security fixes up to {qWebEngineChromiumSecurityPatchVersion()}",
+            f"Qt {qVersion()}",
+        ]
+        for item in LISTS:
+            text = self._ctx.blocker.list_text(item.key)
+            if text:
+                versions.append(f"{item.title}: {list_version(text)}")
+        versions.append(f"Your data: {self._ctx.folder}")
+        n = label("\n".join(versions), "soft", True)
+        n.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        lay.addWidget(n)
+        self._note(
+            lay,
+            "Bebrow has no accounts and sends no usage data. Its own code is under the MIT licence. Qt and PySide6 are used under the LGPL.",
+        )
+        self._note(
+            lay,
+            "Bebrow does not update itself. Newer versions carry fixes for the engine: "
+            + ("download the latest build." if getattr(sys, "frozen", False) else "run python run.py --update."),
+        )
+        f = self._form(lay)
+        f.addRow(
+            "Graphics acceleration",
+            self._choice("hardware_acceleration", [("auto", "Automatic"), ("on", "On"), ("off", "Off")]),
+        )
+        self._note(lay, "Takes effect after a restart.")
+        lay.addSpacing(8)
+        gone = QPushButton("Remove Bebrow completely…")
+        gone.clicked.connect(start_remover)
+        lay.addWidget(gone, 0, Qt.AlignmentFlag.AlignLeft)
+        self._note(lay, "Shows everything Bebrow keeps on this computer, and deletes it if you agree.")
+
+
+def start_remover() -> None:
+    """In a program of its own, so that it can delete this one."""
+    me = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "bebrow"]
+    if sys.platform == "win32":
+        return
+    subprocess.Popen([*me, "--remove"], cwd=Path(__file__).resolve().parents[2], start_new_session=True)
+
+
+class PageDialog(QDialog):
+    """What a page wants to say or ask, clearly marked as coming from the page."""
+
+    def __init__(self, window: Window, kind: str, host: str, text: str, default: str, again: bool) -> None:
+        super().__init__(window)
+        self.setWindowTitle(f"Message from {host}")
+        box = QVBoxLayout(self)
+        box.setSpacing(10)
+        box.addWidget(label(f"{host} says:", "soft"))
+        words = label(text[:1500] + ("…" if len(text) > 1500 else ""), wrap=True)
+        words.setMinimumWidth(360)
+        box.addWidget(words)
+        self.answer = QLineEdit(default)
+        self.answer.setAccessibleName("Answer")
+        self.answer.setVisible(kind == "prompt")
+        box.addWidget(self.answer)
+        self.silence = Check("No more messages from this page")
+        self.silence.setVisible(again)
+        box.addWidget(self.silence)
+        buttons = QDialogButtonBox()
+        ok = buttons.addButton("OK", QDialogButtonBox.ButtonRole.AcceptRole)
+        ok.setProperty("primary", True)
+        ok.setDefault(True)
+        if kind != "alert":
+            buttons.addButton("Cancel", QDialogButtonBox.ButtonRole.RejectRole)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        box.addWidget(buttons)
+        self.setMaximumWidth(620)
+
+
+class SignInDialog(QDialog):
+    """For servers that ask for a name and password themselves, such as routers and test sites.
+    What is typed goes to the engine for this request and is kept nowhere."""
+
+    def __init__(self, window: Window, who: str, realm: str, encrypted: bool) -> None:
+        super().__init__(window)
+        self.setWindowTitle("Log in")
+        box = QVBoxLayout(self)
+        box.setSpacing(10)
+        box.addWidget(label(f"{who} asks for a name and password.", wrap=True))
+        if realm:
+            box.addWidget(label(f'It calls this area "{realm[:80]}".', "soft", True))
+        if not encrypted:
+            box.addWidget(
+                label(
+                    "This connection is not encrypted. Others on the network could read what you type.", "danger", True
+                )
+            )
+        self.name, self.password = QLineEdit(), QLineEdit()
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        form = QFormLayout()
+        form.addRow("Name", self.name)
+        form.addRow("Password", self.password)
+        box.addLayout(form)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
+        go = buttons.addButton("Log in", QDialogButtonBox.ButtonRole.AcceptRole)
+        go.setProperty("primary", True)
+        go.setDefault(True)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        plain_buttons(buttons)
+        box.addWidget(buttons)
+        self.setMinimumWidth(380)
+
+
+class BringOverDialog(QDialog):
+    """Bookmarks and history of another browser on this computer."""
+
+    def __init__(self, window: Window, from_file: Callable[[], None], home: Path | None = None) -> None:
+        super().__init__(window)
+        self._window = window
+        self.setWindowTitle("Bring over bookmarks")
+        box = QVBoxLayout(self)
+        box.setSpacing(8)
+        self.found = other_browsers.find(home or Path.home())[:8]
+        self.choices: list[QRadioButton] = []
+        buttons = QDialogButtonBox()
+        file = buttons.addButton("From a file…", QDialogButtonBox.ButtonRole.ResetRole)
+        file.clicked.connect(lambda: (self.reject(), from_file()))
+        self.bookmarks, self.history = Check("Bookmarks"), Check("History of the last 90 days")
+        self.bar = Check("Show them in a bar under the address")
+        if self.found:
+            box.addWidget(label("Bring over from", "strong"))
+            for b in self.found:
+                choice = QRadioButton(b.name)
+                choice.setChecked(not self.choices)
+                self.choices.append(choice)
+                box.addWidget(choice)
+            box.addSpacing(6)
+            for c in (self.bookmarks, self.bar, self.history):
+                c.setChecked(True)
+                box.addWidget(c)
+            self.bookmarks.toggled.connect(self.bar.setEnabled)
+            for c in (self.bookmarks, self.history):
+                c.toggled.connect(
+                    lambda _on: self.go.setEnabled(self.bookmarks.isChecked() or self.history.isChecked())
+                )
+            about = (
+                "Nothing changes there. Passwords and cookies stay where they are, and Bebrow does not look at them."
+            )
+            buttons.addButton("Cancel", QDialogButtonBox.ButtonRole.RejectRole)
+            self.go = buttons.addButton("Bring over", QDialogButtonBox.ButtonRole.AcceptRole)
+            self.go.setProperty("primary", True)
+            self.go.setDefault(True)
+        else:
+            box.addWidget(label("No other browser found", "strong"))
+            about = "Bebrow looks for Chrome, Edge, Firefox, Brave, Opera, Vivaldi and Chromium. Bookmarks also come from a file that any browser can export."
+            buttons.addButton("Close", QDialogButtonBox.ButtonRole.RejectRole)
+        note = label(about, "soft", True)
+        note.setMinimumWidth(400)
+        box.addWidget(note)
+        buttons.accepted.connect(self._bring)
+        buttons.rejected.connect(self.reject)
+        plain_buttons(buttons)
+        box.addWidget(buttons)
+
+    def _bring(self) -> None:
+        source = next(b for b, c in zip(self.found, self.choices, strict=True) if c.isChecked())
+        self.accept()
+        marks, pages = self.bookmarks.isChecked(), self.history.isChecked()
+        context, toast = self._window.context, self._window.area.toast
+        QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            found, seen = other_browsers.read(source, context.folder, time.time(), marks, pages)
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+        try:
+            m = context.library.import_bookmarks(found or [])
+            h = context.library.import_history(seen or [])
+        except sqlite3.Error:
+            toast.say("They could not be saved. The disk may be full.")
+            return
+        failed = [
+            w for w, asked, got in (("bookmarks", marks, found), ("history", pages, seen)) if asked and got is None
+        ]
+        came = [
+            f"{n:,} {one if n == 1 else many}"
+            for n, one, many in ((m, "bookmark", "bookmarks"), (h, "page of history", "pages of history"))
+            if n
+        ]
+        trouble = f"The {' and the '.join(failed)} could not be read" if failed else ""
+        if came:
+            toast.say(
+                f"{' and '.join(came)} came over from {source.name}" + (f". {trouble}." if trouble else ""), seconds=8
+            )
+        else:
+            toast.say(f"{trouble}. Close {source.name} and try again." if trouble else f"Nothing new in {source.name}")
+        if m and self.bar.isChecked():
+            context.settings["bookmarks_bar"] = True
+        for w in context.windows:
+            w.marks_changed()
+            if w.panel:
+                w.panel.refresh()
+
+
+class ClearDataDialog(QDialog):
+    def __init__(self, window: Window) -> None:
+        super().__init__(window)
+        self.setWindowTitle("Clear browsing data")
+        self._window = window
+        box = QVBoxLayout(self)
+        box.setSpacing(10)
+        self.since = Combo()
+        for text, seconds in (("Everything", 0), ("Last hour", 3600), ("Last day", 86400), ("Last week", 604800)):
+            self.since.addItem(text, seconds)
+        self.history = Check("History, download list and saved sessions")
+        self.cookies = Check("Cookies and log-ins")
+        self.cache = Check("Cached files")
+        self.history.setChecked(True)
+        self.cache.setChecked(True)
+        row = QHBoxLayout()
+        row.addWidget(label("Time range for history"))
+        row.addWidget(self.since)
+        row.addStretch()
+        box.addLayout(row)
+        for b in (self.history, self.cookies, self.cache):
+            box.addWidget(b)
+        box.addWidget(
+            label(
+                "Cookies and cached files are always cleared completely. Clearing cookies signs you out of sites.",
+                "soft",
+                True,
+            )
+        )
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
+        go = buttons.addButton("Clear", QDialogButtonBox.ButtonRole.AcceptRole)
+        go.setProperty("primary", True)
+        buttons.accepted.connect(self._clear)
+        buttons.rejected.connect(self.reject)
+        plain_buttons(buttons)
+        box.addWidget(buttons)
+
+    def _clear(self) -> None:
+        seconds = self.since.currentData()
+        cleared = self._window.context.clear_data(
+            self.history.isChecked(),
+            self.cookies.isChecked(),
+            self.cache.isChecked(),
+            time.time() - seconds if seconds else 0,
+        )
+        self.accept()
+        if not cleared:
+            self._window.area.toast.say("The history could not be cleared. The disk may be full.", seconds=8)

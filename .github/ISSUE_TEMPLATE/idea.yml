@@ -1,0 +1,14 @@
+name: Idea
+description: Something Bebrow could do
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: "What is annoying today?", description: "Start with the problem. The solution can come later." }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: "What would help?" }
+  - type: markdown
+    attributes:
+      value: "Out of scope: accounts, sync, telemetry, news, a password manager, and ways past certificate warnings."

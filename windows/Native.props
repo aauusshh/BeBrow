@@ -1,0 +1,23 @@
+<Project>
+  <!-- Programs for Windows, compiled ahead of time into one file that needs nothing installed. -->
+  <PropertyGroup>
+    <PublishAot>true</PublishAot>
+    <RuntimeIdentifiers>win-x64;win-arm64;win-x86</RuntimeIdentifiers>
+    <BebrowArch Condition="'$(RuntimeIdentifier)' == 'win-arm64'">arm64</BebrowArch>
+    <BebrowArch Condition="'$(RuntimeIdentifier)' == 'win-x86'">x86</BebrowArch>
+    <BebrowArch Condition="'$(BebrowArch)' == ''">x64</BebrowArch>
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <StackTraceSupport>true</StackTraceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <UseWindowsThreadPool>true</UseWindowsThreadPool>
+    <ControlFlowGuard>Guard</ControlFlowGuard>
+    <CETCompat>true</CETCompat>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Windows looks for the libraries a program names in the program's own folder first. For an installer that is the
+         download folder, where a web page may have put a file named like one of them. So: only Windows' own folder. -->
+    <LinkerArg Include="/DEPENDENTLOADFLAG:0x800" />
+  </ItemGroup>
+</Project>
