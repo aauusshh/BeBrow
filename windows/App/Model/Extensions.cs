@@ -342,7 +342,7 @@ sealed class Extensions(Browser b)
     /// has to do is to leave the file alone, and to see afterwards what came.</summary>
     public bool TakenByEngine(Tab t, string url)
     {
-        if (t.Private || !b.Engine.Extensions || t.Host != Store || !Address.Host(url).EndsWith(".googleusercontent.com", StringComparison.Ordinal) && !Address.Host(url).EndsWith(".google.com", StringComparison.Ordinal)) return false;
+        if (t.Private || !b.Engine.Extensions || t.Host != Store || !url.Split('?')[0].EndsWith(".crx", StringComparison.OrdinalIgnoreCase) && !Address.Host(url).EndsWith(".google.com", StringComparison.Ordinal)) return false;
         Watch(t.Window);
         return true;
     }

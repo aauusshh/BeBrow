@@ -945,7 +945,9 @@ sealed unsafe class Page : IDisposable
         {
             char* u;
             o->get_Uri(&u);
-            if (EngineTakes(Com.Take(u))) { Com.Release(o); return; }
+            var from = Com.Take(u);
+            Note($"download {from}");
+            if (EngineTakes(from)) { Com.Release(o); return; }
         }
         a->put_Handled(1); // Bebrow has its own list
         char* p;

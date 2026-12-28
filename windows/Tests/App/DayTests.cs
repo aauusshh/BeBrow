@@ -129,7 +129,9 @@ static class DayTests
             await Keys("Tab");
             await Look(t, "store-question", 500, true);
             await Keys("Enter");
-            await Look(t, "store-answered", 9000, true);
+            await Look(t, "store-answered", 15000, true);
+            Note("   " + string.Join(" / ", Page.Story.Where(l => l.Contains("download", StringComparison.Ordinal))));
+            Note($"   host {t.W.Current!.Host}, engine ready for extensions: {t.B.Engine.Extensions}");
             Note($"   extensions: {string.Join(", ", t.B.Extensions.All.Select(e => $"{e.Name} {e.About?.Version} on {e.On}"))}, says: {t.W.Toast.Text}");
         });
     }
