@@ -55,7 +55,8 @@ The logo is our own: a letter b made of the two things Bebrow shows on a tab, th
 - **Look-alike addresses are shown in their technical form.** Names in one foreign alphabet under a matching ending stay readable.
 - **Warning pages are our own**, drawn by the program and not by a web page. For a bad certificate there is an explanation and a way back, and no way past.
 - **No sound before a click.** Qt lets every page play sound at once. Chrome does not, and neither does Bebrow. It can be switched off.
-- **Permission answers last until the browser closes.** Nothing is granted silently or for good.
+- **Permission answers last until the browser closes**, unless the person chose "Always allow" or "Always block" (new in 0.3). Only for sites with encryption, and never for the screen.
+- **Extensions lie in a folder of Bebrow's own** and are handed to the engine at every start, because it forgets them. The places of the engine's data have to be set while it is made: set afterwards, as before 0.3, it crashes with the first extension.
 - **The new tab page is part of the window**, not a web page, so it costs next to nothing.
 - **No password saving.** Use a password manager of your choice next to it.
 - **A folder and a Python start command, not an installer.** Installers need signing certificates that cost money and carry a name. The GitHub build makes unsigned folders.

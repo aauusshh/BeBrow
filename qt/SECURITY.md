@@ -7,7 +7,8 @@ Bebrow is experimental. Please do not use it for banking, health records or anyt
 - Web pages run in Chromium's sandbox. Bebrow will not start without it, and it drops any switch that would turn it off.
 - Every site gets its own process, embedded frames included.
 - There is no way past a certificate error.
-- Camera, microphone, location, notifications, reading the clipboard and screen sharing ask, and the answer lasts until you close Bebrow.
+- Camera, microphone, location, notifications, reading the clipboard and screen sharing ask, and the answer lasts until you close Bebrow. "Always allow" keeps it, for sites with encryption only, never in private windows and never for the screen.
+- An extension can see what its rights allow. Bebrow asks before it adds one and says what that is. It does not check a signature here, nor what the extension does.
 - A page opened from your disk cannot read your other files unless you allow it for that page.
 - Links that open other programs ask first. Addresses that imitate another site by foreign letters or a name before an @ are shown for what they are.
 

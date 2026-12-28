@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote_plus
 
-from PySide6.QtCore import QDate, QLocale, QPoint, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QDate, QEvent, QLocale, QPoint, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtNetwork import QAuthenticator
 from PySide6.QtPrintSupport import QPrintDialog, QPrinter
@@ -37,7 +37,9 @@ from PySide6.QtWidgets import (
 )
 
 from bebrow import APP_NAME, bookmarks_file, tidy
-from bebrow.settings import SEARCH_ENGINES, site_key
+from bebrow.context import RIGHT_NAMES
+from bebrow.extensions import add_with_question
+from bebrow.settings import SEARCH_ENGINES, may_keep, site_key
 from bebrow.sleep import Level
 from bebrow.storage import Entry
 from bebrow.tab import Tab
@@ -47,7 +49,7 @@ from bebrow.ui.bookmarks import BookmarkBar, EditBookmark
 from bebrow.ui.panel import Panel
 from bebrow.ui.parts import FindBar, InfoBar, NewTab, Notice, TabSearch, Toast, label, tip, tool
 from bebrow.ui.tabstrip import TabStrip
-from bebrow.urls import display_url, human_bytes, is_local, parse_input, shown_host, site_of
+from bebrow.urls import display_url, human_bytes, is_local, origin_of, parse_input, shown_host, site_of
 
 if TYPE_CHECKING:
     from bebrow.context import Context
@@ -307,6 +309,10 @@ class Window(QMainWindow):
         if MAC:
             on("Ctrl+Q", self.ask_quit)
         on("F9", self.toggle_reader)
+        on("F7", self.toggle_caret)
+        on("Ctrl+Shift+L", self.show_hints)
+        on("Ctrl+Shift+U", self.read_aloud)
+        on("Ctrl+Shift+H", self.headings)
         on("F11", self.toggle_full_screen)
         on("Esc", self._escape)
         on("Ctrl+P", self.print_page)
@@ -844,6 +850,8 @@ class Window(QMainWindow):
             self._keep_open()
         elif self.findbar.isVisible():
             self.findbar.close_bar()
+        elif self.current and self.current.aloud:
+            self.current.steer("stop")
         elif self.current and self.current.loading:
             self.current.stop()
 
@@ -955,6 +963,15 @@ class Window(QMainWindow):
         switch("Allow JavaScript", s.javascript_on(t.host), "javascript", s["javascript"])
         switch("Lite mode (no autoplay, web fonts or large pictures)", s.lite_on(t.host), "lite", s["lite_mode"])
         switch("Never put this site to sleep", s.site(t.host, "never_sleep") is True, "never_sleep", False)
+        if s["dark_pages"]:
+            switch("Dark page", s.site(t.host, "dark") is not False, "dark", True)
+        origin = origin_of(t.url)
+        kept = {} if self.private else s.rights().get(origin, {})
+        if kept:
+            menu.addSeparator()
+            for name, yes in kept.items():
+                text = f"{'Always' if yes else 'Never'} allowed: {name}. Ask again next time"
+                menu.addAction(text, lambda n=name: self._forget_kept(origin, n))
         granted = [p for p in t.profile.listPermissionsForOrigin(t.url) if p.state() != QWebEnginePermission.State.Ask]
         if granted:
             menu.addSeparator()
@@ -968,6 +985,11 @@ class Window(QMainWindow):
             for h, n in sorted(t.blocked_hosts.items(), key=lambda x: -x[1])[:25]:
                 sub.addAction(f"{h}  ({n})").setEnabled(False)
         menu.exec(self.b_site.mapToGlobal(QPoint(0, self.b_site.height() + 3)))
+
+    def _forget_kept(self, origin: str, name: str) -> None:
+        self.context.settings.set_right(origin, name, None)
+        if name == "notifications":
+            self.context.may_notify.discard(QUrl(origin).host())
 
     def _forget_answer(self, permission: QWebEnginePermission) -> None:
         if permission.permissionType() == Ask.Notifications:
@@ -1000,16 +1022,38 @@ class Window(QMainWindow):
         self._question = p
         word = PERMISSION_WORDS.get(p.permissionType(), "use " + p.permissionType().name)
 
-        def answer(yes: bool) -> None:
+        names = RIGHT_NAMES.get(p.permissionType(), ())
+        origin = origin_of(p.origin())
+
+        def answer(yes: bool, always: bool = False) -> None:
             if p in t.permissions:
                 t.permissions.remove(p)
+                for name in names if always else ():
+                    self.context.settings.set_right(origin, name, yes)
                 p.grant() if yes else p.deny()
                 if yes and p.permissionType() == Ask.Notifications:
                     self.context.may_notify.add(p.origin().host())
             self._show_question()
 
+        what = f"{shown_host(p.origin())} wants to {word}."
+
+        def block() -> None:
+            answer(False)
+            self.area.toast.say("Blocked until you close Bebrow", "Always block", never, 8)
+
+        def never() -> None:
+            for name in names:
+                self.context.settings.set_right(origin, name, False)
+
+        if names and may_keep(origin) and not self.private:
+            allow = [
+                ("Allow this time", lambda: answer(True), False),
+                ("Always allow", lambda: answer(True, True), False),
+            ]
+            self.infobar.ask(what, [("Block", block, False), *allow])
+            return
         self.infobar.ask(
-            f"{shown_host(p.origin())} wants to {word}. Your answer lasts until you close Bebrow.",
+            f"{what} Your answer lasts until you close Bebrow.",
             [("Block", lambda: answer(False), False), ("Allow", lambda: answer(True), False)],
         )
 
@@ -1131,13 +1175,114 @@ class Window(QMainWindow):
         elif step < 0:
             new = next((z for z in reversed(self.ZOOMS) if z < now - 0.01), now)
         else:
-            new = 1.0
+            new = t.usual_zoom
         t.set_zoom(new)
-        self.area.toast.say(f"Zoom {new:.0%}", "Reset" if new != 1 else "", lambda: self.zoom(0), 2)
+        self.area.toast.say(f"Zoom {new:.0%}", "Reset" if new != t.usual_zoom else "", lambda: self.zoom(0), 2)
 
     def toggle_reader(self) -> None:
         if self.current:
             self.current.toggle_reader(lambda: self.area.toast.say("No article was found on this page"))
+
+    def toggle_caret(self) -> None:
+        if self.current and self.current.page:
+            on = self.current.toggle_caret()
+            self.area.toast.say("Text cursor on. F7 switches it off." if on else "Text cursor off")
+
+    def show_hints(self) -> None:
+        t = self.current
+        if not t or not t.page:
+            return
+
+        def done(answer: str) -> None:
+            if answer == "none":
+                self.area.toast.say("There is nothing to press on this page")
+            elif answer:
+                self.new_tab(QUrl(answer), background=True, after=t)
+
+        t.show_hints(done)
+
+    def read_aloud(self) -> None:
+        t = self.current
+        if not t or not t.page:
+            return
+        if t.aloud:
+            t.steer("stop")
+            return
+
+        def ended(how: str) -> None:
+            self._reading = False
+            self.infobar.hide()
+            self._show_question()
+            if how == "voice":
+                self.area.toast.say("This computer has no voice that can read aloud", seconds=8)
+
+        t.read_aloud(ended)
+        self._reading = True
+        self.infobar.ask(
+            "Reading aloud",
+            [
+                ("Back", lambda: t.steer("back"), False),
+                ("Pause or go on", lambda: t.steer("pause"), False),
+                ("Next", lambda: t.steer("next"), False),
+                ("Stop", lambda: t.steer("stop"), False),
+            ],
+        )
+
+    def headings(self) -> None:
+        t = self.current
+        if not t or not t.page:
+            return
+
+        def show(found: list[tuple[int, str]]) -> None:
+            if not found:
+                self.area.toast.say("This page has no headings")
+                return
+            menu = QMenu(self)
+            for i, (level, text) in enumerate(found[:60]):
+                short = (text if len(text) < 70 else text[:68] + "…").replace("&", "&&")
+                menu.addAction("    " * (level - 1) + short, lambda i=i: t.go_to_heading(i))
+            menu.exec(self.area.mapToGlobal(QPoint(16, 8)))
+
+        t.headings(show)
+
+    # -- extensions ----------------------------------------------------------------------
+
+    def ask_extension(self, x: Any) -> bool:
+        box = QMessageBox(self)
+        box.setWindowTitle("Add this extension?")
+        box.setText(f"{x.name} {x.version}".strip())
+        able = "".join(f"\n•  {r[0].upper()}{r[1:]}" for r in x.rights[:8])
+        box.setInformativeText(
+            (x.about[:300] + "\n\n" if x.about else "")
+            + (f"It will be able to:{able}" if able else "It asks for no special rights.")
+            + "\n\nAdd it only if you know who made it. Bebrow did not check what it does."
+        )
+        yes = box.addButton("Add it", QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole))
+        box.exec()
+        return box.clickedButton() is yes
+
+    def open_extension(self, x: Any, options: bool = False) -> None:
+        """What lies behind its button, in a tab: the engine has no window of its own for it."""
+        url = x.options if options else x.popup
+        if not url.isEmpty():
+            self.new_tab(url, after=self.current)
+
+    def _fill_extensions(self, menu: QMenu) -> None:
+        for x in self.context.extensions.all:
+            if x.on and not x.popup.isEmpty():
+                menu.addAction(x.name.replace("&", "&&"), lambda x=x: self.open_extension(x))
+        if not menu.isEmpty():
+            menu.addSeparator()
+        menu.addAction("Add or remove extensions…", lambda: self.open_settings("Extensions"))
+
+    def changeEvent(self, event: Any) -> None:
+        # A page that nobody can see need not draw. Sound goes on.
+        if event.type() == QEvent.Type.WindowStateChange:
+            for t in self.tabs:
+                if t.visible and t.page:
+                    t.page.setVisible(not self.isMinimized())
+        super().changeEvent(event)
 
     def toggle_mute(self) -> None:
         if self.current:
@@ -1542,6 +1687,14 @@ class Window(QMainWindow):
         add(page, "Save as PDF…", "", self.save_pdf)
         add(page, "Developer tools", "F12", self.dev_tools)
         page.setEnabled(bool(self.current and self.current.page))
+        read = menu.addMenu("Read and move about")
+        add(read, "Read aloud or stop", "Ctrl+Shift+U", self.read_aloud)
+        add(read, "Headings of this page…", "Ctrl+Shift+H", self.headings)
+        add(read, "Letters on links and buttons", "Ctrl+Shift+L", self.show_hints)
+        add(read, "Text cursor", "F7", self.toggle_caret)
+        read.setEnabled(page.isEnabled())
+        if self.context.extensions.possible:
+            self._fill_extensions(menu.addMenu("Extensions"))
         show = menu.addMenu("Show")
 
         def switch(text: str, keys: str, on: bool, action: Any) -> None:
@@ -1573,10 +1726,10 @@ class Window(QMainWindow):
                 "Lite mode is on: no autoplay, web fonts or large pictures" if s[name] else "Lite mode is off"
             )
 
-    def open_settings(self) -> None:
+    def open_settings(self, part: str = "") -> None:
         from bebrow.ui.dialogs import SettingsDialog
 
-        d = SettingsDialog(self)
+        d = SettingsDialog(self, part)
         d.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         d.open()
 
@@ -1636,7 +1789,10 @@ class Window(QMainWindow):
 
     def dropEvent(self, event: Any) -> None:
         for url in event.mimeData().urls()[:20]:
-            self.new_tab(url)
+            if url.isLocalFile() and url.path().lower().endswith(".crx") and self.context.extensions.possible:
+                QTimer.singleShot(0, self, lambda u=url: add_with_question(self, Path(u.toLocalFile())))
+            else:
+                self.new_tab(url)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._closing:

@@ -20,6 +20,7 @@ from PySide6.QtGui import (
     QWheelEvent,
 )
 from PySide6.QtWidgets import QSizePolicy, QTabBar, QToolTip, QWidget
+from shiboken6 import isValid
 
 from bebrow.sleep import Level
 from bebrow.tab import Tab
@@ -542,4 +543,5 @@ class _Spoken(QTabBar):
 
     def focusOutEvent(self, event: QFocusEvent) -> None:
         super().focusOutEvent(event)
-        self._strip.refresh()
+        if isValid(self._strip):  # a window that is going away takes the keyboard with it
+            self._strip.refresh()

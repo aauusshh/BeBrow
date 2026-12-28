@@ -108,6 +108,12 @@ def _is_latin(ch: str) -> bool:
     return ord(ch) < 0x250 or 0x1E00 <= ord(ch) < 0x1F00
 
 
+def origin_of(url: QUrl) -> str:
+    """Scheme, host and port: what a permission belongs to."""
+    host = f"[{url.host()}]" if ":" in url.host() else url.host()
+    return f"{url.scheme()}://{host}{f':{url.port()}' if url.port() >= 0 else ''}"
+
+
 def shown_host(url: QUrl) -> str:
     """The host as people should read it. Names that use foreign letters to look like another site, such as
     a Cyrillic "apple.com" or a "paypal" with another letter for the l, are shown in their technical form (xn--…)."""

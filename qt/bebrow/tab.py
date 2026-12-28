@@ -24,6 +24,7 @@ from PySide6.QtWebEngineCore import (
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
+from bebrow import reading
 from bebrow.meter import Cost
 from bebrow.paths import resource
 from bebrow.sleep import Level, Why
@@ -33,12 +34,14 @@ if TYPE_CHECKING:
     from bebrow.context import Context
 
 APP_WORLD = QWebEngineScript.ScriptWorldId.ApplicationWorld.value
-OWN_SCHEMES = {"http", "https", "file", "about", "data", "blob", "javascript", "view-source", "chrome-error", "chrome"}
+OWN_SCHEMES = {"http", "https", "file", "about", "data", "blob", "javascript", "view-source", "chrome-error", "chrome", "chrome-extension"}
 State = QWebEnginePage.LifecycleState
 Attr = QWebEngineSettings.WebAttribute
 
 # Pages cannot guess this, so they cannot pretend to be the lite mode button.
 LITE_TOKEN = f"bebrow-{secrets.token_hex(12)}:"
+SAID_TOKEN = f"bebrow-{secrets.token_hex(12)}:"  # and nor this, the answer of a script that took its time
+STEER = f"bebrow-{secrets.token_hex(12)}"  # the name of the event that steers reading aloud and the text cursor
 
 _ids = itertools.count(1)
 ABORTED = -3  # a download or a new address replaced this load; not an error
@@ -66,6 +69,8 @@ class WebPage(QWebEnginePage):
         # Pages log a lot; Bebrow keeps none of it. The one message it listens for is its own.
         if message.startswith(LITE_TOKEN):
             self._tab.context.lite.allow(message[len(LITE_TOKEN) :], self._tab)
+        elif message.startswith(SAID_TOKEN):
+            self._tab.script_said(message[len(SAID_TOKEN) :])
 
     # Messages of the page. Bebrow shows them itself, so they say who is talking and can be silenced.
 
@@ -149,6 +154,8 @@ class Tab(QObject):
         self._history_stale = False
         self._page_script: QWebEngineScript | None = None
         self._visited = ""
+        self._waiting: Callable[[Any], None] | None = None
+        self.caret = self.aloud = False
 
     # -- facts ----------------------------------------------------------------
 
@@ -344,10 +351,19 @@ class Tab(QObject):
         lite = prefs.lite_on(host)
         s.setAttribute(Attr.JavascriptEnabled, prefs.javascript_on(host))
         s.setAttribute(Attr.PlaybackRequiresUserGesture, lite)
-        zoom = prefs.site(host, "zoom") or 1.0
+        dark = prefs["dark_pages"] and prefs.site(host, "dark") is not False
+        if s.testAttribute(Attr.ForceDarkMode) != dark:
+            s.setAttribute(Attr.ForceDarkMode, dark)
+        s.setFontSize(QWebEngineSettings.FontSize.MinimumFontSize, prefs["minimum_text"])
+        still = QWebEngineSettings.ImageAnimationPolicy.AnimateOnce if prefs["less_motion"] else None
+        s.setImageAnimationPolicy(still or QWebEngineSettings.ImageAnimationPolicy.Allow)
+        zoom = prefs.site(host, "zoom") or self.usual_zoom
         if abs(self.page.zoomFactor() - zoom) > 0.001:
             self.page.setZoomFactor(zoom)
         parts = []
+        css = reading.css(prefs)
+        if css and url.scheme() in ("http", "https", "file"):
+            parts.append(f"__bebrow.style('reading', {json.dumps(css)})")
         if url.scheme() in ("http", "https"):
             if prefs.blocking_on(host):
                 css, _general = self.context.blocker.page_css(url.toString())
@@ -367,6 +383,87 @@ class Tab(QObject):
         if self._page_script is not None:
             scripts.remove(self._page_script)
         self._page_script = sc
+
+    @property
+    def usual_zoom(self) -> float:
+        return self.context.settings["page_zoom"] / 100
+
+    def read_anew(self, name: str) -> None:
+        """A wish for reading changed. An open page follows at once."""
+        if not self.page:
+            return
+        self._apply_site_settings(self.url)
+        if name in reading.NAMES and self.level is Level.LIVE:
+            css = json.dumps(reading.css(self.context.settings))
+            self.page.runJavaScript(f"window.__bebrow&&__bebrow.style('reading',{css})", APP_WORLD)
+
+    # -- help with reading and the keyboard -------------------------------------
+
+    def _ask_slowly(self, code: str, done: Callable[[Any], None]) -> None:
+        """Runs a script whose answer comes later: the engine's own way does not wait for it."""
+        self._waiting = done
+        if self.page:
+            token = json.dumps(SAID_TOKEN)
+            self.page.runJavaScript(
+                f"({code.strip().rstrip(';')}).then(x=>console.log({token}+JSON.stringify(x??'')))", APP_WORLD
+            )
+
+    def script_said(self, text: str) -> None:
+        done, self._waiting = self._waiting, None
+        if done:
+            try:
+                done(json.loads(text))
+            except ValueError:
+                done("")
+
+    def show_hints(self, done: Callable[[str], None]) -> None:
+        if self.view:
+            self.view.setFocus()
+        self._ask_slowly(script("hints.js"), done)
+
+    def toggle_caret(self) -> bool:
+        if not self.page:
+            return False
+        self.caret = not self.caret
+        code = script("caret.js").replace("KEY", STEER) if self.caret else f"dispatchEvent(new Event('{STEER}-caret'))"
+        self.page.runJavaScript(code, APP_WORLD)
+        return self.caret
+
+    def read_aloud(self, done: Callable[[str], None]) -> None:
+        """Reads the page or the marked text. Once more: stops."""
+        if self.aloud:
+            self.steer("stop")
+            return
+        self.aloud = True
+
+        def ended(how: Any) -> None:
+            self.aloud = False
+            done(how if isinstance(how, str) else "")
+
+        code = script("aloud.js").replace("KEY", STEER).replace("VOICE", '""')
+        self._ask_slowly(code.replace("RATE", json.dumps(self.context.settings["reading_speed"])), ended)
+
+    def steer(self, how: str) -> None:
+        if self.page:
+            self.page.runJavaScript(
+                f"dispatchEvent(new CustomEvent('{STEER}-aloud',{{detail:{json.dumps(how)}}}))", APP_WORLD
+            )
+
+    def headings(self, done: Callable[[list[tuple[int, str]]], None]) -> None:
+        def got(text: Any) -> None:
+            try:
+                done([(int(n), str(t)) for n, t in json.loads(text)])
+            except (TypeError, ValueError):
+                done([])
+
+        if self.page:
+            code = script("outline.js").replace("TO", "-1").strip().rstrip(";")
+            self.page.runJavaScript(f"JSON.stringify({code})", APP_WORLD, got)
+
+    def go_to_heading(self, i: int) -> None:
+        if self.page and self.view:
+            self.view.setFocus()
+            self.page.runJavaScript(script("outline.js").replace("TO", str(i)), APP_WORLD)
 
     def _hide_leftovers(self) -> None:
         """Second look once the page has its elements: general rules for the names it uses."""
@@ -519,7 +616,8 @@ class Tab(QObject):
                 self.local_files = False  # the yes was for one page
                 self.page.settings().setAttribute(Attr.LocalContentCanAccessFileUrls, False)
             self.posted = request.hasFormData()
-            self.reader = False
+            self.reader = self.caret = self.aloud = False
+            self._waiting = None
             self.messages, self.silenced = 0, False
             self._apply_site_settings(request.url())
             for p in self.permissions:
@@ -625,6 +723,10 @@ class Tab(QObject):
             )
 
     def _on_permission(self, permission: QWebEnginePermission) -> None:
+        kept = None if self.private else self.context.kept_answer(permission)
+        if kept is not None:
+            permission.grant() if kept else permission.deny()
+            return
         self.permissions.append(permission)
         self.asks.emit(self)
 
@@ -652,7 +754,8 @@ class Tab(QObject):
         if self.page:
             self.page.setZoomFactor(factor)
             if self.host and not self.private:
-                self.context.settings.set_site(self.host, "zoom", None if factor == 1.0 else factor)
+                same = abs(factor - self.usual_zoom) < 0.005
+                self.context.settings.set_site(self.host, "zoom", None if same else factor)
             self.changed.emit(self)
 
     def toggle_reader(self, failed: Callable[[], None]) -> None:

@@ -9,25 +9,43 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QObject, QTimer, Signal
-from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEngineScript
+from PySide6.QtWebEngineCore import (
+    QWebEnginePermission,
+    QWebEngineProfile,
+    QWebEngineProfileBuilder,
+    QWebEngineScript,
+)
 
 from bebrow import spelling
 from bebrow.blocking import Blocker
 from bebrow.downloads import Downloads
 from bebrow.filtering import LiteImages, RequestFilter
+from bebrow.extensions import Extensions
 from bebrow.icons import Icons
 from bebrow.manager import TabManager
 from bebrow.paths import resource
+from bebrow.reading import NAMES as READING
 from bebrow.session import SessionStore
 from bebrow.settings import Settings
 from bebrow.storage import Library
 from bebrow.tab import APP_WORLD, Tab, script
 from bebrow.updater import ListUpdater
+from bebrow.urls import origin_of
 
 if TYPE_CHECKING:
     from bebrow.ui.window import Window
 
 Point = QWebEngineScript.InjectionPoint
+Ask = QWebEnginePermission.PermissionType
+RIGHT_NAMES = {  # the names in the settings file
+    Ask.MediaAudioCapture: ("microphone",),
+    Ask.MediaVideoCapture: ("camera",),
+    Ask.MediaAudioVideoCapture: ("camera", "microphone"),
+    Ask.Geolocation: ("location",),
+    Ask.Notifications: ("notifications",),
+    Ask.ClipboardReadWrite: ("clipboard",),
+    Ask.LocalFontsAccess: ("fonts",),
+}
 
 
 def _profile_script(name: str, world: int) -> QWebEngineScript:
@@ -72,11 +90,14 @@ class Context(QObject):
         self.user_agent = ""
         self._private: QWebEngineProfile | None = None
 
-        self.profile = QWebEngineProfile("main", self)
-        self.profile.setPersistentStoragePath(str(folder / "profile"))
-        self.profile.setCachePath(str(folder / "cache"))
-        self.profile.setHttpCacheMaximumSize(150 * 1024 * 1024)
+        # The places have to be known from the beginning. Moved later, the engine crashes with the first extension.
+        builder = QWebEngineProfileBuilder()
+        builder.setPersistentStoragePath(str(folder / "profile"))
+        builder.setCachePath(str(folder / "cache"))
+        builder.setHttpCacheMaximumSize(150 * 1024 * 1024)
+        self.profile = builder.createProfile("main", self)
         self._set_up(self.profile)
+        self.extensions = Extensions(self)
         self.settings.changed.connect(self._setting_changed)
 
     def _set_up(self, profile: QWebEngineProfile) -> None:
@@ -90,6 +111,7 @@ class Context(QObject):
         profile.scripts().insert(_profile_script("page_state.js", APP_WORLD))
         profile.scripts().insert(_profile_script("call_hook.js", QWebEngineScript.ScriptWorldId.MainWorld.value))
         self._quiet_start(profile)
+        self._captions(profile)
         profile.setSpellCheckLanguages(spelling.found)
         profile.setSpellCheckEnabled(bool(spelling.found) and self.settings["spellcheck"])
         profile.cookieStore().setCookieFilter(self._cookie_allowed)
@@ -102,6 +124,12 @@ class Context(QObject):
             scripts.remove(old)
         if self.settings["sound_needs_click"]:
             scripts.insert(_profile_script(name, QWebEngineScript.ScriptWorldId.MainWorld.value))
+
+    def _captions(self, profile: QWebEngineProfile) -> None:
+        for old in profile.scripts().find("captions.js"):
+            profile.scripts().remove(old)
+        if self.settings["captions"]:
+            profile.scripts().insert(_profile_script("captions.js", APP_WORLD))
 
     def private_profile(self) -> QWebEngineProfile:
         """Lives in memory only and is thrown away with the last private window."""
@@ -121,6 +149,17 @@ class Context(QObject):
         if not request.thirdParty or not self.settings["block_third_party_cookies"]:
             return True
         return self.settings.site(request.firstPartyUrl.host(), "blocking") is False
+
+    def kept_answer(self, permission: Any) -> bool | None:
+        """What the person said for good. For camera and microphone together both have to be settled."""
+        names = RIGHT_NAMES.get(permission.permissionType(), ())
+        answers = [self.settings.right(origin_of(permission.origin()), n) for n in names]
+        if not answers or None in answers and False not in answers:
+            return None
+        yes = False not in answers
+        if yes and "notifications" in names:
+            self.may_notify.add(permission.origin().host())
+        return yes
 
     def _notify(self, notification: Any) -> None:
         if self.windows:
@@ -281,6 +320,12 @@ class Context(QObject):
         elif name == "sound_needs_click":
             for profile in filter(None, (self.profile, self._private)):
                 self._quiet_start(profile)
+        elif name == "captions":
+            for profile in filter(None, (self.profile, self._private)):
+                self._captions(profile)
+        elif name in READING or name in ("page_zoom", "minimum_text", "dark_pages"):
+            for tab in self.tabs():
+                tab.read_anew(name)
         elif name in (
             "live_tab_limit",
             "live_tabs",

@@ -37,9 +37,10 @@ def test_certificates_are_never_accepted():
     assert not any("ignoreSslErrors" in text for text in CODE.values())
 
 
-def test_permissions_are_granted_in_one_place_only():
-    hits = [p.name for p, text in CODE.items() if re.search(r"\.grant\(\)", text)]
-    assert hits == ["window.py"]
+def test_permissions_are_granted_by_the_question_and_by_a_kept_answer_only():
+    hits = [(p.name, len(re.findall(r"\.grant\(\)", text))) for p, text in CODE.items() if ".grant()" in text]
+    assert sorted(hits) == [("tab.py", 1), ("window.py", 1)]
+    assert "permission.grant() if kept else" in next(t for p, t in CODE.items() if p.name == "tab.py")
 
 
 def test_only_the_list_makers_are_contacted():

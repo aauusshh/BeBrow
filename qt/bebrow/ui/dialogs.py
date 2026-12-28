@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import Qt, qVersion
+from PySide6.QtCore import Qt, QTimer, qVersion
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWebEngineCore import qWebEngineChromiumSecurityPatchVersion, qWebEngineChromiumVersion
 from PySide6.QtWidgets import (
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QListWidgetItem,
     QPushButton,
     QRadioButton,
     QScrollArea,
@@ -34,6 +35,8 @@ from PySide6.QtWidgets import (
 
 from bebrow import APP_NAME, TAGLINE, __version__, other_browsers, spelling
 from bebrow.blocking import LISTS, list_version
+from bebrow.extensions import add_with_question
+from bebrow.reading import FONTS
 from bebrow.settings import SEARCH_ENGINES
 from bebrow.ui import theme
 from bebrow.ui.parts import Check, Combo, DoubleSpin, LiveTabs, Spin, label, plain_buttons
@@ -45,7 +48,7 @@ if TYPE_CHECKING:
 class SettingsDialog(QDialog):
     """Every change applies at once. There is nothing to save or forget to save."""
 
-    def __init__(self, window: Window) -> None:
+    def __init__(self, window: Window, part: str = "") -> None:
         super().__init__(window)
         self.setWindowTitle("Settings")
         self.resize(640, 560)
@@ -59,7 +62,9 @@ class SettingsDialog(QDialog):
         for name, build in (
             ("General", self._general),
             ("Tabs and memory", self._sleeping),
+            ("Reading and seeing", self._reading),
             ("Blocking and privacy", self._privacy),
+            ("Extensions", self._extensions),
             ("Sites", self._sites),
             ("About", self._about),
         ):
@@ -74,6 +79,8 @@ class SettingsDialog(QDialog):
             lay.addStretch()
             scroll.setWidget(inner)
             tabs.addTab(scroll, name)
+            if name == part:
+                tabs.setCurrentWidget(scroll)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.reject)
         plain_buttons(close)
@@ -208,6 +215,109 @@ class SettingsDialog(QDialog):
             "downloading, holding text you have not sent or files you gave them, or allowed to notify you.",
         )
 
+    def _reading(self, lay: QVBoxLayout) -> None:
+        f = self._form(lay)
+        f.addRow("Size of pages", self._number("page_zoom", 50, 300, " %"))
+        f.addRow("Smallest text on pages", self._number("minimum_text", 0, 32, " pixels (0 as the site has it)"))
+        f.addRow("Font on pages", self._choice("page_font", [("", "As the site has it"), *((x, x) for x in FONTS)]))
+        self._check(
+            lay, "text_spacing", "More space between letters, words and lines",
+            "In the measure the accessibility guidelines ask every site to bear.",
+        )  # fmt: skip
+        self._check(lay, "underline_links", "Underline links")
+        self._check(
+            lay, "dark_pages", "Dark pages everywhere",
+            "Also for sites that have no dark look of their own. The button left of the address switches it off for one site.",
+        )  # fmt: skip
+        self._check(lay, "focus_highlight", "Show clearly where the keyboard is on a page")
+        self._check(lay, "less_motion", "Less movement", "Stops animation on pages. Moving pictures play once.")
+        self._check(
+            lay, "captions", "Show subtitles whenever a video has them",
+            "Bebrow cannot make subtitles for a video that comes without. Applies to pages you open from now on.",
+        )  # fmt: skip
+        f2 = self._form(lay)
+        f2.addRow("Speed of reading aloud", self._number("reading_speed", 0.5, 3, " times", 2))
+        keys = "Cmd" if sys.platform == "darwin" else "Ctrl"
+        self._note(
+            lay,
+            f"{keys}+Shift+U reads the page or the marked text aloud. {keys}+Shift+L puts letters on everything that can be "
+            f"pressed. {keys}+Shift+H lists the headings. F7 puts a text cursor on the page.",
+        )
+
+    def _extensions(self, lay: QVBoxLayout) -> None:
+        all_ = self._ctx.extensions
+        if not all_.possible:
+            self._note(lay, "The engine on this computer was built without extensions.")
+            return
+        rows = QVBoxLayout()
+        lay.addLayout(rows)
+
+        def fill() -> None:
+            while rows.count():
+                old = rows.takeAt(0).widget()
+                if old:
+                    old.setParent(None)
+                    old.deleteLater()
+            if not all_.all:
+                rows.addWidget(label("No extensions yet.", "soft"))
+            for x in all_.all:
+                part = QWidget()
+                line = QHBoxLayout(part)
+                line.setContentsMargins(0, 0, 0, 8)
+                words = QVBoxLayout()
+                words.setSpacing(2)
+                on = Check(f"{x.name} {x.version}".strip())
+                on.setChecked(x.on)
+                on.toggled.connect(lambda now, x=x: all_.switch(x, now))
+                words.addWidget(on)
+                able = f"May {', '.join(x.rights)}." if x.rights else "Asks for no special rights."
+                for text in filter(None, (x.about, able, f"It does not run: {x.trouble}" if x.trouble else "")):
+                    self._note(words, text, 27)
+                line.addLayout(words, 1)
+                for caption, url, options in (("Open", x.popup, False), ("Options", x.options, True)):
+                    if x.on and not url.isEmpty():
+                        b = QPushButton(caption)
+                        b.clicked.connect(
+                            lambda _=False, x=x, o=options: (self.accept(), self._window.open_extension(x, o))
+                        )
+                        line.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
+                b = QPushButton("Remove")
+                b.clicked.connect(lambda _=False, x=x: all_.remove(x))
+                line.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
+                rows.addWidget(part)
+
+        def later() -> None:
+            QTimer.singleShot(0, self, fill)
+
+        all_.changed.connect(later)
+        self.finished.connect(lambda _r: all_.changed.disconnect(later))
+        fill()
+        row = QHBoxLayout()
+        file, folder = QPushButton("Add from a file…"), QPushButton("Add from a folder…")
+
+        def pick_file() -> None:
+            path = QFileDialog.getOpenFileName(self, "Add an extension", "", "Extension (*.crx *.zip)")[0]
+            if path:
+                add_with_question(self._window, Path(path))
+
+        def pick_folder() -> None:
+            path = QFileDialog.getExistingDirectory(self, "Folder of the extension")
+            if path:
+                add_with_question(self._window, Path(path))
+
+        file.clicked.connect(pick_file)
+        folder.clicked.connect(pick_folder)
+        row.addWidget(file)
+        row.addWidget(folder)
+        row.addStretch()
+        lay.addLayout(row)
+        self._note(
+            lay,
+            "Many makers put a finished file on their own page, often on GitHub. The stores of Chrome and Firefox cannot install into "
+            "this version of Bebrow. An extension can see what its rights allow, often every page you visit, so add only ones you "
+            "trust. They do not run in private windows. What lies behind an extension's button opens in a tab.",
+        )
+
     def _privacy(self, lay: QVBoxLayout) -> None:
         self._check(lay, "blocking", "Block ads and trackers", f"{self._ctx.blocker.rules:,} rules in use.")
         self._check(
@@ -276,6 +386,7 @@ class SettingsDialog(QDialog):
             "lite": "lite mode",
             "never_sleep": "stays awake",
             "zoom": "zoom",
+            "dark": "dark page",
         }
 
         def fill() -> None:
@@ -291,6 +402,11 @@ class SettingsDialog(QDialog):
                         else f"{words[k]} {'on' if v else 'off'}"
                     )
                 listing.addItem(f"{host}:  {', '.join(bits)}")
+            for origin, answers in sorted(self._s.rights().items()):
+                for name, yes in answers.items():
+                    item = QListWidgetItem(f"{origin}  {'always' if yes else 'never'} allowed: {name}")
+                    item.setData(Qt.ItemDataRole.UserRole, (origin, name))
+                    listing.addItem(item)
             button.setEnabled(listing.count() > 0)
             if not listing.count():
                 listing.addItem("None yet. The button left of the address bar has the choices for the site you are on.")
@@ -298,7 +414,11 @@ class SettingsDialog(QDialog):
 
         def forget() -> None:
             item = listing.currentItem()
-            if item:
+            kept = item.data(Qt.ItemDataRole.UserRole) if item else None
+            if kept:
+                self._window._forget_kept(*kept)
+                fill()
+            elif item:
                 host = item.text().split(":")[0]
                 for key in list(self._s.sites().get(host, {})):
                     self._s.set_site(host, key, None)

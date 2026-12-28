@@ -25,7 +25,7 @@ from pathlib import Path
 
 # What Bebrow itself makes in its data folder. Anything else there is someone else's and stays.
 DATA = (
-    "settings.json", "settings.json.*", "library.db", "library.db-*", "library.db.*", "import.db*", "session", "filters", "profile", "cache",
+    "settings.json", "settings.json.*", "library.db", "library.db-*", "library.db.*", "import.db*", "session", "filters", "profile", "cache", "extensions",
     "apparmor-profile", "QtWebEngine", "dictionaries", "*.damaged", ".DS_Store",
 )  # fmt: skip
 # The files of the program when it runs from its own folder.

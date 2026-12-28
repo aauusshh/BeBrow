@@ -12,6 +12,7 @@ import psutil
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from bebrow.paths import read_json, write_json
+from bebrow.reading import FONTS
 
 SEARCH_ENGINES: dict[str, tuple[str, str]] = {
     "duckduckgo": ("DuckDuckGo", "https://duckduckgo.com/?q=%s"),
@@ -41,6 +42,17 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     "quiet_busy_tabs": (True, None),
     "memory_budget_mb": (0, [0, 262144]),
     "battery_mode": ("auto", ("auto", "on", "off")),
+    # reading and seeing
+    "page_zoom": (100, [50, 300]),
+    "minimum_text": (0, [0, 32]),
+    "page_font": ("", ("", *FONTS)),
+    "text_spacing": (False, None),
+    "dark_pages": (False, None),
+    "less_motion": (False, None),
+    "focus_highlight": (False, None),
+    "underline_links": (False, None),
+    "captions": (False, None),
+    "reading_speed": (1.0, [0.5, 3.0]),
     # blocking and privacy
     "blocking": (True, None),
     "block_cookie_notices": (False, None),
@@ -64,7 +76,18 @@ SITE_KEYS: dict[str, type | tuple[type, ...]] = {
     "lite": bool,
     "never_sleep": bool,
     "zoom": (int, float),
+    "dark": bool,
 }
+
+# What a site may be allowed for good. The screen is not among them: it is asked for every time.
+RIGHTS = ("microphone", "camera", "location", "notifications", "clipboard", "fonts")
+
+
+def may_keep(origin: str) -> bool:
+    """An answer is only worth keeping for an encrypted site: on any other, everybody on the way could pose as it."""
+    scheme, _, host = origin.partition("://")
+    name = host.rsplit(":", 1)[0]
+    return bool(name) and (scheme == "https" or scheme == "http" and name in ("localhost", "127.0.0.1", "[::1]"))
 
 
 def site_key(host: str) -> str:
@@ -111,6 +134,7 @@ class Settings(QObject):
         self.failed: Callable[[Exception], None] | None = None  # hears when the file could not be written
         self._values: dict[str, Any] = {k: d for k, (d, _) in SCHEMA.items()}
         self._sites: dict[str, dict[str, Any]] = {}
+        self._rights: dict[str, dict[str, bool]] = {}
         self._timer = QTimer(self, singleShot=True, interval=400)
         self._timer.timeout.connect(self.save)
         self._load()
@@ -135,12 +159,19 @@ class Settings(QObject):
                     if kept:
                         self._sites[site_key(str(host))] = kept
 
+        rights = raw.get("permissions")
+        for origin, answers in rights.items() if isinstance(rights, dict) else ():
+            if isinstance(answers, dict) and may_keep(origin):
+                kept = {k: v for k, v in answers.items() if k in RIGHTS and isinstance(v, bool)}
+                if kept:
+                    self._rights[origin] = kept
+
     def save(self) -> None:
         self._timer.stop()
         if not self._path:
             return
         try:
-            write_json(self._path, {**self._values, "sites": self._sites})
+            write_json(self._path, {**self._values, "sites": self._sites, "permissions": self._rights})
         except OSError as e:
             if not self.failed:
                 raise
@@ -168,6 +199,25 @@ class Settings(QObject):
         """How many tabs may be live at once, as chosen. A number nobody reaches for no limit."""
         mode = self._values["live_tabs"]
         return sys.maxsize if mode == "all" else self._values["live_tab_limit"] if mode == "number" else FITS_HERE
+
+    # -- what sites may do ----------------------------------------------------
+
+    def right(self, origin: str, name: str) -> bool | None:
+        """The kept answer, or None when there is none."""
+        return self._rights.get(origin, {}).get(name)
+
+    def rights(self) -> dict[str, dict[str, bool]]:
+        return {o: dict(a) for o, a in self._rights.items()}
+
+    def set_right(self, origin: str, name: str, yes: bool | None) -> None:
+        """None forgets the answer."""
+        if yes is None:
+            self._rights.get(origin, {}).pop(name, None)
+            if not self._rights.get(origin):
+                self._rights.pop(origin, None)
+        elif name in RIGHTS and may_keep(origin):
+            self._rights.setdefault(origin, {})[name] = yes
+        self._timer.start()
 
     # -- choices for one site -------------------------------------------------
 

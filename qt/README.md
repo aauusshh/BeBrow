@@ -8,7 +8,7 @@
 
 ![Bebrow with six tabs and the list of what they cost](docs/costs.png)
 
-This is Bebrow on the Qt engine. **On Windows, take [the Windows version](../README.md)**: it plays more video, has extensions, and Windows keeps its engine up to date.
+This is Bebrow on the Qt engine. **On Windows, take [the Windows version](../README.md)**: it plays more video, has tab groups and profiles, and Windows keeps its engine up to date.
 
 ## Start it
 
@@ -117,7 +117,8 @@ The saving comes from sleeping tabs and blocked ads. With both switched off, 30 
 - **No warning about dangerous sites or downloads.** Chrome checks them against Google's Safe Browsing list. Bebrow has no such list.
 - **H.264 and AAC only with the Qt of some Linux systems**, see [above](#video-on-linux), and not on a Mac. Sites that offer VP9 or AV1 play everywhere.
 - **No protected video anywhere.** Netflix, Spotify and similar services need Widevine, whose owner does not allow it to be passed on, and Bebrow does not take it from another browser.
-- **No extensions, no sync, no saved passwords, no small window for videos.**
+- **No sync, no saved passwords, no small window for videos, no tab groups, no two pages side by side, no profiles.**
+- **Extensions** come from a file or folder and have to be of the current kind (Manifest V3). What lies behind their button opens in a tab. They do not run in private windows.
 - **Spell checking knows American English.** On Linux it also uses the dictionaries of your system that Qt can read.
 - **On some Linux desktops**, sites follow a change between light and dark only after a restart.
 - **The Mac package is not signed**, so the Mac asks before the first start.

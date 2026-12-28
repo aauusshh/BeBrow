@@ -311,7 +311,7 @@ def test_site_that_may_notify_stays_awake(browser):
     browser.click(tab, "b")
     bar = browser.window.infobar
     wait_until(lambda: bar.isVisible(), 8, "the question")
-    next(b for b in bar._buttons if b.text() == "Allow").click()
+    next(b for b in bar._buttons if b.text().startswith("Allow")).click()
     browser.open("http://docs03.test/")
     assert Why.NOTIFY in tab.keep_reasons()
 
@@ -698,8 +698,8 @@ def test_camera_needs_a_yes(browser):
     wait_until(lambda: browser.window.infobar.isVisible(), 8, "the question")
     spin(300)
     assert tab.title == "x", "nothing may happen before the answer"
-    block, allow = browser.window.infobar._buttons
-    assert (block.text(), allow.text()) == ("Block", "Allow")
+    block, *allow = browser.window.infobar._buttons
+    assert [b.text() for b in (block, *allow)] == ["Block", "Allow this time", "Always allow"]
     block.click()
     wait_until(lambda: tab.title == "no", 5)
 
