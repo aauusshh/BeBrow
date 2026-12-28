@@ -729,7 +729,13 @@
   function unpoint() { if (mark) { cancelAnimationFrame(mark.timer); mark.remove(); mark = null; } return true; }
 
   new MutationObserver(l => { if (l.some(m => m.target.nodeName !== 'BEBROW-MARK' && ![...m.addedNodes, ...m.removedNodes].some(n => n.nodeName === 'BEBROW-MARK'))) changed = performance.now(); }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-hidden', 'disabled'] });
-  const calm = () => { const ready = document.readyState !== 'loading', still = Math.round(performance.now() - changed); return { ready, still, busy: ready && still >= 300 && busy() }; };
+  const calm = () => { const ready = document.readyState !== 'loading', still = Math.round(performance.now() - changed); return { ready, still, busy: ready && still >= 300 && busy(), bare: ready && still >= 300 && performance.now() < 9000 && bare() }; };
+  // Below the menu there is nothing yet: a page that builds itself has only its frame so far.
+  function bare() {
+    if (![...document.scripts].some(s => s.src)) return false;
+    const whole = e => { const b = boxOf(e); return !/^(IMG|VIDEO|CANVAS|IFRAME|FRAME|OBJECT|EMBED|SVG|INPUT|TEXTAREA|PICTURE)$/i.test(tagOf(e)) && b.width > innerWidth * .7 && b.height > innerHeight * .4 && styleOf(e).backgroundImage === 'none' && ![...kidsOf(e)].some(n => n.nodeType === 3 && n.data.trim()); };
+    return [.35, .5, .65, .8].every(y => [.2, .35, .5, .65, .8].every(x => { const e = deepest(document, innerWidth * x, innerHeight * y); return !e || e === document.body || e === document.documentElement || whole(e); }));
+  }
   // Something on the screen turns or shimmers in the place of what is still to come.
   function busy() {
     const near = e => { const b = boxOf(e); return b.width > 4 && b.height > 4 && b.bottom > 0 && b.top < innerHeight * 1.5 && b.right > 0 && b.left < innerWidth && isSeen(e); };

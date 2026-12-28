@@ -237,11 +237,12 @@ public sealed class Hands(IPage page, string script, Rules rules)
         await Task.Delay(Math.Min(120, Patience), stop);
         var half = false;
         var idle = 0; // how long it only turned a wheel
-        for (var waited = 120; waited < (half ? 3 * Patience : Patience); waited += 100)
+        var bare = false; // only the menu is there so far
+        for (var waited = 120; waited < (half || bare ? 3 * Patience : Patience); waited += 100)
         {
             if (page.Gone) throw new Ended("The tab was closed.");
             var m = await Ask("eyes.calm()") as JsonMap;
-            if (!page.Loading && m is not null && m.Flag("ready") && m.Number("still") >= 300 && (!m.Flag("busy") || (idle += 100) > 2500)) return;
+            if (!page.Loading && m is not null && m.Flag("ready") && m.Number("still") >= 300 && !(bare = m.Flag("bare")) && (!m.Flag("busy") || (idle += 100) > 2500)) return;
             half = m is not null && !m.Flag("ready") && m.Number("still") < 4000;
             await Task.Delay(100, stop);
         }

@@ -10,10 +10,10 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - The app works in a window of its own, with a line above the page that says what it does, and a button that stops it at once. It does not see your other tabs.
 - You choose for each app: ask for each site, read any site and ask before clicking and typing, or work on ordinary sites without asking. A question about a site also has **Always allow on this site**, and the settings list these sites with a button to remove each.
 - With every choice, Bebrow asks before anything is sent, posted, deleted, agreed to or downloaded. Paying, signing in, passwords, codes and choosing files stay with you. Banks and payment services are closed to it.
-- An app gets every word you can see, and every button and field with its name and state. On 48 real sites, 9 of 127,723 words counted as missing, [and the guide says which](docs/CONNECT.md#how-much-of-a-page-arrives).
+- An app gets every word you can see, and every button and field with its name and state. On 45 real sites, 9 of 127,723 words counted as missing, [and the guide says which](docs/CONNECT.md#how-much-of-a-page-arrives).
 - It is made to use little of your plan. In six test tasks the app read and wrote 15,965 tokens, against 57,484 with Playwright, a widely used way to connect an AI to a browser. Claude in Chrome could not be measured.
 
-**What was tested:** 76 scenes with pages that try to trick the app or are hard to use, in Chromium and inside Bebrow on a real Windows, thirty everyday tasks on real websites, and the extension file with the checking tool of the Claude app's maker. The tasks were carried out by hand through the same extension, step by step. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to. The first version was tried with the real Claude app, and what went wrong there is fixed.
+**What was tested:** 76 scenes with pages that try to trick the app or are hard to use, in Chromium and inside Bebrow on a real Windows, thirty everyday tasks on real websites (28 worked in the last run; Amazon and Goodreads, which had worked before, then showed the test machine an error page), and the extension file with the checking tool of the Claude app's maker. The tasks were carried out by hand through the same extension, step by step. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to. The first version was tried with the real Claude app, and what went wrong there is fixed.
 
 **Also new**
 

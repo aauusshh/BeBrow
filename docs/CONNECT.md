@@ -96,7 +96,7 @@ Both finished all six. The numbers are tokens of everything the AI reads and wri
 
 ## How much of a page arrives
 
-On 28 December 2026, 48 real sites were opened in Bebrow on Windows, and what an app got was compared with what the browser shows, word by word:
+On 28 December 2026, 48 real sites were opened in Bebrow on Windows, and what an app got was compared with what the browser shows, word by word. eBay and Reddit turned the test machine away and the Internet Archive showed only its menu, so 45 of them count:
 
 - 9 of 127,723 words counted as missing. Four stood in a strip of share prices that runs across Onlinekhabar's page, two in Amazon's button for the next page, which says "Next" on the screen and more to a screen reader. Two are Nepali endings written right behind a link, and one is white on white on Wikipedia's page about Pokhara.
 - 20 of 13,815 links, buttons and fields were not listed. Most are links for people who use the keyboard, which show up only then, and frames around a link that is listed itself.

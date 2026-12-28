@@ -280,6 +280,11 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         var clock = Environment.TickCount64;
         await s.Show(Wheel + "<h1>Files</h1><div class=spinner></div>"); // one that never stops does not hold it up for long
         Check(Environment.TickCount64 - clock < 6000, $"{Environment.TickCount64 - clock} ms");
+        // A page that builds itself shows its menu first and nothing below it.
+        Has(await s.Show("<nav><a href=/a>Texts</a> <a href=/b>Video</a></nav><script src='/none.js'></script><div id=l style='min-height:900px'></div><script>setTimeout(()=>{l.innerHTML='<h1>Books</h1><p>Twenty million free books</p>'},4000)</script>"), "Twenty million free books");
+        clock = Environment.TickCount64;
+        await s.Show("<h1>Short</h1><p>Nothing more is coming</p><script src='/none.js'></script>");
+        Check(Environment.TickCount64 - clock < 12_000, $"{Environment.TickCount64 - clock} ms");
     }
 
     /// <summary>With a list open below the field, Enter picks from it. Without one it may send, so that asks.</summary>
