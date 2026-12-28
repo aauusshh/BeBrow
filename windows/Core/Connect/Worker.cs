@@ -149,7 +149,8 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (!work.IsCompleted)
         {
             _open = work;
-            return new($"Bebrow is asking the person: “{_waitsFor}” They have not answered yet. Tell them, then call wait.");
+            return new(_waitsFor.Length > 0 ? $"Bebrow is asking the person: “{_waitsFor}” They have not answered yet. Tell them, then call wait."
+                : "This takes long. The page may show a message that waits for the person in Bebrow's window. Call wait to go on, or tell them.");
         }
         end.Cancel();
         return await work;
@@ -162,6 +163,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         {
             _waitsFor = $"Let {app} use Bebrow?";
             if (await room.Admit(stop) is { Length: > 0 } no) return new(no, Failed: true);
+            _waitsFor = "";
             return tool switch
             {
                 "open" => await Open(with),
@@ -186,10 +188,11 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
 
     async Task<string> Ask(Card card)
     {
-        _waitsFor = card.Title;
+        (_waitsFor, var was) = (card.Title, _waitsFor);
         var acting = _states.Values.Where(s => s.Tab.Acting).ToList();
         foreach (var s in acting) s.Tab.Acting = false; // what happens now is the person's doing
         var answer = await room.Ask(card, _stop);
+        _waitsFor = was;
         _stop.ThrowIfCancellationRequested();
         foreach (var s in acting) s.Tab.Acting = true;
         return answer;
@@ -355,6 +358,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (!here.Tab.Turn(url)) return new($"There is no page to go {url} to.", Failed: true);
             await here.Hands.Settle();
             here.Tab.Acting = false;
+            if (here.Tab.Stays()) return new(Kept, Failed: true);
             here.Page = await Through(here, await See(here));
             return new(Note(here.Page) + Wrap(with.Text("find") is { Length: > 0 } sought ? here.Page.Find(sought, here.Tab.Id, First) : here.Page.Say(here.Tab.Id, First)));
         }
@@ -376,8 +380,29 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         tab.Go(url);
         await s.Hands.Settle();
         tab.Acting = false;
+        var kept = "";
+        if (tab.Stays())
+        {
+            kept = $"Something typed in tab {tab.Id} is not saved there, so that page stays and this opened in a new tab.\n";
+            tab = room.New();
+            s = Of(tab);
+            room.Show(tab);
+            tab.Acting = true;
+            tab.Go(url);
+            await s.Hands.Settle();
+            tab.Acting = false;
+        }
         s.Page = await Through(s, await See(s));
-        return new(Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First)));
+        return new(kept + Note(s.Page) + Wrap(Said(s) + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First))));
+    }
+
+    const string Kept = "Something typed in this page is not saved, so Bebrow did not leave it. Open an address with new, or ask the person to leave the page in Bebrow's window.";
+
+    /// <summary>What the page said in a small window of its own. Those are a stranger's words like all others of the page.</summary>
+    string Said(State s)
+    {
+        var said = Guard.Shorten(Guard.Clean(Guard.Plain(s.Tab.Heard()), guard.Rules), 600);
+        return said.Length == 0 ? "" : guard.Rules.Trick(said).Length > 0 ? "(the page showed a message with orders to AI programs, left out here)\n" : $"(the page showed a message: “{said}”)\n";
     }
 
     async Task<Reply> Read(JsonMap with)
@@ -505,11 +530,13 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         await s.Hands.Settle();
         s.Tab.Acting = false;
         var refused = s.Tab.Refused();
+        var heard = Said(s);
         // A click may have opened a new tab. The work goes on there.
         var opened = room.Tabs.LastOrDefault(t => !had.Contains(t.Id));
         if (opened is not null) { room.Show(opened); s = Of(opened); await s.Hands.Settle(); told = null; }
         var said = (trouble.Length > 0 ? $"{(steps.Count > 1 ? $"Did {done} of {steps.Count} steps. " : "")}{trouble}\n" : "Done.\n")
             + (_handed.Count > 0 ? $"{string.Join(", ", _handed.Select(h => $"“{h}”"))}: not done by you but left to the person, who says to go on. The page shows whether they did it.\n" : "")
+            + (s.Tab.Stays() ? Kept + "\n" : "")
             + (refused.Length > 0 ? $"Bebrow refused {refused}, because it came from this step and not from the person.\n" : "")
             + (opened is not null ? $"This opened tab {opened.Id}.\n" : "");
         try
@@ -524,7 +551,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             }
         }
         catch (Ended e) { return new(said + e.Message, Failed: true); }
-        return new(said + Note(s.Page) + Wrap(with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, s.Tab.Id, First) : s.Page.Since(told, s.Tab.Id, First)), Failed: trouble.Length > 0);
+        return new(said + Note(s.Page) + Wrap(heard + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, s.Tab.Id, First) : s.Page.Since(told, s.Tab.Id, First))), Failed: trouble.Length > 0);
     }
 
     /// <summary>What an app means by “12”, 12, “640,380” or a name.</summary>

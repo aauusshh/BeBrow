@@ -33,7 +33,7 @@ static class RealSites
             if (n.nodeType === 3) {
               const t = n.data.replace(/\s+/g, ' ');
               if (!t.trim()) { if (out.length && out.at(-1).t) out.push({ t: ' ' }); return; }
-              const e = n.parentElement || (n.parentNode && n.parentNode.host);
+              const e = n.assignedSlot || n.parentElement || (n.parentNode && n.parentNode.host);
               if (!e || w.getComputedStyle(e).visibility !== 'visible' || !e.checkVisibility()) return; // what is folded away has a size too
               const g = w.document.createRange(); g.selectNodeContents(n);
               const r = [...g.getClientRects()].filter(x => x.width > 0 && x.height > 0);

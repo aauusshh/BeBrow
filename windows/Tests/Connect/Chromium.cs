@@ -120,6 +120,10 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
     public bool Gone { get; set; }
     public bool Acting { get; set; }
     public string Refused() => "";
+    bool _stays;
+    readonly List<string> _heard = [];
+    public bool Stays() { var stays = _stays; _stays = false; return stays; }
+    public string Heard() { var said = string.Join(" ", _heard); _heard.Clear(); return said; }
     public string Trouble { get; private set; } = "";
     /// <summary>What the page's own messages are answered with.</summary>
     public List<string> Messages { get; } = [];
@@ -134,7 +138,9 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
             case "Page.navigatedWithinDocument" when with.Text("frameId") == Frame: Url = with.Text("url"); break;
             case "Page.frameStartedLoading" when with.Text("frameId") == Frame: Loading = true; break;
             case "Page.frameStoppedLoading" when with.Text("frameId") == Frame: Loading = false; Named(); break;
-            case "Page.javascriptDialogOpening": Messages.Add(with.Text("message")); _ = Command("Page.handleJavaScriptDialog", new() { ["accept"] = false }); break;
+            case "Page.javascriptDialogOpening":
+                if (with.Text("type") == "beforeunload") { _stays = true; Loading = false; } else if (with.Text("type") == "alert") _heard.Add(with.Text("message"));
+                Messages.Add(with.Text("message")); _ = Command("Page.handleJavaScriptDialog", new() { ["accept"] = false }); break;
         }
     }
 

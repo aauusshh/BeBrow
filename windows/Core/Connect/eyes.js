@@ -183,7 +183,7 @@
     [letters, last] = [false, null];
     (function go(n) {
       if (size > 8000) return;
-      if (n.nodeType === 3) { if (n.data.trim() && n.parentElement && legible(n.parentElement) && !away(n.parentElement) && styleOf(n.parentElement).visibility === 'visible') { const j = joint(n); if (/[.,]/.test(j)) while (out.length && !String(out.at(-1)).trim()) out.pop(); out.push(j, n.data); size += n.data.length; letters = true; } else if (!n.data.trim()) out.push(' '); return; }
+      if (n.nodeType === 3) { const p = parent(n); if (n.data.trim() && p && legible(p) && !away(p) && styleOf(p).visibility === 'visible') { const j = joint(n); if (/[.,]/.test(j)) while (out.length && !String(out.at(-1)).trim()) out.pop(); out.push(j, n.data); size += n.data.length; letters = true; } else if (!n.data.trim()) out.push(' '); return; }
       if (isForm(n)) { for (const c of kidsOf(n)) go(c); return; }
       if (n.nodeType !== 1 || SKIP.has(n.tagName)) return;
       if (n !== e && (['INPUT', 'TEXTAREA', 'SELECT'].includes(n.tagName) || n.isContentEditable)) return; // what somebody typed is not a name
@@ -211,7 +211,8 @@
   };
   const tagOf0 = n => n.nodeType === 1 ? tagOf(n) : '';
 
-  const byId = (e, ids) => (ids || '').split(/\s+/).map(i => i && e.getRootNode().getElementById && e.getRootNode().getElementById(i)).filter(Boolean).map(x => squeeze(x.textContent).trim()).join(' ');
+  const byId = (e, ids) => (ids || '').split(/\s+/).map(i => i && e.getRootNode().getElementById && e.getRootNode().getElementById(i)).filter(Boolean).map(x => squeeze(x.textContent || slotted(x)).trim()).join(' ');
+  const slotted = x => [...x.querySelectorAll('slot')].flatMap(s => [...s.assignedNodes({ flatten: true })]).map(n => n.textContent).join(' '); // words that stand in the page and are shown in a part of its own
 
   function named(e, kind, whole = true) {
     const digits = t => t.replace(/[^\p{L}\d]/gu, ''), extra = [e.getAttribute('aria-label'), byId(e, e.getAttribute('aria-labelledby')), e.getAttribute('title')];
@@ -351,7 +352,7 @@
     round++;
     const told = new Set();
     const lines = [], frames = [], hidden = [], began = performance.now();
-    let line = [], pad = 0, broke = -1, row = null, size = 0, dark = 0, full = false, zone = '', cage = false, aside = null;
+    let line = [], pad = 0, broke = -1, row = null, few = null, size = 0, dark = 0, full = false, zone = '', cage = false, aside = null;
     const page = { password: false, card: false, secret: false, loose: false };
 
     const flush = kind => {
@@ -359,8 +360,11 @@
       while (typeof line.at(-1) === 'string' && !line.at(-1).trim()) line.pop();
       // The days of a calendar and the pages of a list stand side by side, each in a box of its own.
       const tiny = !kind && line.length > 0 && line.every(x => typeof x === 'string' ? !x.trim() : (x.k === 'thing' || x.k === 'button') && x.n.length > 0 && x.n.length <= 3);
+      const wee = !kind && !pad && !zone && line.length === 1 && typeof line[0] === 'string' && line[0].trim().length <= 2; // a word drawn letter by letter, each in a box of its own
       if (tiny && row && row.length < 14) row.push(' ', ...line);
+      else if (wee && few && few[0].length < 90) few[0] = `${few[0].trimEnd()} ${line[0].trim()}`;
       else if (line.length) { lines.push(kind || zone || pad ? [{ is: kind || '', z: zone, pad: Math.min(pad, 60) }, ...line] : line); row = tiny && !zone ? line : null; }
+      if (line.length) few = wee ? few || line : null;
       [line, pad, broke] = [[], 0, -1];
     };
     const say = text => {

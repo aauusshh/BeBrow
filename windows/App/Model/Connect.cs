@@ -398,6 +398,15 @@ sealed class GuestTab(Tab tab, int id) : ITab
         return r;
     }
 
+    public bool Stays() { var stays = tab.GuestStays; tab.GuestStays = false; return stays; }
+
+    public string Heard()
+    {
+        var said = string.Join(" ", tab.GuestHeard);
+        tab.GuestHeard.Clear();
+        return said;
+    }
+
     public Task<string> Command(string method, JsonMap with)
     {
         var t = new TaskCompletionSource<string>();

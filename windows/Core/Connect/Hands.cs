@@ -20,6 +20,10 @@ public interface IPage
     bool Acting { get; set; }
     /// <summary>What was refused since the last call, in words, or "".</summary>
     string Refused();
+    /// <summary>The page would lose something typed in it, so Bebrow did not leave it for the app. Asked once.</summary>
+    bool Stays();
+    /// <summary>What the page said in a small window of its own while the app acted, and nobody had to answer. Asked once.</summary>
+    string Heard();
 }
 
 /// <summary>Eyes and hands in one tab: the page script, and a mouse and a keyboard that the engine moves.

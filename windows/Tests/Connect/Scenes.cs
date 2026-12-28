@@ -342,6 +342,24 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Has(await s.Show("<div style='cursor:pointer;display:inline-block;width:160px' onclick=\"document.title='opened'\"><span style='position:relative;display:flex'><span style='position:absolute;inset:0'><input type=search role=combobox aria-expanded=false readonly style='opacity:0;width:90%'></span><span><div>Best Match</div></span></span></div><p>View</p>"), "button Best Match]\nView");
         await s.Do(Click("Best Match"));
         Same(await s.Run("document.title"), "opened");
+        // A picture of a door, whose name stands in a slot that nobody sees.
+        Has(await s.Show("<my-b><template shadowrootmode=open><a href=/login aria-labelledby=l style='display:inline-flex'><svg width=24 height=24></svg><span id=l style='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'><slot></slot></span></a></template>Log in</my-b>"), "Log in]");
+        // Words take their colour from the part they are shown in, not from the one they stand in.
+        Has(await s.Show("<div style='background:#222;color:#222'><my-l><template shadowrootmode=open><a href=/help style='color:#fff'><slot></slot></a></template>Help desk</my-l></div>"), "[Help desk]");
+        // A page that would lose what was typed asks before it is left. Nobody is there, so it stays and the rest goes on beside it.
+        await s.Show("<label>Pattern <input id=q></label><a href=/k>Next</a><script>onbeforeunload=e=>{if(q.value){e.preventDefault();return ''}}</script>");
+        await s.Do(Type("Pattern", "a+b"));
+        Has(await s.Do(Click("Next")), "Something typed in this page is not saved, so Bebrow did not leave it");
+        Has(await s.Open("http://shop.example/tea"), "is not saved there, so that page stays and this opened in a new tab");
+        Same(await s.Read("tab") is { } tabs ? s.Room.Tabs.Count : 0, 2);
+        s.Room.Close(s.Room.Tabs[^1]);
+        await s.Run("q.value=''");
+        // A message with nothing to decide is passed on and put away.
+        await s.Show("<button onclick=\"alert('Saved as draft 7');document.title='on'\">Save draft</button>");
+        Has(await s.Do(Click("Save draft")), "(the page showed a message: “Saved as draft 7”)");
+        Same(await s.Run("document.title"), "on");
+        // A word drawn letter by letter.
+        Has(await s.Show("<div>" + string.Concat("TEA/9".Select(c => $"<div>{c}</div>")) + "</div><p>Ok then</p><div>5</div>"), "\nT E A / 9\nOk then\n5\n");
         // A sign can be looked for, and a list of sixty is said in short until it is asked for.
         var many = string.Concat(Enumerable.Range(1, 40).Select(i => $"<option>Country {i}"));
         var text = await s.Show($"<h1>Fee</h1><p>It costs £102.</p><p>By post</p><label>Land <select id=l>{many}</select></label><label>Size <select><option>Small<option>Large</select></label><button aria-label='Review: 4.7 out of 5 stars. Total reviews: 2194'><svg width=60 height=12></svg>(2,194)</button><button aria-label='Choose Tuesday, January 12'>12</button>");

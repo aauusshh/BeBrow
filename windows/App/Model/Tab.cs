@@ -143,6 +143,8 @@ sealed class Tab
     /// permission and no other program out of it.</summary>
     public bool GuestActs;
     public readonly List<string> GuestRefused = [];
+    public bool GuestStays;
+    public readonly List<string> GuestHeard = [];
 
     bool RefuseGuest(string what)
     {
@@ -955,6 +957,13 @@ sealed class Tab
     void OnSays(DialogKind kind, string origin, string text, string preset, Action<bool, string> answer)
     {
         var leaving = kind == DialogKind.Leave;
+        if (GuestActs && (leaving || kind == DialogKind.Alert))
+        {
+            // Nobody may be there to answer. The app is told, and nothing that was typed is lost. A question of the page, with yes and no, stays the person's.
+            if (leaving) GuestStays = Stayed = true; else GuestHeard.Add(text);
+            answer(!leaving, "");
+            return;
+        }
         if (Silenced || !(Visible || leaving)) { answer(leaving, ""); return; }
         Messages++;
         Window.PageDialog(this, kind, origin, text, preset, Messages > 1, (ok, said, silence) =>

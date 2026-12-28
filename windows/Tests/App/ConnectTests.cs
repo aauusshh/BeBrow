@@ -606,6 +606,8 @@ static class ConnectTests
         var me = Caller.Of(Environment.ProcessId);
         Check(me.Path.EndsWith("BebrowTests.exe", StringComparison.OrdinalIgnoreCase) && me.Maker == "" && me.Lasting && me.Key.StartsWith("file:", StringComparison.Ordinal), me.ToString());
         Has(me.About, "Nobody has signed this program");
+        // While a new version is put in, the old one goes on under another name, and is still only the one in between.
+        Same(string.Join(" ", new[] { @"C:\P\Bebrow.exe", @"C:\P\Bebrow.exe.bebrow-old", @"C:\P\Bebrow.exe.2.bebrow-old", @"C:\P\Claude.exe", @"C:\P\x.bebrow-old" }.Select(Caller.Plain)), "Bebrow Bebrow Bebrow Claude x");
         var edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
         if (!File.Exists(edge)) throw new Skipped("Edge is not on this computer");
         Same(Win32.SignedBy(edge), "Microsoft Corporation");

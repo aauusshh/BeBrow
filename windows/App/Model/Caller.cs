@@ -19,18 +19,27 @@ sealed record Caller(string Name, string Key, string Maker, string Path, bool La
         var parents = Win32.Parents();
         var path = Win32.PathOf(pid);
         var first = path;
-        for (var i = 0; i < 6 && path.Length > 0 && Between.Contains(System.IO.Path.GetFileNameWithoutExtension(path)); i++)
+        for (var i = 0; i < 6 && path.Length > 0 && Between.Contains(Plain(path)); i++)
         {
             if (!parents.TryGetValue(pid, out var up) || up == 0 || !(Win32.Began(up) <= Win32.Began(pid))) { path = ""; break; } // the number may belong to somebody else by now
             pid = up;
             path = Win32.PathOf(pid);
         }
-        var lasting = path.Length > 0 && !Shells.Contains(System.IO.Path.GetFileNameWithoutExtension(path));
+        var lasting = path.Length > 0 && !Shells.Contains(Plain(path));
         if (!lasting) path = first;
         if (path.Length == 0) return new("A program", "", "", "", false);
         var file = System.IO.Path.GetFileName(path);
         var maker = Win32.SignedBy(path);
         return new(NameOf(path), lasting ? KeyOf(path, file, maker) : "", maker, path, lasting);
+    }
+
+    /// <summary>The name of the program. “Bebrow.exe --mcp” goes on running while a new version is put in, and its file is then
+    /// called Bebrow.exe.bebrow-old.</summary>
+    public static string Plain(string path)
+    {
+        var file = System.IO.Path.GetFileName(path);
+        if (file.EndsWith(".bebrow-old", StringComparison.OrdinalIgnoreCase) && file.IndexOf(".exe.", StringComparison.OrdinalIgnoreCase) is > 0 and var i) file = file[..(i + 4)];
+        return System.IO.Path.GetFileNameWithoutExtension(file);
     }
 
     static string NameOf(string path)
