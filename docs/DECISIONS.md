@@ -104,6 +104,14 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **A click is never repeated.** Bebrow waits until a button stands still and the mouse is really on it, and only then presses, once. If the page moved it away before, it looks for it once more. If something was pressed and the page did not answer, the app is told so instead of a second press, because that could send a form twice.
 
+**A name counts by whole words.** An app that asks for "Go" means the button "Go" and not "Logo". When several fit, nothing is pressed and the app gets their numbers. An icon without a word is called what the page's code calls it, and marked as a guess.
+
+**A page may ask to stay.** When something typed would be lost, a site asks "Leave this page?", and nobody sits there to answer an app. Bebrow stays, says so, and opens the next address in a new tab. Nothing typed is thrown away for a step that can be done elsewhere.
+
+**Checks for robots are not worked around.** Bebrow waits a few seconds, because most pass by themselves. If one stays, the app is told that this is the person's to do.
+
+**A new version goes in beside an open connection.** The app holds the old program open, so Windows does not let it be replaced. It is put aside under another name, and the next version clears it away, or the remover. The open program knows the new one, and Bebrow knows the old one, so nobody is asked twice.
+
 **Its own window, without the keyboard.** A shared tab strip would show the app what else you have open. The window comes up behind your work and never takes the keyboard.
 
 **The rules are lists of words**, in `shared/rules/connect.json`, and code that compares. They miss some buttons and ask too often about others. But they cannot be talked out of it, and anybody can read them.
