@@ -136,8 +136,9 @@ sealed class Tab
 
     public string Origin => Address.Split(Url).Origin;
 
-    /// <summary>The connected app that uses this tab.</summary>
-    public Guest? Guest;
+    /// <summary>The connected app that uses this tab. It works while the person is in another program, so nothing is saved on it.</summary>
+    public Guest? Guest { get => _guest; set { _guest = value; if (value is not null) Spare(false); } }
+    Guest? _guest;
     /// <summary>The app has just clicked or typed. What the page does now is not the person's wish, so it gets no file, no
     /// permission and no other program out of it.</summary>
     public bool GuestActs;
@@ -702,7 +703,7 @@ sealed class Tab
 
     void Spare(bool on)
     {
-        if (Lean == on || Page is not { Gone: false } p) return;
+        if (Lean == on || (on && Guest is not null) || Page is not { Gone: false } p) return;
         Lean = on;
         p.LowMemory = on;
     }

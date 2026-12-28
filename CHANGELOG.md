@@ -2,6 +2,17 @@
 
 What changed, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
 
+## 0.3.1
+
+**AI apps can use Bebrow, on Windows**
+
+- The Claude app, ChatGPT's desktop app, Cursor, Visual Studio Code and others can open pages in Bebrow, read them, click, type and fill in forms, on the plan you have there. **Connect an AI app** in the menu shows the way. It is off until you switch it on. [The guide](docs/CONNECT.md) says how to set it up and what to watch for.
+- The app works in a window of its own, with a line above the page that says what it does, and a button that stops it at once. It does not see your other tabs.
+- Bebrow asks before anything is sent, posted or deleted. Paying, signing in, passwords, codes and choosing files stay with you. Banks and payment services are closed to it.
+- It is made to use little of your plan. In six test tasks the app read and wrote 13,112 tokens, against 57,484 with Playwright, a widely used way to connect an AI to a browser. Claude in Chrome could not be measured.
+
+**What was tested:** 49 scenes with pages that try to trick the app, in Chromium and inside Bebrow on a real Windows, and the extension file with the checking tool of the Claude app's maker. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to.
+
 ## 0.3.0
 
 **Less memory with music playing**

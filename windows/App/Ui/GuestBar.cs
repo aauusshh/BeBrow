@@ -36,15 +36,16 @@ sealed class GuestBar : Element
     public Element? First => !Visible ? null : _card is not null ? _buttons[0].B : _stop.Visible ? _stop : _go;
 
     /// <summary>Brings the line up to date.</summary>
+    /// <param name="beside">The app has the page beside the one in front.</param>
     /// <returns>True when its size may have changed.</returns>
-    public bool Show(Guest? g, Card? card)
+    public bool Show(Guest? g, Card? card, bool beside = false)
     {
         var was = (Seen: Visible, _card, _go.Visible);
         (_guest, Visible) = (g, g is not null);
         if (g is null) { _card = null; return was.Seen; }
-        var stopped = g.Stopped;
+        var (stopped, which) = (g.Stopped, beside ? "the page beside this one" : "this tab");
         Name = $"Connected app: {g.Name}";
-        _text.Name = card is not null ? "" : stopped ? $"{g.Name} is stopped. It does nothing here until you let it go on." : g.Doing.Length > 0 ? $"{g.Name} is using this tab. {g.Doing}…" : $"{g.Name} can use this tab.";
+        _text.Name = card is not null ? "" : stopped ? $"{g.Name} is stopped. It does nothing here until you let it go on." : g.Doing.Length > 0 ? $"{g.Name} is using {which}. {g.Doing}…" : $"{g.Name} can use {which}.";
         (_text.Visible, _go.Visible, _stop.Visible) = (card is null, stopped && card is null, !stopped);
         if (card != _card) Ask(card);
         return was != (Visible, _card, _go.Visible);

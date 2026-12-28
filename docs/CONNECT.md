@@ -6,7 +6,7 @@ It is off until you switch it on. This page is about the Windows version. The Ma
 
 ## Set it up
 
-1. In Bebrow, open **Settings > Connected apps** and switch on **Let AI apps on this computer use Bebrow**.
+1. In Bebrow, press the three dots at the top right and choose **Connect an AI app**. Switch on **Let AI apps on this computer use Bebrow**.
 2. Add Bebrow to your app:
 
 | App | How |
@@ -28,6 +28,8 @@ It is off until you switch it on. This page is about the Windows version. The Ma
 - **A line above the page** says which app it is and what it does. **Stop** ends it at once, and nothing goes on until you press **Go on**.
 - You can go on working in another window. The app takes neither your mouse nor your keyboard.
 - When you close the app's window, everything you allowed for single sites is forgotten.
+- **Two pages side by side:** the app uses only the one you gave it, and the line says when that is the one beside yours.
+- **Profiles** have a switch each. When several are open with it on, the app gets the one you opened last.
 
 ## What it asks, and what stays yours
 

@@ -63,6 +63,7 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 | Tab groups, two pages side by side, profiles | Yes | Yes | Yes |
 | Sites with a window of their own | Yes | Yes | Yes, without an icon of their own |
 | A small window for a video, a page saved as a picture | Yes | No | No |
+| AI apps that work in Bebrow | Yes | No | No |
 | Saved passwords, SmartScreen | Yes | No | No |
 | Help with reading: size, font, dark pages, reading aloud, keyboard | Yes | Yes | Yes |
 | Spell check | Yes | Yes | American English |

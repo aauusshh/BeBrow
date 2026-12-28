@@ -832,7 +832,7 @@ sealed unsafe partial class MainWindow
             }
         }
         Add(MainItems(), "");
-        foreach (var (key, name) in ((string, string)[])[("general", "General"), ("tabs", "Tabs and memory"), ("reading", "Reading and seeing"), ("privacy", "Privacy and protection"), ("passwords", "Passwords and forms"), ("extensions", "Extensions"), ("sites", "Sites"), ("about", "About")])
+        foreach (var (key, name) in ((string, string)[])[("general", "General"), ("tabs", "Tabs and memory"), ("reading", "Reading and seeing"), ("privacy", "Privacy and protection"), ("passwords", "Passwords and forms"), ("extensions", "Extensions"), ("connect", "Connected apps"), ("sites", "Sites"), ("about", "About")])
             all.Add(new($"Settings: {name}", () => OpenInternal("settings/" + key)));
         return [.. all.Where(i => i.Enabled).OrderBy(i => i.Text, StringComparer.CurrentCultureIgnoreCase)];
     }
@@ -881,6 +881,7 @@ sealed unsafe partial class MainWindow
                 new("Full screen", ToggleFull, "F11")] },
             new("Lite mode", ToggleLite) { Checked = s.On("lite_mode") },
             new("Extensions", () => OpenInternal("settings/extensions")),
+            new(s.On("connect_on") ? "Connected apps" : "Connect an AI app…", () => OpenInternal("settings/connect")),
             new("Settings", () => OpenInternal("settings"), "Ctrl+,"),
             new("Find a command…", FindCommand, "F1") { Changing = true },
             new("Quit Bebrow", AskQuit),

@@ -21,6 +21,8 @@ static class ConnectTests
         Runner.Add(ConnectPagesGetNothing);
         Runner.Add(ConnectTabsStayAwake);
         Runner.Add(ConnectWindowIsNotKept);
+        Runner.Add(ConnectBesideAnotherPage);
+        Runner.Add(ConnectShowsItsLine);
         Runner.Add(ConnectWhoIsAtTheDoor);
         Runner.Add(ConnectStrangersAtTheDoor);
         Runner.Add(ConnectSettingsPage);
@@ -340,6 +342,56 @@ static class ConnectTests
         Same(string.Join(" ", t.W.Tabs.Select(x => x.Url)), url);
     }
 
+    /// <summary>Two pages side by side, and the app has only one of them. Whichever is in front, the line stands there.</summary>
+    static async Task ConnectBesideAnotherPage(Tester t)
+    {
+        await Site.Page("/tea", "<!doctype html><title>Tea</title><button onclick=\"this.textContent='Shown'\">Show</button>");
+        await t.Start(Site.Local + "/x");
+        await Loaded(t.W.Current!);
+        var mine = t.W.Current!;
+        var other = await t.Open(Site.Local + "/tea");
+        var g = Visitor(t);
+        ((List<Guest>)t.B.Connections.Guests).Add(g);
+        var s = new Scene(new WindowStage(t, g), Site, Connections.Script, Built.Text("connect.json"));
+        await s.Call("tabs", new() { ["take"] = true });
+        Has(s.Last.Text, "button Show]");
+        t.W.ShowTab(mine);
+        Check(!t.W.Guests.Visible, "an ordinary tab in front");
+        await s.Read();
+        Has(await s.Do(Scene.Click("Show")), "Ask them to bring it to the front");
+        t.W.ShowBeside(other);
+        Same(t.W.Current, mine);
+        Check(t.W.Guests.Visible && t.W.Guests.All.Any(e => e.Name.Contains("the page beside this one")), "the line is there though the other page is in front");
+        Has(await s.Do(Scene.Click("Show")), "button Shown]");
+        Same(t.W.Current, mine, "and it stays in front");
+        t.W.EndSplit();
+        Check(!t.W.Guests.Visible);
+    }
+
+    /// <summary>In the full screen there is no line and no Stop button, so the app brings the window out of it first. And while
+    /// the person is in the app's own window, Bebrow saves nothing on the page that is being worked with.</summary>
+    static async Task ConnectShowsItsLine(Tester t)
+    {
+        await t.Start(Site.Local + "/x");
+        var g = Visitor(t);
+        var tab = (GuestTab)g.New();
+        tab.Go(Site.Local + "/x");
+        await Loaded(tab.Tab);
+        var w = g.Window!;
+        w.Shortcut(0x7A); // F11
+        Check(w.IsFull && w.Guests.Box.Empty);
+        g.Show(tab);
+        await Wait(200);
+        Check(!w.IsFull && w.Guests.Box.Height > 0);
+        Win.SendMessageW(w.Hwnd, 0x0006, 0, 0); // another program is in use
+        w._leftAt -= 600;
+        t.B.Manager.Nudge();
+        await Wait(3000);
+        Check(!tab.Tab.Lean, "the page keeps what it needs");
+        tab.Release();
+        await Until(() => tab.Tab.Lean, "an ordinary page gives back what it can", 25);
+    }
+
     // -- who may come in ---------------------------------------------------------------------------------------------------------------------
 
     static Task ConnectWhoIsAtTheDoor(Tester t)
@@ -405,6 +457,18 @@ static class ConnectTests
         await Js(tab, "scrollTo(0,0)");
         await Click(tab, "document.querySelector('.row.check input')");
         await Until(() => !t.B.Connections.Open, "the switch to work");
+        t.W.ShowTab(await t.Open(Site.Local + "/x"));
+        Check(InMenu("Connect an AI app…"), "the menu leads there");
+        t.B.Settings["connect_on"] = true;
+        Check(InMenu("Connected apps"));
+
+        bool InMenu(string name)
+        {
+            t.W.MainMenu();
+            var there = Menu.Open!.Root.All.Any(e => e.Name == name);
+            Menu.Open.CloseAll();
+            return there;
+        }
     }
 
     static async Task ConnectLook(Tester t)

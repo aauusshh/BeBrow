@@ -275,8 +275,9 @@ sealed class Guest : IRoom
         var t = ((GuestTab)tab).Tab;
         _last = (GuestTab)tab;
         // In the person's own window nothing is moved to the front.
-        if (t.Window != Window && t.Window.Current != t) return false;
-        if (t.Window.Current != t) t.Window.ShowTab(t);
+        var seen = t.Window.Current == t || t.Window.Beside == t;
+        if (t.Window != Window && !seen) return false;
+        if (!seen) t.Window.ShowTab(t);
         t.Window.Unfold();
         return true;
     }
@@ -311,7 +312,7 @@ sealed class Guest : IRoom
         var tab = card.Tab > 0 ? _tabs.Find(t => t.Id == card.Tab)?.Tab : null;
         var w = tab?.Window ?? Window ?? B.Windows.FirstOrDefault(x => !x.Private) ?? B.Front;
         if (w is null) return Card.No;
-        if (tab is not null && w.Current != tab) w.ShowTab(tab);
+        if (tab is not null && w.Current != tab && w.Beside != tab) w.ShowTab(tab);
         (Card, CardWindow) = (card, w);
         _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Told();
@@ -341,7 +342,7 @@ sealed class GuestTab(Tab tab, int id) : ITab
     public Tab Tab => tab;
     public int Id => id;
     public string Title => tab.Label;
-    public bool Shown => tab.Window.Current == tab;
+    public bool Shown => tab.Window.Current == tab || tab.Window.Beside == tab;
     public string Url => tab.Page is { Gone: false } p ? p.Source : "";
     public bool Loading => tab.Loading || tab.Making;
     public bool Gone => tab.Gone || (tab.Page is null && !tab.Making && !tab.Blank);
