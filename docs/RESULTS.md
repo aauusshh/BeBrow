@@ -81,7 +81,7 @@ Why 30 tabs take less than 10: a tab goes to sleep only after 15 seconds out of 
 
 ### Thirty real sites left alone for hours
 <a name="left"></a>
-The same thirty sites, opened one after another and then not touched, on 28 December 2026 with a test build of version 0.4. Each browser ran once, on a machine of its own at GitHub with 16 GB. Everything stood as after installing, except that Chrome's Memory Saver was set to "Maximum". Reserved memory ("private bytes") of all processes of the program:
+The same thirty sites, opened one after another and then not touched, on 28 December 2026 with a test build of version 0.4. Each browser ran once, on a machine of its own at GitHub with 16 GB. Bebrow, Brave and Edge stood as they are after installing, and Chrome's Memory Saver was set to "Maximum". Reserved memory ("private bytes") of all processes of the program:
 
 | After | Bebrow | Chrome, Maximum | Brave | Edge |
 |---|--:|--:|--:|--:|
@@ -101,7 +101,7 @@ And what Windows' Task Manager shows:
 | 2 hours 10 minutes | **93 MB** | 380 MB | 710 MB | 422 MB |
 | 2 hours 30 minutes | **118 MB** | 326 MB | 716 MB | 433 MB |
 
-What to keep in mind: Chrome's Memory Saver does the same as Bebrow, only later, somewhere between one and two hours, and then most of the difference is gone. In Bebrow the tab in front stays and the others load again when you go back to them. Brave and Edge kept nearly all pages ready, so there every tab would have been there at once. Edge has sleeping tabs as well, but what it had reserved did not come down in this run. One run each, so differences of a few percent mean nothing.
+What to keep in mind: Chrome's Memory Saver does the same as Bebrow, only later, somewhere between one and two hours, and then most of the difference is gone. In Bebrow and Chrome a sleeping tab has to load again when you go back to it. Brave and Edge kept nearly all pages ready, so there every tab would have been there at once. Edge has sleeping tabs as well, but what it had reserved did not come down in this run. One run each, so differences of a few percent mean nothing.
 
 ### What a page costs to open
 

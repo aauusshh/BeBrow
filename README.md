@@ -182,7 +182,7 @@ Measured on GitHub's Windows machines with Chrome 159, the same way for both. Al
 
 100% is one processor core. The figures are from version 0.2.0 with five tabs kept live.
 
-**Left alone for two and a half hours**, thirty real sites took 383 MB in Bebrow, 702 MB in Chrome with Memory Saver on Maximum, 3,594 MB in Brave and 5,374 MB in Edge. Bebrow and Chrome load a sleeping tab again when you come back, Brave and Edge kept theirs ready. [All figures](docs/RESULTS.md#left).
+**Left alone for two and a half hours**, thirty real sites took 383 MB in Bebrow, 702 MB in Chrome, 3,594 MB in Brave and 5,374 MB in Edge. That was one run each on GitHub's machines, with Chrome's Memory Saver on Maximum and the other three as they come. Bebrow and Chrome have to load a sleeping tab again when you go back to it, Brave and Edge kept theirs ready. [All figures](docs/RESULTS.md#left).
 
 **More live tabs take more memory.** With 30 real sites open, Bebrow's own list showed 681 MB with five of them live, 1,254 MB with eight, 2,224 MB with 16 and 3,056 MB without a limit. A computer with 8 GB starts with eight.
 
