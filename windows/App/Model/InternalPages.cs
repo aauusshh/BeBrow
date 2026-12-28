@@ -123,7 +123,7 @@ sealed class InternalPages(Browser b)
                 ["downloads"] = b.Downloads.Folder, ["folder"] = b.Folder, ["rules"] = (double)b.Blocker.Rules, ["lists"] = lists,
                 ["listState"] = b.Lists.Status.Length > 0 ? b.Lists.Status : when > 0 ? $"Last updated {DateTimeOffset.FromUnixTimeSeconds((long)when).ToLocalTime():d MMM yyyy, HH:mm}" : "Using the lists that came with Bebrow",
                 ["smartscreen"] = true, ["passwords"] = true, ["extensions"] = true, ["canDefault"] = Registration.Installed, ["isDefault"] = Registration.IsDefault, ["canPin"] = Pinning.Possible,
-                ["canUpdate"] = Updates.Possible, ["updateState"] = Updates.Status, ["updateReady"] = Updates.Ready, ["canRemove"] = Registration.Remover is not null,
+                ["canUpdate"] = Updates.Possible, ["updateState"] = Updates.Status, ["updateReady"] = Updates.Ready, ["updateBusy"] = Updates.Busy, ["page"] = Updates.Page, ["news"] = Updates.News, ["canRemove"] = Registration.Remover is not null,
                 ["fits"] = (double)Bebrow.Settings.FitsHere, ["gigabytes"] = (double)Bebrow.Settings.InstalledGigabytes, ["liveCost"] = b.Manager.LiveCost is > 0 and var each ? Address.Bytes(each) : "",
             },
         };

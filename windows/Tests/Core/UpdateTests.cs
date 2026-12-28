@@ -70,4 +70,13 @@ public class UpdateTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void What_is_new_is_one_line_of_plain_text()
+    {
+        string Read(string notes) { var m = About(); m["notes"] = notes; return UpdateFile.Read(UpdateFile.Write(m, Key), Open).Notes; }
+        Assert.Equal("Tab groups. And more.", Read(" Tab groups.\r\n\r\n\tAnd\u0000 more. "));
+        Assert.Equal(300, Read(new string('x', 5000)).Length);
+        Assert.Equal("", Read(""));
+    }
 }

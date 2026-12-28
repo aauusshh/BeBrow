@@ -48,6 +48,7 @@ static class Runner
         EverydayTests.All();
         PageTests.All();
         NewTests.All();
+        UpdateTests.All();
         LookTests.All();
         }
         var chosen = Tests.Where(t => only.Length == 0 || only.Any(o => t.Name.Contains(o, StringComparison.OrdinalIgnoreCase))).ToList();

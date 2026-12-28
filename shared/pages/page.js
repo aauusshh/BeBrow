@@ -158,8 +158,8 @@ function privacy() {
     check("blocking", "Block ads and trackers", `${data.info.rules.toLocaleString()} rules in use.`),
     row("Cookie notices", "Saying no presses the button that refuses, or switches off all that can be, and never a yes: a notice without a choice is left alone, closed or hidden. Hiding downloads one more list, answers nothing, and a few sites stop scrolling with it.", choice("cookie_notices", [["", "Leave them"], ["no", "Say no to them"], ["hide", "Hide them"]])),
     check("block_third_party_cookies", "Block cookies from other sites", "Stops most tracking from site to site. Some embedded log-ins need it off." + (data.info.platform === "windows" ? " Takes effect after a restart of Bebrow." : "")),
-    check("auto_update_lists", "Update the lists by themselves", "Every four days, straight from the people who make them."),
-    el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Lists"), state), button("Update now", () => ask("updateLists"))),
+    check("auto_update_lists", "Keep the ad blocker's lists fresh", "Every four days, straight from the people who make them."),
+    el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "The ad blocker's lists"), state, el("small", {}, "This is about ads only. A new version of Bebrow itself is under ", el("a", { href: "#", onclick: open("bebrow://settings/about") }, "About"), ".")), button("Refresh lists", () => ask("updateLists"))),
     data.info.smartscreen ? heading("Dangerous sites and files") : null,
     data.info.smartscreen ? check("smartscreen", "Warn with Microsoft Defender SmartScreen", "Checks pages and downloads against Microsoft's lists of known scams and malware. To do that, addresses of pages you open and details of files you download are sent to Microsoft. With this off, Bebrow gives no such warnings. Applies to pages you open from now on.") : null,
     has("own_rules") ? el("div", { className: "row stack" }, el("div", { className: "text" }, el("label", { htmlFor: "own" }, "Rules of your own"), el("small", {}, "One to a line, in the form EasyList uses. “Hide something on this page” in the menu adds one for you.")),
@@ -335,16 +335,21 @@ function about() {
   const i = data.info;
   const state = el("small", {}, i.updateState);
   const act = el("span");
-  data.update = (s) => { state.textContent = s.text; act.replaceChildren(...(s.ready ? [button("Update and restart", () => ask("installUpdate"), "main")] : [button("Check now", () => ask("checkUpdate"))])); };
-  data.update({ text: i.updateState, ready: i.updateReady });
+  data.update = (s) => {
+    state.textContent = s.text;
+    act.replaceChildren(s.ready ? button("Update and restart", () => ask("installUpdate"), "main") : button("Look for a new version", () => ask("checkUpdate")));
+    act.firstChild.disabled = !!s.busy;
+  };
+  data.update({ text: i.updateState, ready: i.updateReady, busy: i.updateBusy });
   return [
     el("div", { className: "name" }, el("img", { src: "/logo.svg", alt: "" }), el("p", {}, `Bebrow ${i.version}`)),
     el("p", { className: "soft" }, "Experimental software under the MIT licence. Please do not use it for banking or anything you cannot afford to have go wrong."),
-    heading("Versions"),
-    row("Engine", i.engine, i.engineWaiting ? button("Restart to update", () => ask("restart")) : null),
-    i.canUpdate ? el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Bebrow updates"), state), act) : null,
-    i.canUpdate ? check("check_updates", "Look for updates once a day", "Asks one server for the newest version number and sends nothing about you.") : null,
-    ...i.lists.map(([t, v]) => row(t, v || "the version that came with Bebrow", null)),
+    heading("Updates of Bebrow"),
+    i.canUpdate ? el("div", { className: "row", id: "update" }, el("div", { className: "text" }, el("span", {}, "Bebrow itself"), state, el("small", {}, el("a", { href: i.news, onclick: open(i.news) }, "What is new"))), act)
+      : row("Bebrow itself", `You have version ${i.version}. This copy does not look for newer ones. Download the newest from Bebrow's page and open it over this one. Your tabs, bookmarks and settings stay.`, button("Open Bebrow's page", () => ask("open", { url: i.page }))),
+    i.canUpdate ? check("check_updates", "Look for a new version once a day", "Asks Bebrow's page on GitHub, and downloads the new version when there is one. Nothing is installed until you press “Update and restart”. GitHub sees your internet address and the version you have, and nothing else.") : null,
+    row("Web engine", i.engine, i.engineWaiting ? button("Restart to update", () => ask("restart")) : null),
+    ...i.lists.map(([t, v]) => row(`Ad blocker: ${t}`, v || "the version that came with Bebrow", null)),
     heading("Your data"),
     el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Folder"), el("small", { className: "path" }, i.folder)), button("Open", () => ask("openFolder"))),
     el("p", { className: "soft" }, "Bebrow has no accounts and sends no usage data."),

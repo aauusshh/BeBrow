@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
       - run: dotnet test windows/Tests/Core -c Release --nologo
+      - run: node windows/Tests/key-page.mjs results
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: key-page, path: results, retention-days: 7 }
       - run: windows/tools/build.ps1 -Out build
         shell: pwsh
       - run: dotnet publish windows/Tests/App -c Release -r win-x64 -o build/tests --nologo -v q
@@ -64,7 +68,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
-      - run: windows/tools/build.ps1 -Out build -Arch x64 -Version ${{ matrix.version }}
+      - run: windows/tools/build.ps1 -Out build -Arch x64 -Version ${{ matrix.version }} -NoUpdates
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with: { name: "setup-${{ matrix.name }}", path: build/BebrowSetup.exe, retention-days: 1 }
@@ -92,6 +96,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs: { update: "${{ steps.look.outputs.update }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -101,3 +106,30 @@ jobs:
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
           tools/publish.sh files/BebrowSetup.exe files/Bebrow-linux.tar.gz
+      # Is there a key, and is this version not offered as an update yet?
+      - id: look
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)
+          now=$(git fetch -q --depth 1 origin update 2> /dev/null && git show FETCH_HEAD:README.md | head -1 || true)
+          if [ -f windows/update-key.txt ] && [ "$now" != "# Update to Bebrow $version" ]; then echo update=yes >> "$GITHUB_OUTPUT"; fi
+  # Offers the version to everybody who has Bebrow. The key is kept in the environment "updates". When a reviewer is set there, this
+  # waits for that person's yes, and nobody can read the key before. docs/RELEASING.md has the settings.
+  update:
+    needs: publish
+    if: needs.publish.outputs.update == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: updates
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/download-artifact@v4
+        with: { name: installer, path: files }
+      - run: |
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          tools/publish-update.sh files/BebrowSetup.exe
+        env: { UPDATE_KEY: "${{ secrets.UPDATE_KEY }}" }

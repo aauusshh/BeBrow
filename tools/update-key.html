@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Makes the key for Bebrow's updates on the computer where this page is open. docs/RELEASING.md says when that is needed.
+     The line below keeps the page from loading or sending anything, so it also works without internet. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width">
+<title>The key for Bebrow's updates</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  body { max-width: 620px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+  ol { padding: 0; list-style: none; counter-reset: n; margin: 28px 0; }
+  li { counter-increment: n; position: relative; padding: 0 0 26px 44px; }
+  li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; border: 1px solid; font-weight: 600; font-size: 14px; }
+  li.later { opacity: .45; }
+  b { font-weight: 600; }
+  button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 6px; border: 1px solid #2b6cb0; background: #2b6cb0; color: #fff; cursor: pointer; margin: 8px 8px 0 0; }
+  button.quiet { background: none; color: inherit; border-color: GrayText; font-weight: 400; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  p { margin: 4px 0; }
+  .said { font-weight: 600; min-height: 1.5em; }
+  textarea { width: 100%; box-sizing: border-box; font: 13px/1.5 Consolas, monospace; padding: 8px; margin-top: 8px; resize: none; }
+</style>
+<h1>The key for Bebrow's updates</h1>
+<p>Bebrow installs a new version by itself only when it is signed with your key. This page makes that key, here on your computer. It sends nothing anywhere.</p>
+<ol>
+  <li id="one">
+    <p><b>Make the key.</b> Its secret half goes to your clipboard. It is not shown.</p>
+    <button id="make">Make the key and copy the secret</button>
+    <p class="said" id="made" role="status"></p>
+  </li>
+  <li id="two" class="later">
+    <p><b>Paste it on GitHub</b>, into the box <b>Value</b> (Ctrl + V), under the name <b>UPDATE_KEY</b>. Then press <b>Add secret</b> there.</p>
+    <p>Paste it nowhere else, not into a chat or a mail either. Whoever has it can send an update to everybody who uses Bebrow.</p>
+    <button id="again" class="quiet" disabled>Copy the secret again</button>
+  </li>
+  <li id="three" class="later">
+    <p><b>When GitHub has it</b>, press this. The page forgets the secret, and your clipboard gets the other half, which everybody may see.</p>
+    <button id="saved" disabled>GitHub has it, copy the public half</button>
+    <p class="said" id="done" role="status"></p>
+    <textarea id="open" rows="4" readonly hidden aria-label="The public half"></textarea>
+  </li>
+</ol>
+<p id="end" hidden>You can close this page now. If your Windows keeps a clipboard history (Windows key + V), delete the entry that starts with SECRET there.</p>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let secret = "", open = "";
+const base64 = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)));
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* the old way */ }
+  const t = document.body.appendChild(document.createElement("textarea"));
+  t.value = text;
+  t.select();
+  const ok = document.execCommand("copy");
+  t.remove();
+  return ok;
+}
+
+$("make").onclick = async () => {
+  $("make").disabled = true;
+  try {
+    if (!secret) {
+      const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      [secret, open] = ["SECRET-FOR-GITHUB-ONLY:" + base64(await crypto.subtle.exportKey("pkcs8", pair.privateKey)), base64(await crypto.subtle.exportKey("spki", pair.publicKey))];
+    }
+  } catch { $("made").textContent = "This browser could not make a key. Please open the page in Microsoft Edge."; $("make").disabled = false; return; }
+  $("made").textContent = await copy(secret) ? "Made, and copied. Go on with step 2." : "Made, but not copied. Press “Copy the secret again”.";
+  $("again").disabled = $("saved").disabled = false;
+  $("two").className = $("three").className = "";
+};
+$("again").onclick = async () => { $("made").textContent = await copy(secret) ? "Copied again." : "The clipboard did not take it. Please open this page in Microsoft Edge and start again."; };
+$("saved").onclick = async () => {
+  secret = "";
+  const text = "Bebrow update key, public half: " + open;
+  const ok = await copy(text);
+  $("open").hidden = $("end").hidden = false;
+  $("open").value = text;
+  $("open").onfocus = () => $("open").select();
+  $("done").textContent = ok ? "Copied. Send this line to the chat where your Bebrow is made." : "Copy this line, and send it to the chat where your Bebrow is made.";
+  $("again").disabled = $("saved").disabled = true;
+};
+// Closing the page in between would lose the public half.
+addEventListener("beforeunload", (e) => { if (secret) e.preventDefault(); });
+</script>
+</html>

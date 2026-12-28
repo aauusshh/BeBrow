@@ -911,6 +911,7 @@ sealed unsafe partial class MainWindow
             new("Quit Bebrow", AskQuit),
         };
         if (!Browser.Sharing.On || Private) items.RemoveAll(i => i.Text == "Other computers");
+        if (Updates.Ready) items.InsertRange(0, [new($"Update to Bebrow {Updates.Found!.Version}", () => Updates.Install(this)), Item.Separator]);
         if (Playing() is { Count: > 0 }) items.Insert(items.FindIndex(i => i.Text == "Tidy up tabs"), new("Playing sound") { Sub = Playing, Changing = true });
         return items;
     }
@@ -997,7 +998,7 @@ sealed unsafe partial class MainWindow
         Toast.Say("Saved");
     }
 
-    public void EngineUpdated() => Info.Ask("A newer WebView2 Runtime is installed. Restart Bebrow to use it. Your tabs come back.", [("Later", Info.Hide), ("Restart now", () => { Info.Hide(); LookForUnsent([.. Browser.Tabs], () => DownloadsMayStop(() => Browser.Quit(true))); })], Info.Hide);
+    public void EngineUpdated() => Info.Ask("A newer WebView2 Runtime is installed. Restart Bebrow to use it. Your tabs come back.", [("Later", Info.Hide), ("Restart now", () => { Info.Hide(); BeforeClosing(() => Browser.Quit(true)); })], Info.Hide);
 
     public void EngineFailed(int hr)
     {

@@ -26,7 +26,7 @@ public static class Footprint
         "settings.json", "settings.damaged", "library.db", "library.db-wal", "library.db-shm", "library.db-journal", "library.damaged*", "import.db*", "error.txt",
         @"session\session.json", @"session\backup-*.json", @"session\running",
         @"filters\*-??????????????.list", @"filters\own-????????????????.list", @"filters\easylist.json", @"filters\easyprivacy.json", @"filters\cookies.json",
-        @"update\BebrowSetup.exe", @"extensions\add.txt", @"extensions\places.json", @"extensions\off.json", @"extensions\pins.json", @"extensions\sources.json", @"extensions\*.tmp", @"extensions\*\", @"engine\EBWebView\",
+        @"update\BebrowSetup.exe", @"update\state.json", @"update\*.tmp", @"extensions\add.txt", @"extensions\places.json", @"extensions\off.json", @"extensions\pins.json", @"extensions\sources.json", @"extensions\*.tmp", @"extensions\*\", @"engine\EBWebView\",
         "*.tmp", @"session\*.tmp", @"filters\*.tmp",
     ];
 

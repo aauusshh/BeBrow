@@ -581,7 +581,10 @@ sealed unsafe partial class MainWindow
         if (Browser.Windows.Count == 1) DownloadsMayStop(() => Browser.WindowClosing(this)); else Browser.WindowClosing(this);
     }
 
-    public void AskQuit() => LookForUnsent([.. Browser.Tabs], () => DownloadsMayStop(() => Browser.Quit()));
+    public void AskQuit() => BeforeClosing(() => Browser.Quit());
+
+    /// <summary>Asks about typed text and running downloads, then goes on.</summary>
+    public void BeforeClosing(Action go) => LookForUnsent([.. Browser.Tabs], () => DownloadsMayStop(go));
 
     void DownloadsMayStop(Action go)
     {
