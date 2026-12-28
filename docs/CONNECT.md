@@ -98,8 +98,8 @@ Both finished all six. The numbers are tokens of everything the AI reads and wri
 
 On 28 December 2026, 48 real sites were opened in Bebrow on Windows, and what an app got was compared with what the browser shows, word by word:
 
-- 12 of 126,488 words counted as missing. Seven stood in a clock and a row of offers on Amazon that moved while they were compared, two are Nepali endings written right behind a link, two are the name of a picture button, and one is white on white on Wikipedia's page about Pokhara.
-- 12 of 13,387 links, buttons and fields were not listed. Most are links for people who read with the keyboard, which show up only when that is used.
+- 9 of 127,723 words counted as missing. Four stood in a strip of share prices that runs across Onlinekhabar's page, two in Amazon's button for the next page, which says "Next" on the screen and more to a screen reader. Two are Nepali endings written right behind a link, and one is white on white on Wikipedia's page about Pokhara.
+- 20 of 13,815 links, buttons and fields were not listed. Most are links for people who use the keyboard, which show up only then, and frames around a link that is listed itself.
 
 What does not arrive: words inside pictures and videos, and parts of a page that come from another site, such as a video from YouTube in an article. The app is told that something is there. For pictures it can ask for a screenshot.
 

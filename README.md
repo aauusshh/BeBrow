@@ -10,7 +10,7 @@
   <a href="https://github.com/aauusshh/BeBrow/raw/download/Bebrow-linux.tar.gz"><img src="docs/images/download-linux.png" height="46" alt="Download for Linux"></a>
 </p>
 
-<p align="center"><sub>Version 0.5.0 for Windows 10 and 11, 17 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
+<p align="center"><sub>Version 0.5.0 for Windows 10 and 11, 21 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
 
 <p align="center">
   <picture>
@@ -187,6 +187,8 @@ Measured on GitHub's Windows machines with Chrome 159, the same way for both. Al
 | First page after a cold start | 8.0 s | **7.2 s** |
 
 100% is one processor core. The figures are from version 0.2.0 with five tabs kept live.
+
+**Left alone for two and a half hours**, thirty real sites took 383 MB in Bebrow, 702 MB in Chrome, 3,594 MB in Brave and 5,374 MB in Edge. That was one run each on GitHub's machines, with Chrome's Memory Saver on Maximum and the other three as they come. Bebrow and Chrome have to load a sleeping tab again when you go back to it, Brave and Edge kept theirs ready. [All figures](docs/RESULTS.md#left).
 
 **More live tabs take more memory.** With 30 real sites open, Bebrow's own list showed 681 MB with five of them live, 1,254 MB with eight, 2,224 MB with 16 and 3,056 MB without a limit. A computer with 8 GB starts with eight.
 

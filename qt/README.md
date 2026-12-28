@@ -181,7 +181,7 @@ python run.py --check                           # makes .venv with everything ne
 | `bebrow/profiles.py`, `grouping.py` | Profiles, and the rules for tab groups |
 | `bench/` | The benchmark and its test pages |
 
-[PROBLEMS.md](PROBLEMS.md) has the research this is based on, [DECISIONS.md](DECISIONS.md) the choices and why, and [CHANGELOG.md](CHANGELOG.md) what each round of fixes changed.
+[PROBLEMS.md](../docs/PROBLEMS.md) has the research this is based on, [DECISIONS.md](DECISIONS.md) the choices and why, and [CHANGELOG.md](CHANGELOG.md) what each round of fixes changed.
 
 ## Licence
 
