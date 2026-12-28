@@ -1,0 +1,37 @@
+# Reads real websites on GitHub's machines, which can reach them. The texts of those sites are not published: they are
+# encrypted for the one who started the run.
+name: Real sites
+on:
+  push:
+    branches: [connected-apps-real]
+permissions:
+  contents: write
+concurrency:
+  group: real-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: |
+          dotnet build -v q --nologo -c Release windows/Tests/Connect/Connect.Tests.csproj -o out
+          xvfb-run -a -s "-screen 0 1360x900x24" dotnet out/ConnectScenes.dll --real=windows/Tests/Connect/sites.txt --out=results --browser=google-chrome --many=6 --headed | sed 's/  .* lines$//' 
+      - if: always()
+        run: |
+          python3 - <<'P'
+          import glob, re
+          # Pictures, films and fonts are of no use for reading, and large.
+          for f in glob.glob('results/*.mhtml'):
+              s = open(f, encoding='utf-8', errors='replace').read()
+              b = re.search(r'boundary="([^"]+)"', s).group(1)
+              parts = s.split('--' + b)
+              keep = [p for p in parts if not re.search(r'^Content-Type: (image|video|audio|font|application/(font|octet|x-font|vnd))', p, re.M | re.I)]
+              open(f, 'w', encoding='utf-8').write(('--' + b).join(keep))
+          P
+          mkdir give && tar czf r.tgz results && openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in r.tgz -out r.enc .github/results.txt
+          split -b 90M r.enc give/r.enc.
+          cd give && git init -q && git add -A && git -c user.name="Aayush Dhakal" -c user.email="160143918+aauusshh@users.noreply.github.com" commit -qm "Files of a test run" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci/real-read
