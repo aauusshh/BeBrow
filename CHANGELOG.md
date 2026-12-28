@@ -30,7 +30,7 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 **What was not tested yet**
 
-The tests that need a real Windows, the installer, the button of the Chrome Web Store and the memory beside other browsers. The rules pass their 211 tests, and the version for Linux all of its 358. Nothing of 0.3 was run on a Mac. The six extensions with one click have not been fetched from their makers yet, on any system. On Linux, five open pages take as much memory as with 0.2.1, and the window comes up as fast.
+The tests that need a real Windows, the installer, the button of the Chrome Web Store and the memory beside other browsers. The rules pass their 211 tests, and the version for Linux its 357. One more needs a Mac. Nothing of 0.3 was run on a Mac. The six extensions with one click have not been fetched from their makers yet, on any system. On Linux, five open pages take as much memory as with 0.2.1, and the window comes up as fast.
 
 ## 0.2.2
 
