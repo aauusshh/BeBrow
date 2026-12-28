@@ -171,7 +171,7 @@ function extensions() {
 
 function connect() {
   if (data.info.platform !== "windows") return [el("p", {}, "AI apps can use Bebrow in the Windows version only.")];
-  const apps = el("div"), ways = el("div");
+  const apps = el("div"), ways = el("div", { className: "part" });
   const copy = (text, what) => { const b = button(text, async () => { await ask("copyForApp", { what }); b.textContent = "Copied"; setTimeout(() => { b.textContent = text; }, 1500); }); return b; };
   const add = (text, app) => button(text, () => ask("addToApp", { app }));
   const fill = async () => {
