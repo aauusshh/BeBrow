@@ -25,6 +25,8 @@ static class DayTests
         Runner.Add(Day_dark);
         Runner.Add(Front_page_pictures);
         Runner.Add(Memory_by_live_tabs);
+        Runner.Add(Day_extensions);
+        Runner.Add(Day_store);
     }
 
     static void Note(string what)
@@ -68,6 +70,55 @@ static class DayTests
         t.W.OpenUrl(url);
         try { await Until(() => t.W.Current is { Loading: false } c && (c.Problem is not null || c.Title.Length > 0), url + " to load", seconds); }
         catch (Wrong) { Note($"!! {url} was still loading after {seconds} s"); }
+    }
+
+    /// <summary>All extensions that Bebrow offers with one click, straight from their makers, and what is behind their buttons.</summary>
+    static async Task Day_extensions(Tester t)
+    {
+        await t.Start();
+        var first = true;
+        foreach (var k in KnownExtension.All)
+            await Step(k.Name, async () =>
+            {
+                t.B.Extensions.Do(t.W, new() { ["act"] = "known", ["key"] = k.Key });
+                await Until(() => Dialog.Front is { Title: "Add this extension?" } || t.W.Toast.Visible && t.W.Toast.Text.Contains("not added", StringComparison.Ordinal), "the question", 90);
+                Check(Dialog.Front is not null, t.W.Toast.Text);
+                await Look(t, "asks-" + k.Key, 400, true);
+                Dialog.Front!.Default!.Click();
+                if (first)
+                {
+                    first = false;
+                    await Until(() => t.W.Info.Visible, "the wish to start again", 10);
+                    await t.Stop();
+                    await t.Start();
+                }
+                await Until(() => t.B.Extensions.All.Any(x => x.About?.Name.StartsWith(k.Name.Split(' ', '-')[0], StringComparison.OrdinalIgnoreCase) == true), $"{k.Name} to be there ({t.W.Toast.Text})", 25);
+            });
+        t.W.OpenUrl("https://en.wikipedia.org/wiki/Web_browser");
+        await Until(() => t.W.Current is { Loading: false, Title.Length: > 0 }, "a page", 25);
+        await Wait(4000);
+        foreach (var x in t.B.Extensions.All.ToList())
+            await Step(x.Name, async () =>
+            {
+                Note($"{x.Name} {x.About?.Version}: on {x.On}, opens {x.Opens}");
+                if (!x.Opens) return;
+                while (t.W.Tabs.Count > 1) t.W.CloseTab(t.W.Tabs[^1]);
+                t.W.OpenExtension(x);
+                await Until(() => t.W.Panel is ExtensionWindow { Said.Length: > 0 }, "its window to say something", 15);
+                await Look(t, "opens-" + Downloads.SafeName(x.Name), 1500, true);
+                Note("   says: " + ((ExtensionWindow)t.W.Panel!).Said.ReplaceLineEndings(" | "));
+                t.W.CloseFlyout();
+            });
+    }
+
+    /// <summary>What the Chrome Web Store shows to Bebrow. Nothing is added here.</summary>
+    static async Task Day_store(Tester t)
+    {
+        await t.Start(s => s["use_extensions"] = true);
+        await Go(t, "https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh");
+        await Look(t, "store", 5000);
+        Note("   buttons: " + await Str(t.W.Current!, "[...document.querySelectorAll('button')].map(b=>b.innerText.trim()+(b.disabled?' (off)':'')).filter(Boolean).slice(0,25).join(' | ')"));
+        Note("   says: " + await Str(t.W.Current!, "document.body.innerText.slice(0,500)"));
     }
 
     static async Task Day_reading(Tester t)
