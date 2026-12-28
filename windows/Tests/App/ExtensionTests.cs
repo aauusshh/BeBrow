@@ -133,7 +133,8 @@ static class ExtensionTests
         await Until(() => t.B.Extensions.All.Single().Pinned, "the button of its own", 5);
         t.W.OpenExtension(t.B.Extensions.All.Single());
         await Until(() => t.W.Panel is ExtensionWindow { Said.Length: > 0 }, "the window", 10);
-        Same(((ExtensionWindow)t.W.Panel!).Said, "http://a.test/with", "the tab it is asked about");
+        var said = ((ExtensionWindow)t.W.Panel!).Said; // the extension of this test may send the tab on to another page meanwhile
+        Check(said == "http://a.test/with" || said == t.W.Current!.Url, $"the tab it is asked about, not {said}");
         var box = t.W.Panel.Client;
         Check(Math.Abs(box.Width - t.W.S(300)) <= t.W.S(30) && Math.Abs(box.Height - t.W.S(200)) <= t.W.S(40), $"as large as its page: {box.Width} x {box.Height}");
         t.W.CloseFlyout();

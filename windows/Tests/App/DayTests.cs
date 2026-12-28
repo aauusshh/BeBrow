@@ -81,7 +81,7 @@ static class DayTests
             await Step(k.Name, async () =>
             {
                 t.B.Extensions.Do(t.W, new() { ["act"] = "known", ["key"] = k.Key });
-                await Until(() => Dialog.Front is { Title: "Add this extension?" } || t.W.Toast.Visible && t.W.Toast.Text.Contains("not added", StringComparison.Ordinal), "the question", 90);
+                await Until(() => Dialog.Front is { Title: "Add this extension?" } || t.W.Toast.Text.Contains("not added", StringComparison.Ordinal), "the question", 90);
                 Check(Dialog.Front is not null, t.W.Toast.Text);
                 await Look(t, "asks-" + k.Key, 400, true);
                 Dialog.Front!.Default!.Click();
