@@ -23,7 +23,7 @@ LOOKS = (700, 1800, 3500, 6500, 12000)
 
 
 def _text(name: str) -> str:
-    raw = resource("data", f"answers-{name}").read_bytes()
+    raw = resource("data", "answers", name).read_bytes()
     return (gzip.decompress(raw) if name.endswith(".gz") else raw).decode()
 
 

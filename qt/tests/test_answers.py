@@ -33,7 +33,7 @@ def test_only_frames_that_can_hold_a_notice_are_touched(answers, url, wanted):
 
 def test_both_versions_have_the_same_files():
     for f in (ROOT / "shared" / "answers").glob("*.[jg][sz]"):
-        assert (ROOT / "qt" / "bebrow" / "data" / f"answers-{f.name}").read_bytes() == f.read_bytes(), f.name
+        assert (ROOT / "qt" / "bebrow" / "data" / "answers" / f.name).read_bytes() == f.read_bytes(), f.name
 
 
 def notice(name: str, buttons: str, script: str = "") -> None:

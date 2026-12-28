@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent.parent / "answers"
 # The makers in autoconsent's lib/cmps. Its frame of Sourcepoint has rules of its own, see Answers.
 KNOWN = """#onetrust-banner-sdk #onetrust-pc-sdk #cmpbox #cmpbox2 #CybotCookiebotDialog #dtcookie-container #_evidon_banner
 #_evidon-barrier-wrapper .klaro #truste-show-consent #truste-consent-track .unic #uniccmp <tiktok-cookie-banner"""
-COPIES = HERE.parent.parent / "qt" / "bebrow" / "data"
+COPIES = HERE.parent.parent / "qt" / "bebrow" / "data" / "answers"
 GAP = "\0"  # stands for text that is not known
 
 
@@ -227,10 +227,10 @@ def main(package: Path, esbuild: str) -> None:
     for name, content in (("engine.js.gz", engine), ("rules.txt.gz", text)):
         packed = gzip.compress(content.encode(), 9, mtime=0)
         (HERE / name).write_bytes(packed)
-        (COPIES / f"answers-{name}").write_bytes(packed)
+        (COPIES / name).write_bytes(packed)
         print(f"{name}: {len(packed) // 1024} KB, {len(content.encode()) // 1024} KB unpacked")
     for name in ("probe.js", "gate.js"):
-        shutil.copy(HERE / name, COPIES / f"answers-{name}")
+        shutil.copy(HERE / name, COPIES / name)
     always = sum(k == "*" for k, _ in general)
     print(f"left out, because they would say yes: {', '.join(left_out)}")
     print(f"autoconsent {version}: {len(rules) - len(left_out)} rules, {len(sites) - 1} sites, {len(general)} general, {always} of them for any page")

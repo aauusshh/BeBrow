@@ -25,7 +25,7 @@ version = { attr = "bebrow.__version__" }
 include = ["bebrow*"]
 
 [tool.setuptools.package-data]
-bebrow = ["scripts/*.js", "data/*.gz", "data/*.json", "data/*.js", "data/*.md"]
+bebrow = ["scripts/*.js", "data/*.gz", "data/*.json", "data/answers/*", "data/*.md"]
 
 [tool.ruff]
 line-length = 120
