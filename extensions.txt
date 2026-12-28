@@ -1,0 +1,21 @@
+keeping settings (storage)	works
+list of tabs (tabs.query)	works
+opening a tab (tabs.create)	does not work: Cannot read properties of undefined (reading 'id')
+scripts into a page (scripting)	works
+styles into a page (scripting)	works
+blocking rules (declarativeNetRequest)	works
+watching requests (webRequest)	works
+entries in the right-click menu (contextMenus)	works
+timers (alarms)	works
+cookies	works
+notifications	works
+downloads	works
+bookmarks	works
+history	works
+window list (windows)	works
+number on the toolbar button (action)	works
+opening its popup itself (action.openPopup)	does not work: Could not find an active browser window.
+side panel	works
+tab groups	does not work: Tabs can only be moved to and from normal windows.
+signing in (identity)	works
+hidden page (offscreen)	works
