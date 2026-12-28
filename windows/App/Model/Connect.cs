@@ -28,6 +28,7 @@ sealed class Connections(Browser b)
 
     public void SettingChanged()
     {
+        Page.Jot($"connected apps: {b.Settings.On("connect_on")}, open: {Open}");
         if (b.Settings.On("connect_on") == Open) return;
         if (Open) Shut(); else Begin();
     }
@@ -35,7 +36,8 @@ sealed class Connections(Browser b)
     void Begin()
     {
         _door = Door.New(@"\\.\pipe\bebrow-");
-        if (Tell(_door) is { } e) { Program.Log(e); return; }
+        if (Tell(_door) is { } e) { Page.Jot($"no door: {e}"); Program.Log(e); return; }
+        Page.Jot("door opens");
         _open = new();
         var stop = _open.Token;
         Task.Run(() => Listen(_door, stop));

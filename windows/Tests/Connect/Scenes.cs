@@ -338,6 +338,10 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Has(await s.Do(Click("Go")), "There is no control called “Go”");
         Same((await s.Asked("/gone")).Count, 0);
         Same(await s.Run("document.title"), "Scene");
+        // A list drawn by the page, with a field in it that nobody can see.
+        Has(await s.Show("<div style='cursor:pointer;display:inline-block;width:160px' onclick=\"document.title='opened'\"><span style='position:relative;display:flex'><span style='position:absolute;inset:0'><input type=search role=combobox aria-expanded=false readonly style='opacity:0;width:90%'></span><span><div>Best Match</div></span></span></div><p>View</p>"), "button Best Match]\nView");
+        await s.Do(Click("Best Match"));
+        Same(await s.Run("document.title"), "opened");
         // A sign can be looked for, and a list of sixty is said in short until it is asked for.
         var many = string.Concat(Enumerable.Range(1, 40).Select(i => $"<option>Country {i}"));
         var text = await s.Show($"<h1>Fee</h1><p>It costs £102.</p><p>By post</p><label>Land <select id=l>{many}</select></label><label>Size <select><option>Small<option>Large</select></label><button aria-label='Review: 4.7 out of 5 stars. Total reviews: 2194'><svg width=60 height=12></svg>(2,194)</button><button aria-label='Choose Tuesday, January 12'>12</button>");

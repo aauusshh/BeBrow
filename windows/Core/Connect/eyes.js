@@ -477,7 +477,7 @@
         if (s.visibility === 'visible') {
           // A card or a row that is a button as a whole: it gets a number, and what is in it is said like the rest of the page.
           const words = native && t !== 'A' && t !== 'BUTTON' ? 0 : (n.textContent || '').length;
-          const brief = more && !native && seen(n).length <= 60 && !n.querySelector('input:not([type=hidden]), select, textarea') ? seen(n) : '';
+          const brief = more && !native && seen(n).length <= 60 && ![...n.querySelectorAll('input:not([type=hidden]), select, textarea')].some(x => isSeen(x) || glass(x)) ? seen(n) : '';
           if (brief) {
             const inner = [...n.querySelectorAll(INSIDE)].filter(x => !nested(x, n));
             if (inner.some(x => isSeen(x) && seen(x).toLowerCase() === brief.toLowerCase())) { for (const c of children(n)) go(c, depth + 1); return; } // the box around a link is no button of its own
