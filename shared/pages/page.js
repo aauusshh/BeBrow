@@ -224,8 +224,17 @@ function connect() {
   const fill = async () => {
     const s = await ask("connect");
     ways.hidden = !data.values.connect_on;
-    apps.replaceChildren(...(s.apps.length ? s.apps.map((a) => row(a.name, [a.maker ? `Signed by ${a.maker}` : "Not signed", a.here ? "connected now" : ""].filter(Boolean).join(", "), button("Remove", () => ask("forgetApp", { key: a.key }))))
+    apps.replaceChildren(...(s.apps.length ? [...s.apps.flatMap(allowed), el("p", { className: "soft" }, "With every choice, Bebrow still asks before an app sends, posts, deletes, agrees to or downloads anything, and on government sites, addresses in your home network and pages that give orders to AI programs. Paying, passwords, codes and banks stay closed to it. With the last choice you see less of what it types before a site gets it.")]
       : [el("p", { className: "soft" }, "None yet. Bebrow asks you the first time an app wants in.")]));
+  };
+  const allowed = (a) => {
+    const may = el("select", { "aria-label": `What ${a.name} may do`, onchange: () => ask("trustApp", { key: a.key, trust: may.value }) },
+      ...[["ask", "Ask for each site"], ["read", "Read any site, ask before clicking and typing"], ["use", "Read, click and type on ordinary sites without asking"]].map(([v, t]) => el("option", { value: v, selected: a.trust === v }, t)));
+    return [
+      row(a.name, [a.maker ? `Signed by ${a.maker}` : "Not signed", a.here ? "connected now" : ""].filter(Boolean).join(", "), button("Remove", () => ask("forgetApp", { key: a.key }))),
+      el("div", { className: "row under" }, el("div", { className: "text" }, may)),
+      ...a.sites.map((site) => el("div", { className: "row under" }, el("div", { className: "text" }, el("span", {}, site), el("small", {}, "Always allowed: reading, clicking and typing")), button("Ask again", () => ask("forgetAppSite", { key: a.key, site })))),
+    ];
   };
   pushed.connect = fill;
   ways.append(

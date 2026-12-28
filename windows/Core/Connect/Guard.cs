@@ -167,6 +167,21 @@ public sealed class Guard(Rules rules)
         return p.Rest.Length <= 100 && p.Rest.IndexOfAny(['?', '#', '%', '=']) < 0 && p.Host.Length <= 40 && p.Host.Split('.').All(l => l.Length <= 24);
     }
 
+    /// <summary>An address like people make them to look something up: a few words and numbers. Not one that could carry a piece of
+    /// a page, a code or somebody's mail address to a stranger. Enough where the person lets the app read any site.</summary>
+    public bool Ordinary(string url)
+    {
+        if (Simple(url)) return true;
+        var p = Address.Split(url);
+        if (url.Length > 500 || p.User.Length > 0 || p.Host.Length > 60 || p.Host.Split('.').Any(l => l.Length > 30)) return false;
+        string rest;
+        try { rest = Uri.UnescapeDataString(p.Rest); }
+        catch (UriFormatException) { return false; }
+        if (rest.Contains('@') || rest.Length > 200) return false;
+        var words = Rules.Words(rest.Replace('+', ' ').Replace('_', ' ').Replace('-', ' '));
+        return words.Count <= 24 && words.All(w => w.Length <= 24 && w.Count(char.IsAsciiDigit) <= 8);
+    }
+
     // -- text ------------------------------------------------------------------------------------------------------------
 
     /// <summary>An address on this computer or in the network at home, like a router's. Pages from outside must not lead there.</summary>

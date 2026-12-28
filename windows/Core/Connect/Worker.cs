@@ -12,9 +12,21 @@ public interface ITab : IPage
 /// <summary>A question for the person, shown in Bebrow. The app outside cannot answer it.</summary>
 public sealed record Card(string Title, string Quote, string Reason, params (string Id, string Text)[] Buttons)
 {
-    public const string Yes = "yes", Any = "any", No = "no";
+    public const string Yes = "yes", Any = "any", Always = "always", No = "no";
     /// <summary>Which tab it is about, 0 for none.</summary>
     public int Tab { get; init; }
+}
+
+/// <summary>What the person lets one app do without a question, set in Bebrow's settings. Sending, deleting, paying, banks,
+/// government sites, the network at home and pages with orders to AI programs are not touched by it: see <see cref="Guard"/>.</summary>
+public enum Trust
+{
+    /// <summary>Every new site is asked about.</summary>
+    Ask,
+    /// <summary>Any site may be read, and clicking and typing is asked about.</summary>
+    Read,
+    /// <summary>Ordinary sites may be read and used.</summary>
+    Use,
 }
 
 /// <summary>What Bebrow gives a connected app: a window of its own, and somebody to ask.</summary>
@@ -39,6 +51,14 @@ public interface IRoom
     Task<string> Admit(CancellationToken stop);
     /// <summary>What the app is doing, for the line at the top of its window.</summary>
     void Say(string text);
+    /// <summary>The person's choice for this app. Looked up each time, so that a change counts at once.</summary>
+    Trust Trust { get; }
+    /// <summary>Whether the person said “Always allow on this site” and has not taken it back.</summary>
+    bool Always(string site);
+    /// <summary>Whether Bebrow can tell this app again next time. If not, nothing is kept for it.</summary>
+    bool Lasting { get; }
+    /// <summary>Keeps the person's “Always allow on this site”.</summary>
+    void Keep(string site);
 }
 
 /// <summary>What comes back to the app.</summary>
@@ -71,7 +91,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     readonly Dictionary<int, State> _states = [];
     /// <summary>Sites the person let the app use, true for clicking and typing, false for reading.</summary>
     readonly Dictionary<string, bool> _sites = new(StringComparer.Ordinal);
-    readonly HashSet<string> _also = new(StringComparer.Ordinal), _links = new(StringComparer.Ordinal);
+    readonly HashSet<string> _also = new(StringComparer.Ordinal), _links = new(StringComparer.Ordinal), _been = new(StringComparer.Ordinal);
     readonly SemaphoreSlim _turn = new(1);
     bool _anywhere, _wary;
     CancellationTokenSource _all = new();
@@ -92,8 +112,11 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         _all = new();
         Stopped = false;
         (_anywhere, _wary) = (false, false);
-        _sites.Clear(); _also.Clear(); _links.Clear(); _states.Clear();
+        _sites.Clear(); _also.Clear(); _links.Clear(); _been.Clear(); _states.Clear();
     }
+
+    /// <summary>One site is asked about again from now on.</summary>
+    public void Forget(string site) { _sites.Remove(site); _been.Remove(site); _also.RemoveWhere(k => k.EndsWith(" " + site, StringComparison.Ordinal)); }
 
     const string StoppedWords = "The person pressed Stop in Bebrow. Do nothing more there until they tell you to go on. They also have to press “Go on” in Bebrow's window.";
 
@@ -175,29 +198,44 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     static string Shown(string url) => Address.ShownHost(Address.Host(url));
     static string Site(string url) => Blocker.Site(Address.Host(url));
 
-    /// <summary>Lets the app onto a site, asking once.</summary>
+    /// <summary>Whether the app may be on a site now without a question.</summary>
+    /// <param name="use">To click and type there, not only to read.</param>
+    bool May(string url, bool use)
+    {
+        var (site, host) = (Site(url), Address.Host(url));
+        if (_sites.TryGetValue(site, out var may) && (may || !use)) return true;
+        // Whatever was chosen: the network at home, clicking on a government site, and everything after a page with orders to AI programs is asked about.
+        if (_wary || Guard.Inward(host) || (use && guard.Rules.Official(host))) return false;
+        return room.Always(site) || (!use && _anywhere) || room.Trust == Trust.Use || (room.Trust == Trust.Read && !use);
+    }
+
+    /// <summary>Lets the app onto a site, asking when that is due.</summary>
     /// <param name="use">To click and type there, not only to read.</param>
     /// <param name="given">The address is a link the app was shown, not one it put together.</param>
     async Task Enter(string url, bool use, bool given)
     {
-        var site = Site(url);
-        if (_sites.TryGetValue(site, out var may) && (may || !use)) return;
-        var inward = Guard.Inward(Address.Host(url));
-        if (!use && _anywhere && !inward)
+        var (site, host) = (Site(url), Address.Host(url));
+        var inward = Guard.Inward(host);
+        if (May(url, use))
         {
-            if (given || guard.Simple(url)) { _sites.TryAdd(site, false); return; }
+            if (use || given || _sites.ContainsKey(site) || room.Always(site) || !_been.Add(site)) return;
+            if (room.Trust == Trust.Ask ? guard.Simple(url) : guard.Ordinary(url)) return;
             // An address the AI put together could carry words from a page to a stranger, so the person sees it whole.
+            _been.Remove(site);
             if (await Ask(new($"Let {app} open this address?", Guard.Shorten(url, 600), "It is not a link from a page, and it holds more than a name.", (Card.Yes, "Open it"), (Card.No, "No"))) != Card.Yes) throw new Ended($"The person does not want {Shown(url)} opened like that.");
-            _sites.TryAdd(site, false);
+            _been.Add(site);
             return;
         }
-        var what = use && _sites.ContainsKey(site) ? $"Let {app} click and type on {Shown(url)}?" : $"Let {app} use {Shown(url)}?";
-        var why = inward ? "This is on your own computer or network. " : "";
+        var what = use && May(url, false) ? $"Let {app} click and type on {Shown(url)}?" : $"Let {app} use {Shown(url)}?";
+        var why = inward ? "This is on your own computer or network. " : guard.Rules.Official(host) ? "This looks like a government site, so every button there asks as well. " : "";
         var buttons = new List<(string, string)> { (Card.Yes, "Allow") };
-        if (!use && !_wary && !inward) buttons.Add((Card.Any, "Allow reading any site"));
+        var plain = !_wary && !inward && !guard.Rules.Official(host);
+        if (plain && room.Lasting) buttons.Add((Card.Always, "Always allow on this site"));
+        if (!use && !_wary && !inward && room.Trust == Trust.Ask) buttons.Add((Card.Any, "Allow reading any site"));
         buttons.Add((Card.No, "No"));
         var answer = await Ask(new(what, guard.Simple(url) || use ? "" : Guard.Shorten(url, 600), why + "It reads and clicks there with your sign-in, until you close this window. Sending and deleting still ask, and paying stays yours.", [.. buttons]));
-        if (answer == Card.Any) { _anywhere = true; _sites.TryAdd(site, false); }
+        if (answer == Card.Any) { _anywhere = true; _been.Add(site); }
+        else if (answer == Card.Always && plain) room.Keep(site);
         else if (answer == Card.Yes) _sites[site] = true;
         else throw new Ended($"The person does not want you to use {Shown(url)}. Do not try to get there another way.");
     }
@@ -265,15 +303,15 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (!none && guard.ForAddress(url) is { Access: Access.Closed or Access.Person } shut) throw new Ended(shut.Reason);
             if (s.Tab.Trouble.Length > 0) throw new Ended($"There is no page to read: {s.Tab.Trouble}");
             if (none) throw new Ended(s.Tab.Loading ? "The page has not begun to load yet. Call wait with some seconds, then read." : "This tab is empty. Use open.");
-            if (!_sites.ContainsKey(Site(url)) && !(_anywhere && !Guard.Inward(Address.Host(url))))
+            if (!May(url, false))
             {
                 if (Guard.Inward(Address.Host(url)) && s.Page is { } from && !Guard.Inward(Address.Host(from.Url))) throw new Ended("The page led to an address on the person's own computer or network. Bebrow does not read that.");
                 await Enter(url, false, true);
                 continue; // it may have moved while the question stood
             }
-            _sites.TryAdd(Site(url), false);
+            _been.Add(Site(url));
             var page = await s.Hands.Look() ?? throw new Ended("The page does not answer. It may show a message that waits for the person in Bebrow's window.");
-            if (!_sites.ContainsKey(Site(page.Url))) continue;
+            if (!May(page.Url, false)) continue;
             if (guard.ForPage(page) is (Access.Closed, var closed)) throw new Ended(closed);
             if (page.Trick.Length > 0 && !_wary)
             {

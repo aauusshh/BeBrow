@@ -119,19 +119,33 @@ sealed class Connections(Browser b)
 
     // -- which programs may ------------------------------------------------------------------------------------------------------
 
-    /// <summary>Programs the person said yes to.</summary>
-    public List<(string Key, string Name, string Maker)> Allowed =>
-        [.. (Json.TryParse(b.Settings.Text("connect_apps")) as JsonList ?? []).OfType<JsonMap>().Where(m => m.Text("key").Length > 0).Select(m => (m.Text("key"), m.Text("name"), m.Text("maker")))];
+    /// <summary>Programs the person said yes to, with what each may do without a question.</summary>
+    public List<Allowed> Allowed =>
+        [.. (Json.TryParse(b.Settings.Text("connect_apps")) as JsonList ?? []).OfType<JsonMap>().Where(m => m.Text("key").Length > 0).Select(m => new Allowed(m.Text("key"), m.Text("name"), m.Text("maker"),
+            m.Text("trust") switch { "read" => Trust.Read, "use" => Trust.Use, _ => Trust.Ask }, [.. m.List("sites").OfType<string>()]))];
 
-    void Keep(IEnumerable<(string Key, string Name, string Maker)> all)
+    void Keep(IEnumerable<Allowed> all)
     {
         var l = new JsonList();
-        foreach (var (key, name, maker) in all) l.Add(new JsonMap { ["key"] = key, ["name"] = name, ["maker"] = maker });
+        foreach (var a in all) l.Add(a.Map());
         b.Settings["connect_apps"] = l.Count == 0 ? "" : Json.Write(l);
         Told();
     }
 
-    public void Allow(Caller c) => Keep(Allowed.Where(a => a.Key != c.Key).Append((c.Key, c.Name, c.Maker)));
+    public void Allow(Caller c) => Keep(Allowed.Where(a => a.Key != c.Key).Append(new(c.Key, c.Name, c.Maker, Trust.Ask, [])));
+
+    /// <summary>What the person set for a program. Null when they have not let it in, or took that back.</summary>
+    public Allowed? Of(string key) => key.Length == 0 ? null : Allowed.Find(a => a.Key == key);
+
+    // These three are called from Bebrow's own settings page and from a button of its own question. Nothing an app sends and
+    // nothing a page does leads here.
+    public void Let(string key, string trust) => Keep(Allowed.Select(a => a.Key == key ? a with { Trust = trust switch { "read" => Trust.Read, "use" => Trust.Use, _ => Trust.Ask } } : a));
+    public void LetSite(string key, string site) => Keep(Allowed.Select(a => a.Key == key && !a.Sites.Contains(site) ? a with { Sites = [.. a.Sites.Append(site).Order(StringComparer.Ordinal)] } : a));
+    public void ForgetSite(string key, string site)
+    {
+        Keep(Allowed.Select(a => a.Key == key ? a with { Sites = [.. a.Sites.Where(x => x != site)] } : a));
+        foreach (var g in _guests.Where(g => g.Who.Key == key)) g.ForgetSite(site);
+    }
 
     /// <summary>Takes a yes back. What the program is doing ends.</summary>
     public void Forget(string key)
@@ -143,8 +157,25 @@ sealed class Connections(Browser b)
     public JsonMap State()
     {
         var apps = new JsonList();
-        foreach (var (key, name, maker) in Allowed) apps.Add(new JsonMap { ["key"] = key, ["name"] = name, ["maker"] = maker, ["here"] = _guests.Any(g => g.Who.Key == key && g.In) });
+        foreach (var a in Allowed)
+        {
+            var m = a.Map();
+            m["here"] = _guests.Any(g => g.Who.Key == a.Key && g.In);
+            apps.Add(m);
+        }
         return new() { ["apps"] = apps, ["on"] = Open };
+    }
+}
+
+/// <summary>A program that the person lets in.</summary>
+/// <param name="Sites">Where it may read, click and type without a question.</param>
+sealed record Allowed(string Key, string Name, string Maker, Trust Trust, string[] Sites)
+{
+    public JsonMap Map()
+    {
+        var sites = new JsonList();
+        sites.AddRange(Sites);
+        return new() { ["key"] = Key, ["name"] = Name, ["maker"] = Maker, ["trust"] = Trust switch { Trust.Read => "read", Trust.Use => "use", _ => "ask" }, ["sites"] = sites };
     }
 }
 
@@ -293,6 +324,13 @@ sealed class Guest : IRoom
     public ITab? Theirs => B.Windows.FirstOrDefault(w => !w.Private && w.Guest is null) is { Current: { Web: true, Page: not null, Problem: null } t } && t.Guest is null ? new GuestTab(t, 0) : null;
 
     public ITab Take(ITab tab) => _last = Adopt(((GuestTab)tab).Tab);
+
+    public Trust Trust => Who.Lasting ? _all.Of(Who.Key)?.Trust ?? Trust.Ask : Trust.Ask;
+    public bool Lasting => Who.Lasting && _all.Of(Who.Key) is not null;
+    public bool Always(string site) => Who.Lasting && _all.Of(Who.Key) is { } a && a.Sites.Contains(site);
+    public void Keep(string site) { if (Lasting) _all.LetSite(Who.Key, site); }
+    /// <summary>The person took a site back, so what this window still remembers of it goes too.</summary>
+    public void ForgetSite(string site) => _worker.Forget(site);
 
     public async Task<string> Admit(CancellationToken stop)
     {

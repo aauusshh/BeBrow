@@ -13,6 +13,12 @@ abstract class Stage : IRoom
     /// <summary>Until this is done, no question is answered.</summary>
     public Task Away { get; set; } = Task.CompletedTask;
     public string Refusal { get; set; } = "";
+    /// <summary>What the person chose in the settings for this app, and the sites it may always use.</summary>
+    public Trust Trust { get; set; }
+    public HashSet<string> Sites { get; } = [];
+    public bool Lasting { get; set; } = true;
+    public bool Always(string site) => Sites.Contains(site);
+    public void Keep(string site) => Sites.Add(site);
     /// <summary>A tab of the person's that is no business of the app.</summary>
     public ITab? Person { get; protected set; }
 
@@ -28,7 +34,8 @@ abstract class Stage : IRoom
     public abstract Task<ITab> ForThePerson(string url);
 
     public Task<string> Admit(CancellationToken stop) => Task.FromResult(Refusal);
-    public void Say(string text) { if (text.Length > 0) Said.Add(text); }
+    public Action<string>? Hears { get; set; }
+    public void Say(string text) { if (text.Length > 0) { Said.Add(text); Hears?.Invoke(text); } }
 
     public async Task<string> Ask(Card card, CancellationToken stop)
     {
