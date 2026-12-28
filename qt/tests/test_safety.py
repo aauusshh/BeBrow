@@ -51,6 +51,8 @@ def test_only_the_list_makers_are_contacted():
         "translate.google.com",
         # Suggestions while typing, for those who switch them on, and extensions that somebody adds from their makers.
         "ac.ecosia.org", "suggestqueries.google.com", "api.bing.com", "github.com", "api.github.com",
+        # Where the short words for searches lead, when a person types one.
+        "www.youtube.com", "en.wikipedia.org",
     }  # fmt: skip
     found = {m for text in CODE.values() for m in re.findall(r"https?://([a-z0-9.-]+\.[a-z]+)", text)}
     assert found <= allowed
