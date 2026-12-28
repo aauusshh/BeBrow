@@ -168,7 +168,7 @@ static class ConnectTests
         await Site.Page("/tea", "<!doctype html><title>Tea</title><h1>Green tea</h1><label>Name <input id=n></label>");
         await t.Start(s => s["connect_on"] = true);
         var folder = t.NewFolder("extension");
-        using (var zip = new ZipArchive(new MemoryStream(Package.Make(n => Built.Bytes("connect/" + n), Browser.Version)))) zip.ExtractToDirectory(folder);
+        using (var zip = new ZipArchive(new MemoryStream(Bundle.Make(n => Built.Bytes("connect/" + n), Browser.Version)))) zip.ExtractToDirectory(folder);
         using var app = await Enter("node", Path.Combine(folder, "server", "index.js"));
         var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
         var card = await Answer(t, "use Bebrow?", Card.Yes);

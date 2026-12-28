@@ -115,10 +115,10 @@ public class ConnectTests
     [Fact]
     public void The_package_holds_what_the_app_needs()
     {
-        var bytes = Package.Make(Part, "1.2.3");
-        Assert.Equal(bytes, Package.Make(Part, "1.2.3"));
+        var bytes = Bundle.Make(Part, "1.2.3");
+        Assert.Equal(bytes, Bundle.Make(Part, "1.2.3"));
         using var zip = new ZipArchive(new MemoryStream(bytes));
-        Assert.Equal(Package.Files, zip.Entries.Select(e => e.FullName));
+        Assert.Equal(Bundle.Files, zip.Entries.Select(e => e.FullName));
         var m = (JsonMap)Json.Parse(new StreamReader(zip.GetEntry("manifest.json")!.Open()).ReadToEnd())!;
         Assert.Equal("1.2.3", m.Text("version"));
         Assert.Equal(6, m.List("tools").Count);

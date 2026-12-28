@@ -26,11 +26,11 @@ static class Setup
             Win.Open(Link(app));
             return "";
         }
-        var path = Path.Combine(Files.Data, Package.Name);
+        var path = Path.Combine(Files.Data, Bundle.Name);
         try
         {
             Directory.CreateDirectory(Files.Data);
-            File.WriteAllBytes(path, Package.Make(n => Built.Bytes("connect/" + n), Browser.Version));
+            File.WriteAllBytes(path, Bundle.Make(n => Built.Bytes("connect/" + n), Browser.Version));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Bebrow.Program.Log(e); return "The file could not be written."; }
         if (!folder && Shell.ProgramFor(".mcpb") is { Length: > 0 }) { Win.Open(path); return ""; }
