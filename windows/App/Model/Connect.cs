@@ -17,6 +17,7 @@ sealed class Connections(Browser b)
     public static string File => Path.Combine(Files.Data, "connect.json");
 
     CancellationTokenSource? _open;
+    Door? _door;
     readonly List<Guest> _guests = [];
     int _tabs;
 
@@ -33,16 +34,32 @@ sealed class Connections(Browser b)
 
     void Begin()
     {
-        var door = Door.New(@"\\.\pipe\bebrow-");
+        _door = Door.New(@"\\.\pipe\bebrow-");
+        if (Tell(_door) is { } e) { Program.Log(e); return; }
+        _open = new();
+        var stop = _open.Token;
+        Task.Run(() => Listen(_door, stop));
+        Task.Run(async () =>
+        {
+            // Another Bebrow, with a data folder of its own, may have put its door there and taken it away again.
+            while (true)
+            {
+                try { await Task.Delay(10_000, stop); }
+                catch (OperationCanceledException) { return; }
+                if (!stop.IsCancellationRequested && !System.IO.File.Exists(File)) Tell(_door);
+            }
+        });
+    }
+
+    static Exception? Tell(Door door)
+    {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(File)!);
             System.IO.File.WriteAllText(File, door.Write());
+            return null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Program.Log(e); return; }
-        _open = new();
-        var stop = _open.Token;
-        Task.Run(() => Listen(door, stop));
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return e; }
     }
 
     public void Shut()
@@ -50,7 +67,7 @@ sealed class Connections(Browser b)
         if (_open is null) return;
         _open.Cancel();
         _open = null;
-        try { System.IO.File.Delete(File); }
+        try { if (Door.Read(System.IO.File.ReadAllText(File)) == _door) System.IO.File.Delete(File); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         foreach (var g in _guests.ToArray()) g.Leave();
         _guests.Clear();

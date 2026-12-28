@@ -2,15 +2,15 @@
 // Model Context Protocol. Each step goes on to the running Bebrow through a pipe that no other computer can reach. Nothing is
 // decided here: Bebrow asks the person and keeps the rules. windows/Core/Connect/Bridge.cs does the same for apps that bring no Node.
 'use strict';
-const fs = require('node:fs'), net = require('node:net'), path = require('node:path'), readline = require('node:readline');
+const fs = require('node:fs'), net = require('node:net'), os = require('node:os'), path = require('node:path'), readline = require('node:readline');
 
 const { instructions, tools } = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'), 'utf8'));
 const serverInfo = { name: 'bebrow', title: 'Bebrow', version: require('../manifest.json').version };
 const OLD = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], NEW = ['2026-07-28'];
 const META = 'io.modelcontextprotocol/';
-const where = process.env.BEBROW_CONNECT || path.join(process.env.LOCALAPPDATA || '', 'Bebrow', 'Data', 'connect.json');
+const where = process.env.BEBROW_CONNECT || path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Bebrow', 'Data', 'connect.json');
 
-const CLOSED = 'Bebrow is not open, or connected apps are switched off there. Ask the person to open Bebrow and to switch on “Let AI apps use Bebrow” in its settings, under Connected apps.';
+const CLOSED = 'Bebrow is not open, or connected apps are switched off there. Ask the person to open Bebrow and to switch on “Let AI apps on this computer use Bebrow” in its settings, under Connected apps.';
 let client = '', line = null, next = 1;
 const waiting = new Map(), calls = new Map();
 

@@ -10,7 +10,7 @@ public sealed class Bridge
     const string Meta = "io.modelcontextprotocol/";
     static readonly string[] Old = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
     const string Newest = "2026-07-28";
-    public const string Closed = "Bebrow is not open, or connected apps are switched off there. Ask the person to open Bebrow and to switch on “Let AI apps use Bebrow” in its settings, under Connected apps.";
+    public const string Closed = "Bebrow is not open, or connected apps are switched off there. Ask the person to open Bebrow and to switch on “Let AI apps on this computer use Bebrow” in its settings, under Connected apps.";
 
     readonly Lines _app;
     readonly JsonMap _own, _me;
