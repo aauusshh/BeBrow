@@ -6,14 +6,15 @@ import re
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QResizeEvent
+from PySide6.QtGui import QFocusEvent, QGuiApplication, QKeyEvent, QMouseEvent, QResizeEvent
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import QLineEdit, QListWidget, QListWidgetItem, QWidget
 
+from bebrow import typed
 from bebrow.settings import suggested
 from bebrow.tab import Tab
 from bebrow.ui import theme
-from bebrow.urls import display_url, looks_like_address
+from bebrow.urls import display_url, looks_like_address, shown_host
 
 if TYPE_CHECKING:
     from bebrow.ui.window import Window
@@ -132,6 +133,10 @@ class AddressBar(QLineEdit):
                 self.setModified(True)
                 self.setSelection(len(text), len(name) - len(text))
             self._add("globe", name, ("go", url))
+        # "yt music" searches YouTube. The ordinary search stays one step below, for those who meant the words as they are.
+        word, where = typed.search(text, self._window.context.settings["search_words"])
+        if word:
+            self._add("search", f"{text[len(word) :].strip()}    Search on {shown_host(QUrl(where))}", ("go", where))
         if not (address and site):
             first = QListWidgetItem(
                 theme.icon("globe" if address else "search", c.soft),
@@ -139,6 +144,8 @@ class AddressBar(QLineEdit):
             )
             first.setData(ROLE, ("go", text))
             self.list.addItem(first)
+        if answer := typed.sum_of(text):
+            self._add("copy", f"= {answer}    Copy the answer", ("copy", answer))
         seen: set[str] = set()
         needle = text.lower()
         for tab in self._window.context.tabs():
@@ -215,7 +222,11 @@ class AddressBar(QLineEdit):
         data = item.data(ROLE) if item else ("go", self.text())
         self.list.hide()
         self.setModified(False)
-        if data[0] == "tab" and isinstance(data[1], Tab):
+        if data[0] == "copy":
+            QGuiApplication.clipboard().setText(data[1])
+            self._reset()
+            self._window.area.toast.say(f"Copied {data[1]}")
+        elif data[0] == "tab" and isinstance(data[1], Tab):
             self._reset()
             self.switch_to.emit(data[1])
         else:

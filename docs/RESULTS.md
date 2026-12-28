@@ -158,9 +158,24 @@ In front, Brave is ahead by about 90 MB. 71 MB of that is Widevine, the copy pro
 
 **Not measured:** Spotify with an account and a song playing.
 
+### A page in front, new in 0.4
+<a name="front"></a>
+Version 0.4 asks the engine for less half a minute after a page has loaded: what was needed only for loading is given back, and the page goes on with what it uses. Measured on GitHub's Windows machines with 16 GB, one for each page, signed out, 80 seconds after opening the page and again a minute later. Task Manager's figure, all processes of the program:
+
+| Page in front | Bebrow 0.4 | Bebrow 0.3 | Brave | Edge | Chrome |
+|---|--:|--:|--:|--:|--:|
+| Spotify | **270, then 245 MB** | 416, then 390 MB | 325, then 287 MB | 386, then 304 MB | 385, then 329 MB |
+| YouTube | **225, then 199 MB** | 319, then 293 MB | 325, then 275 MB | 300, then 266 MB | 303, then 265 MB |
+| Wikipedia, "Moon" | **192, then 160 MB** | 282, then 222 MB | 297, then 227 MB | 275, then 208 MB | 281, then 228 MB |
+| The song made for the test | **208, then 191 MB** | 209, then 208 MB | 255, then 222 MB | 232, then 206 MB | 247, then 212 MB |
+
+**What this is and what it is not.** Windows takes back the parts of a page's memory that nobody has touched, and other programs can have them. The figure stayed low in the second look, so the pages did not need them again. What the pages have *reserved* does not change: for Spotify 382 to 385 MB in both versions of Bebrow and 361 to 363 MB in Edge, 380 MB in Chrome, and 316 MB in Brave, which does not start the copy protection before somebody allows it. Where memory is really short, that second figure counts too, and there Brave is still ahead with Spotify. With the other pages Bebrow reserves less than Brave: 299 MB beside 317 for YouTube, 219 beside 255 for Wikipedia.
+
+The page that plays music also counted the longest gap between two pictures of an animation while the memory went back: 21 thousandths of a second, against 18 without. Seven switches of the engine were tried on top, and none of them helped enough to be worth its side effects.
+
 ## Where Bebrow loses
 
-- **Memory of a heavy page in front**, such as Spotify's: 30 to 40 MB more than Chrome, and about 90 MB more than Brave, see [above](#music).
+- **What a heavy page reserves**, such as Spotify's: 385 MB, against 316 MB in Brave. What it takes in Task Manager is lower than in Brave since 0.4, see [above](#front).
 
 - **A sleeping tab has to load again** when you come back to it. That takes as long as opening the page, and what you had typed into a search field is gone. (Tabs with unsent text do not sleep.) In Chrome, the tab is there at once.
 - **Chrome can sleep tabs too.** Its Memory Saver was left as it is after installing. Somebody who sets it to "maximum" gets a smaller difference.

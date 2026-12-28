@@ -37,6 +37,7 @@ public sealed class Settings
         ["startup"] = new("restore", ["restore", "new_tab"]),
         ["search_engine"] = new("duckduckgo", [.. SearchEngines.Select(e => e.Key)]),
         ["custom_search_url"] = new(""),
+        ["search_words"] = new("yt https://www.youtube.com/results?search_query=%s\nwiki https://en.wikipedia.org/w/index.php?search=%s\ngh https://github.com/search?q=%s\nmaps https://www.google.com/maps/search/%s"),
         ["bookmarks_bar"] = new(false),
         // sleeping
         ["sleep_enabled"] = new(true),
@@ -63,7 +64,7 @@ public sealed class Settings
         ["reading_speed"] = new(1.0, null, 0.5, 3),
         // blocking and privacy
         ["blocking"] = new(true),
-        ["block_cookie_notices"] = new(false),
+        ["cookie_notices"] = new("", ["", "hide", "no"]), // until 0.3 there was only hiding
         ["own_rules"] = new(""),
         ["https_only"] = new(false),
         ["search_suggestions"] = new(false),
@@ -84,6 +85,11 @@ public sealed class Settings
         ["ask_download_location"] = new(false),
         ["hardware_acceleration"] = new("auto", ["auto", "on", "off"]),
         ["check_updates"] = new(true),
+        ["own_keys"] = new(""),
+        // several computers, new in 0.4
+        ["share_folder"] = new(""),
+        ["share_name"] = new(""),
+        ["share_tabs"] = new(true),
         ["welcomed"] = new(false),
         // AI apps on this computer that may use Bebrow, and which ones the person said yes to
         ["connect_on"] = new(false),
@@ -131,6 +137,7 @@ public sealed class Settings
             if (Schema.ContainsKey(name)) _values[name] = Clean(name, value);
         // Until 0.2.1 there was only a number, 5 for everybody. A different one was somebody's choice and stays.
         if (!raw.ContainsKey("live_tabs") && Number("live_tab_limit") != 5) _values["live_tabs"] = "number";
+        if (raw.Flag("block_cookie_notices") && !raw.ContainsKey("cookie_notices")) _values["cookie_notices"] = "hide";
         foreach (var (origin, answers) in raw.Map("permissions") ?? [])
         {
             if (answers is not JsonMap a || !MayKeep(origin)) continue;

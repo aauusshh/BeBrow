@@ -482,11 +482,45 @@ sealed class Tab
         Window.PageLeft(this);
         if (Page is not { } p) return;
         SetZoom(p.Source);
+        SayNo(p);
         if (Web && Reading.Css(_b.Settings) is { Length: > 0 } reading) p.Run(Asked("style", "reading", reading));
         if (!Web || !_b.Settings.BlockingOn(Host)) return;
         Rules = _b.Blocker.ForPage(Url);
         var css = _b.Blocker.PageCss(Host, Rules);
         if (css.Length > 0) p.Run(Asked("style", "ads", css));
+    }
+
+    // How often a notice was answered on this address without a pause. A site that asks again after every no is left alone.
+    (string Url, int Times, double At) _noes;
+    int _page; // counts the pages of this tab, so that a look meant for the one before does nothing
+
+    /// <summary>Answers the page's cookie notice with no, for those who want that.</summary>
+    void SayNo(Page p)
+    {
+        var page = ++_page;
+        if (!Web || _b.Settings.Text("cookie_notices") != "no" || !p.Scripts || !_b.Settings.BlockingOn(Host)) return;
+        var (url, host, many, went) = (Url, PageHost, -1, false);
+        if (_noes.Url == url && _noes.Times >= 2 && Clock.Now - _noes.At < 60) return;
+        var frames = new HashSet<string>();
+        bool Here() => Page == p && !p.Gone && page == _page && Level == Level.Live;
+        void Went()
+        {
+            if (went) return;
+            went = true;
+            _noes = (url, _noes.Url == url && Clock.Now - _noes.At < 60 ? _noes.Times + 1 : 1, Clock.Now);
+        }
+        foreach (var ms in Answers.Looks) Later.After(ms, () =>
+        {
+            if (!Here()) return;
+            p.InFrames(address => frames.Contains(address) || _b.Answers.InFrame(address) is not { Length: > 0 } script ? "" : frames.Add(address) ? script : "", Went);
+            if (went) return;
+            p.Run(_b.Answers.Probe(many), answer =>
+            {
+                if (!Here() || went || Answers.Read(answer) is not { } look) return;
+                many = look.Many;
+                if (_b.Answers.InPage(host, look) is { Length: > 0 } script) p.Run(script, yes => { if (yes == "true") Went(); });
+            });
+        });
     }
 
     /// <summary>A second look once the page has its elements: general rules for the names it uses.</summary>
@@ -692,11 +726,29 @@ sealed class Tab
     public void SpareWhenAway()
     {
         if (Page is not { } p || !Visible || Level != Level.Live || Lean || Loading || Tools || Call || Window.AwaySeconds < 60) return;
-        p.Run("[...document.querySelectorAll('video')].some(v=>!v.paused&&v.offsetWidth>200)", a =>
+        p.Run(WatchingVideo, a =>
         {
             if (a == "false" && Page == p && Visible && Window.AwaySeconds >= 60) Spare(true);
         });
     }
+
+    /// <summary>What a heavy page needed only while it loaded goes back to the computer: half a minute later the page in front
+    /// is asked once to stay small, for a moment only, and again every quarter of an hour. What it still uses stays.</summary>
+    public void Settle()
+    {
+        if (Page is not { } p || !Visible || Level != Level.Live || Lean || Loading || Tools || Call || Cost.Memory < 120L << 20) return;
+        if (_loadedAt == 0 || Clock.Now - _loadedAt < 30 || Clock.Now - _settledAt < 900) return;
+        _settledAt = Clock.Now;
+        p.Run(WatchingVideo, a =>
+        {
+            if (a != "false" || Page != p || !Visible || Lean) return;
+            p.LowMemory = true;
+            Later.After(1500, () => { if (Page == p && !p.Gone && !Lean) p.LowMemory = false; });
+        });
+    }
+
+    double _loadedAt, _settledAt = double.MinValue;
+    const string WatchingVideo = "[...document.querySelectorAll('video')].some(v=>!v.paused&&v.offsetWidth>200)";
 
     public void BackAgain()
     {
@@ -824,6 +876,7 @@ sealed class Tab
         var tried = _navigating;
         _navigating = "";
         Loading = false;
+        (_loadedAt, _settledAt) = (Clock.Now, double.MinValue);
         if (Page is not { } p) return;
         if (_goingTo is not null)
         {

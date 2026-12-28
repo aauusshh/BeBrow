@@ -25,6 +25,8 @@ from PySide6.QtWidgets import (
 from bebrow import profiles, qr
 from bebrow.links import clean
 from bebrow.settings import site_key
+from bebrow.shortcuts import sequence
+from bebrow.tab import APP_WORLD
 from bebrow.ui.parts import TabSearch, label, plain_buttons
 from bebrow.urls import display_url, shown_host
 
@@ -36,6 +38,7 @@ else:
     Base = object
 
 LATER = "Read later"
+SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
 ROLE = Qt.ItemDataRole.UserRole
 KEYS = Qt.ItemDataRole.UserRole + 1
 
@@ -164,7 +167,8 @@ class Extras(Base):
 
         def add(text: str, keys: str, do: Any, on: bool = True) -> None:
             a = QAction(text, menu)
-            a.setShortcut(keys)
+            if keys := self.context.keys.shown(keys):
+                a.setShortcut(sequence(keys))
             a.triggered.connect(lambda _=False: do())
             if on:
                 found.setdefault(text, a)
@@ -201,7 +205,16 @@ class Extras(Base):
         add("Open file", "Ctrl+O", self.open_file)
         add("Save page", "Ctrl+S", self.save_page, page)
         add("Clear browsing data", "", self.clear_data)
-        for part in ("Tabs and memory", "Reading and seeing", "Blocking and privacy", "Extensions", "Sites", "About"):
+        for part in (
+            "Tabs and memory",
+            "Reading and seeing",
+            "Blocking and privacy",
+            "Extensions",
+            "Sites",
+            "Several computers",
+            "Keyboard",
+            "About",
+        ):
             add(f"Settings: {part}", "", lambda p=part: self.open_settings(p))
         return sorted(found.values(), key=lambda a: a.text().lower())
 
@@ -244,6 +257,64 @@ class Extras(Base):
             menu.addAction((e.title or e.url)[:60].replace("&", "&&"), lambda e=e: read(e))
         if not kept:
             menu.addAction("Nothing kept for later").setEnabled(False)
+
+    # -- other computers -----------------------------------------------------------------------
+
+    def fill_computers(self, menu: QMenu) -> None:
+        """The tabs of the other computers, what they sent here, and sending this page to one of them."""
+        every = self.context.sharing
+
+        def pages(target: QMenu, all_: list[tuple[str, str]]) -> None:
+            for url, title in all_:
+                target.addAction((title or url)[:60].replace("&", "&&"), lambda u=url: self.new_tab(QUrl(u)))
+
+        for o in every.others:
+            name = o.name.replace("&", "&&")
+            if o.tabs:
+                pages(menu.addMenu(f"Tabs on {name}"), [(t.url, t.title) for t in o.tabs[:40]])
+            else:
+                menu.addAction(f"No tabs on {name}").setEnabled(False)
+        if sent := every.received():
+            pages(menu.addMenu("Sent to this computer"), [(s.url, s.title) for _o, s in sent[:20]])
+        t = self.current
+        if t and t.url.scheme() in ("http", "https") and every.others:
+            menu.addSeparator()
+            for o in every.others:
+                menu.addAction(f"Send this page to {o.name}".replace("&", "&&"), lambda o=o, t=t: self._send(o, t))
+        if not every.others:
+            menu.addAction("None in the folder yet").setEnabled(False)
+        menu.addSeparator()
+        menu.addAction("Settings for several computers", lambda: self.open_settings("Several computers"))
+
+    def _send(self, to: Any, tab: Any) -> None:
+        if self.context.sharing.send(to, tab.url.toString(), tab.label):
+            self.area.toast.say(f"On its way to {to.name}. It shows there once the folder has been copied.")
+
+    # -- the speed of a video --------------------------------------------------------------------
+
+    def video_speed(self, by: int) -> None:
+        """One step faster or slower."""
+        find = "find(s=>s>v.playbackRate+.01)??4" if by > 0 else "findLast(s=>s<v.playbackRate-.01)??.25"
+        self.set_speed(f"({SPEEDS}.{find})")
+
+    def set_speed(self, to: str) -> None:
+        def told(now: Any) -> None:
+            if not now:
+                text = "No video was found on this page"
+            elif now < 0:
+                text = "The video here belongs to another site. Open it there to change its speed."
+            else:
+                text = f"The video plays at {now:g} times its speed"
+            self.area.toast.say(text)
+
+        # The video that plays, or else the largest one. A site that sets the speed again by itself wins.
+        code = (
+            "(()=>{const v=[...document.querySelectorAll('video,audio')].sort((a,b)=>a.paused-b.paused||"
+            "b.offsetWidth*b.offsetHeight-a.offsetWidth*a.offsetHeight)[0];if(!v)return document.querySelector('iframe')?-1:0;"
+            f"return v.defaultPlaybackRate=v.playbackRate={to}}})()"
+        )
+        if self.current and self.current.page:
+            self.current.page.runJavaScript(code, APP_WORLD, told)
 
     # -- addresses ----------------------------------------------------------------------------
 

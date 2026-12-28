@@ -122,7 +122,7 @@ sealed class ListUpdater(Browser b, FilterFiles files, string folder)
     public string Status { get; private set; } = "";
     public Action? StatusChanged;
 
-    string[] Keys => ["easylist", "easyprivacy", .. b.Settings.On("block_cookie_notices") ? new[] { "cookies" } : []];
+    string[] Keys => ["easylist", "easyprivacy", .. b.Settings.Text("cookie_notices") == "hide" ? new[] { "cookies" } : []];
 
     /// <summary>Puts the lists to use. They are compiled files that are looked up in place, so this takes about a millisecond.</summary>
     public void Load()

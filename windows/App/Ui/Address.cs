@@ -88,7 +88,11 @@ sealed class AddressField : Element
             if (s.Name.Length > text.Length) Box.Complete(s.Name[text.Length..]);
             rows.Add(new("globe", s.Name, "", s.Url, null));
         }
+        // "yt music" searches YouTube. The ordinary search stays one step below, for those who meant the words as they are.
+        var word = Typed.Search(text, b.Settings.Text("search_words"));
+        if (word.Word.Length > 0) rows.Add(new("search", text[word.Word.Length..].Trim(), $"Search on {Address.ShownHost(Address.Host(word.Address))}", word.Address, null));
         if (!address || site is null) rows.Add(address ? new("globe", text, "", text, null) : new("search", text, $"Search with {b.Settings.SearchName}", text, null));
+        if (Typed.Sum(text) is { Length: > 0 } sum) rows.Add(new("copy", $"= {sum}", "Copy the answer", "", null) { Copies = sum });
         var seen = new HashSet<string>();
         foreach (var t in b.Tabs.Where(t => t != _w.Current && !t.Blank && t.Private == _w.Private))
         {
@@ -128,7 +132,7 @@ sealed class AddressField : Element
                     if (mine != _asked || _list is not { AtFirst: true } l) return;
                     var more = found.Where(f => !f.Equals(text, StringComparison.OrdinalIgnoreCase)).Select(f => new Suggestion("search", f, "", f, null)).ToList();
                     if (more.Count == 0) return;
-                    l.Show([.. rows.Take(1), .. rows.Skip(1).Take(4), .. more]);
+                    l.Show([.. rows.Take(5), .. more]);
                     PlaceList();
                 });
             });
@@ -152,7 +156,8 @@ sealed class AddressField : Element
     {
         HideList();
         _edited = false;
-        if (s.Tab is { Gone: false } t) { Reset(); _w.GoToTab(t); }
+        if (s.Copies.Length > 0) { Win.Copy(_w.Hwnd, s.Copies); _w.Toast.Say($"Copied {s.Copies}"); Reset(); }
+        else if (s.Tab is { Gone: false } t) { Reset(); _w.GoToTab(t); }
         else _w.Go(s.Target, newTab);
     }
 
@@ -223,7 +228,11 @@ sealed class ShieldButton : IconButton
     }
 }
 
-sealed record Suggestion(string Icon, string Text, string More, string Target, Tab? Tab);
+sealed record Suggestion(string Icon, string Text, string More, string Target, Tab? Tab)
+{
+    /// <summary>The answer to a sum. It goes to the clipboard and opens nothing.</summary>
+    public string Copies = "";
+}
 
 /// <summary>The list under the address field. The keyboard stays in the field.</summary>
 sealed class Suggestions : Floating

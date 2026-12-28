@@ -9,6 +9,7 @@
     <PackageReference Include="xunit" Version="2.9.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*" />
     <ProjectReference Include="../../Core/Bebrow.Core.csproj" />
+    <None Include="../../../shared/answers/*.js;../../../shared/answers/*.gz" LinkBase="answers" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../shared/rules/*.*" LinkBase="rules" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../connect/*.*" LinkBase="connect" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../connect/server/*.*" LinkBase="connect/server" CopyToOutputDirectory="PreserveNewest" />

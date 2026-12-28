@@ -139,7 +139,7 @@ public class SettingsTests
         var s = new Settings();
         Assert.Equal("auto", s.Text("live_tabs"));
         Assert.True(s.On("blocking") && s.On("block_third_party_cookies") && s.On("smartscreen") && s.On("sound_needs_click"));
-        Assert.False(s.On("save_passwords") || s.On("save_addresses") || s.On("block_cookie_notices"));
+        Assert.False(s.On("save_passwords") || s.On("save_addresses") || s.Text("cookie_notices").Length > 0);
         Assert.Contains("duckduckgo", s.SearchUrl);
     }
 

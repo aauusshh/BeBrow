@@ -68,7 +68,21 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **The QR code is drawn here.** No service on the internet hears which address it is for.
 
-**Left out on purpose:** sync, because it needs an account and a server or encryption of Bebrow's own. A list of saved passwords, saved cards and notifications of closed sites, because the engine keeps them to itself. A news page, a shop assistant and rewards, because nobody asked for them.
+**Left out on purpose:** a list of saved passwords, saved cards and notifications of closed sites, because the engine keeps them to itself. A news page, a shop assistant and rewards, because nobody asked for them.
+
+### New in 0.4
+
+**Several computers share a folder and not an account.** An account needs a server, and data on a server needs encryption that Bebrow would have to build itself. A folder that OneDrive, Dropbox or Syncthing copies is something people already have. Each computer writes one file of its own and only reads the others, so the copying service never has two versions of one file to choose from. For each address the newest change counts. What was removed is remembered for half a year, so that a laptop from the drawer does not bring it back. A computer that joins never loses a bookmark.
+
+**The files are readable, and the settings say so.** Encryption with a password of its own would be encryption made by Bebrow, which it does not do. So the file holds what is worth having on another computer and little else: bookmarks and open tabs, but no history, passwords or settings.
+
+**Many bookmarks gone at once are a question, not an order.** A damaged file looks the same as somebody who tidied up, and the difference is whether all computers lose them.
+
+**Cookie notices are told no by rules that others keep up.** Each maker of notices has its own buttons and changes them, which is more than one project can follow. DuckDuckGo does that for its own browser and gives the rules away. Loading all of them into every page took 20 MB for each, so Bebrow first takes a small look at the names a page uses, and only the few rules that can be about it go in, with the engine for them. A page without a notice gets nothing. It is off at first, because pressing buttons for somebody should be their wish.
+
+**No answer is better than a wrong one.** 92 of the rules press a yes where a notice offers nothing else, or answer something that is no cookie notice, such as terms of use. They were left out. Others hide a notice that offers no choice, which answers nothing. Whatever a rule says, no button is pressed that says yes, OK or subscribe, and a wall of the kind "accept or pay" is left alone. A notice without a rule is answered only when its button plainly refuses, and only when the box is about cookies and asks for nothing else: a newsletter, a survey, an invitation, an order or new terms may mention cookies and have a "Decline" too. Such boxes are in `shared/rules/answers.json`, and a test makes sure that none is touched. A site that asks again after two noes is left alone.
+
+**Every key can be changed, and one table says what they do.** Both versions read it, menus and tips name the keys that really work, and a key with neither Ctrl nor Alt is refused, because it would type a letter.
 
 ### AI apps that use Bebrow
 

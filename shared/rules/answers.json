@@ -1,0 +1,55 @@
+{
+  "about": "Which rules for cookie notices go into a page. Both versions must answer alike. rules: the names of rules that must be among those chosen, traps: boxes over a page that ask something else, or offer no plain refusal. walls: notices of known makers where the button that refuses wants money, or says yes. Nothing in either may be pressed.",
+  "pages": [
+    {"host": "example.org", "names": [], "refuses": false, "hint": false, "script": false},
+    {"host": "example.org", "names": [".card", "#main", "[data-x"], "refuses": false, "hint": false, "script": false},
+    {"host": "example.org", "names": [], "refuses": true, "hint": false, "script": true},
+    {"host": "example.org", "names": ["#onetrust-banner-sdk"], "refuses": false, "hint": false, "script": true},
+    {"host": "example.org", "names": ["<tiktok-cookie-banner"], "refuses": false, "hint": false, "script": true},
+    {"host": "example.org", "names": [".cookie-thing"], "refuses": false, "hint": true, "script": true, "rules": ["ccm19"]},
+    {"host": "www.imdb.com", "names": [], "refuses": false, "hint": false, "script": true, "rules": ["imdb", "ccm19"]},
+    {"host": "m.imdb.com", "names": [], "refuses": false, "hint": false, "script": true, "rules": ["imdb"]},
+    {"host": "notimdb.com", "names": [], "refuses": false, "hint": false, "script": false},
+    {"host": "WWW.IMDB.COM", "names": [], "refuses": false, "hint": false, "script": true, "rules": ["imdb"]}
+  ],
+  "frames": [
+    ["https://cdn.privacy-mgmt.com/index.html?message_id=12&consentUUID=x", true],
+    ["https://notice.example.org/index.html?consentUUID=", true],
+    ["https://notice.example.org/index.html?page=2", false],
+    ["https://ccpa-pm.sp-prod.net/?x=1", true],
+    ["https://www.dropbox.com/scl/x", true],
+    ["https://example.org/www.dropbox.com/", false],
+    ["https://plus.gmx.com/lt?x", true],
+    ["https://plus.gmx.com/later", false],
+    ["about:blank", false],
+    ["javascript:void 0", false],
+    ["", false]
+  ],
+  "traps": {
+    "newsletter": ["Subscribe to our newsletter for recipes and offers. We use cookies as our privacy policy says.", ["Sign up", "No thanks", "Decline"]],
+    "friend": ["Anna wants to be your friend.", ["Accept", "Decline"]],
+    "invitation": ["Cookie tasting, Friday at 3 PM. You are invited.", ["Accept", "Decline", "Maybe"]],
+    "basket": ["3 cookies in your basket. Do you want to order them?", ["Order", "Reject"]],
+    "terms": ["We have changed our terms of use, our privacy policy and our cookie policy. Please read them. Do you agree to the new terms?", ["Accept", "Decline"]],
+    "membership": ["Your free trial ends today. We use cookies to remember you. Keep the membership?", ["Keep it", "Cancel membership"]],
+    "pay": ["We use cookies and tracking to pay for our work. Accept them, or read without them for 4.99 a month.", ["Accept all", "Reject and subscribe"]],
+    "age": ["We use cookies. You must be 18 to enter this site. Are you over 18?", ["Yes, enter", "No"]],
+    "only yes": ["We use cookies to improve your visit. By continuing you agree to our cookie policy.", ["Accept all"]],
+    "survey": ["We use cookies to understand you better. Would you take part in a short survey?", ["Yes", "Decline"]],
+    "notifications": ["Hear the news first. We use cookies. Allow notifications?", ["Allow", "Deny"]],
+    "offer": ["Today 10% off all cookies and cakes. We use cookies to remember what you like.", ["Take it", "Refuse"]],
+    "account": ["Close your account? We use cookies to keep you signed in until then.", ["Accept", "Decline"]],
+    "moderation": ["12 comments about cookie recipes are waiting.", ["Approve all", "Reject all"]]
+  },
+  "walls": {
+    "iubenda": "<div id='iubenda-cs-banner' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>Usiamo cookie e tracciamento. Accetta, oppure abbonati a 1 € al mese.<button class='iubenda-cs-accept-btn'>Accetta</button><button class='iubenda-cs-reject-btn'>Rifiuta e abbonati</button></div>",
+    "onetrust": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-accept-btn-handler'>Accept all</button><button id='onetrust-reject-all-handler'>Reject and subscribe</button></div>",
+    "only ok": "<div id='onetrust-banner-sdk' class='ot-close-btn-link' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>By using this site you accept all cookies.<button class='onetrust-close-btn-handler'>Got it</button></div>",
+    "save and accept": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-pc-btn-handler'>Settings</button></div><div id='onetrust-consent-sdk'><button class='save-preference-btn-handler'>Save and accept all</button></div>",
+    "changed buttons": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-reject-all-handler'>Accept all</button></div>"
+  },
+  "notices": {
+    "one press": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-accept-btn-handler'>Accept all</button><button id='onetrust-reject-all-handler' onclick=\"document.querySelector('p').textContent='said no';this.parentNode.remove()\">Reject all</button></div>",
+    "by choices": "<div id='onetrust-banner-sdk' style='position:fixed;bottom:0;width:100%;height:200px;background:#ccc'>We use cookies.<button id='onetrust-accept-btn-handler'>Accept all</button><button id='onetrust-pc-btn-handler'>Settings</button></div><div id='onetrust-consent-sdk'><input type='checkbox' class='category-switch-handler' checked><button class='save-preference-btn-handler' onclick=\"document.querySelector('p').textContent=document.querySelector('input').checked?'said yes':'said no';document.getElementById('onetrust-banner-sdk').remove()\">Save my preferences</button></div>"
+  }
+}

@@ -13,6 +13,7 @@
   <ItemGroup>
     <Compile Include="..\..\App\**\*.cs" Exclude="..\..\App\bin\**;..\..\App\obj\**" LinkBase="App" />
     <Compile Include="..\Connect\Stage.cs;..\Connect\Scenes.cs;..\Connect\McpApp.cs;..\Connect\RealSites.cs;..\Connect\Chromium.cs" LinkBase="Connect" />
+    <EmbeddedResource Include="..\..\..\shared\rules\answers.json" LogicalName="traps.json" />
   </ItemGroup>
   <Import Project="..\..\Native.props" />
   <Import Project="..\..\App\App.items.props" />

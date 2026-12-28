@@ -40,7 +40,7 @@ const set = (name, value) => { data.values[name] = value; ask("set", { name, val
 const has = (name) => name in data.values; // the versions for other systems do not have every setting
 const SECTIONS = [
   ["general", "General", general], ["tabs", "Tabs and memory", tabs], ["reading", "Reading and seeing", reading], ["privacy", "Privacy and protection", privacy], ["passwords", "Passwords and forms", passwords],
-  ["extensions", "Extensions", extensions], ["connect", "Connected apps", connect], ["sites", "Sites", sites], ["clear", "Clear browsing data", clear], ["about", "About", about],
+  ["extensions", "Extensions", extensions], ["connect", "Connected apps", connect], ["sites", "Sites", sites], ["computers", "Several computers", computers], ["keyboard", "Keyboard", keyboard], ["clear", "Clear browsing data", clear], ["about", "About", about],
 ];
 
 function row(text, note, control, last) {
@@ -85,6 +85,8 @@ function general() {
     row("When Bebrow starts", "", choice("startup", [["restore", "Bring back the tabs from last time"], ["new_tab", "Open a new tab"]])),
     row("Search with", "", choice("search_engine", data.engines, (v) => { ownRow.hidden = v !== "custom"; })),
     ownRow,
+    has("search_words") ? el("div", { className: "row stack" }, el("div", { className: "text" }, el("label", { htmlFor: "words" }, "Short words for searches"), el("small", {}, "“yt music” in the address field searches YouTube for music. One to a line: the word, then the address of the search with %s for what you type.")),
+      el("textarea", { id: "words", rows: 4, spellcheck: false, value: data.values.search_words, onchange: (e) => set("search_words", e.target.value) })) : null,
     has("search_suggestions") ? check("search_suggestions", "Suggest searches while you type", "Sends what you type in the address field to the search engine you chose, before you press Enter. Not in private windows. Startpage and an address of your own are not asked.") : null,
     data.info.canDefault ? row("Default browser", data.info.isDefault ? "Links from other programs open in Bebrow." : "Windows asks you to choose in its own settings.", data.info.isDefault ? null : button("Choose in Windows", () => ask("default"))) : null,
     row("Another browser", "Bookmarks and history of Chrome, Edge, Firefox and others", button("Bring over…", () => ask("importBookmarks"))),
@@ -154,7 +156,7 @@ function privacy() {
   return [
     heading("Ads and trackers"),
     check("blocking", "Block ads and trackers", `${data.info.rules.toLocaleString()} rules in use.`),
-    check("block_cookie_notices", "Also hide cookie notices", "Downloads one more list. Hiding a notice does not answer it, and a few sites stop scrolling without it."),
+    row("Cookie notices", "Saying no presses the button that refuses, or switches off all that can be, and never a yes: a notice without a choice is left alone, closed or hidden. Hiding downloads one more list, answers nothing, and a few sites stop scrolling with it.", choice("cookie_notices", [["", "Leave them"], ["no", "Say no to them"], ["hide", "Hide them"]])),
     check("block_third_party_cookies", "Block cookies from other sites", "Stops most tracking from site to site. Some embedded log-ins need it off." + (data.info.platform === "windows" ? " Takes effect after a restart of Bebrow." : "")),
     check("auto_update_lists", "Update the lists by themselves", "Every four days, straight from the people who make them."),
     el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Lists"), state), button("Update now", () => ask("updateLists"))),
@@ -276,6 +278,70 @@ function sites() {
   ];
 }
 
+function keyboard() {
+  const box = el("div"), said = el("p", { className: "note", hidden: true, role: "status" });
+  let waits = null;
+  const act = async (what, id) => fill(await ask("keys", { act: what, id }));
+  const say = (t) => { said.hidden = !t; said.textContent = t ?? ""; };
+  const stop = () => { if (waits) { waits = null; act("stop"); } };
+  const fill = (r) => {
+    const at = document.activeElement?.dataset?.id;
+    box.replaceChildren(...r.all.map((c) => {
+      const keys = button(waits === c.id ? "Press the keys…" : c.keys || "None", () => { if (waits === c.id) stop(); else { say(); waits = c.id; act("listen", c.id); } }, waits === c.id ? "main" : "");
+      keys.dataset.id = c.id;
+      keys.setAttribute("aria-label", waits === c.id ? "Press the keys" : `${c.name}: ${c.keys || "no keys"}. Change`);
+      return el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, c.name)),
+        c.changed ? button("Usual", () => { say(); act("usual", c.id); }) : c.keys ? iconButton("close", `No keys for ${c.name}`, () => { say(); act("none", c.id); }) : null, keys);
+    }));
+    if (at) box.querySelector(`[data-id="${at}"]`)?.focus();
+  };
+  box.addEventListener("keydown", (e) => {
+    if (!waits) return;
+    if (e.key === "Escape" || e.key === "Tab") { stop(); return; }
+    if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+    e.preventDefault();
+    if (!e.ctrlKey && !e.altKey && !/^F\d+$/.test(e.key)) say("Take Ctrl or Alt with it, or one of the keys F1 to F12.");
+  });
+  addEventListener("blur", stop);
+  addEventListener("pagehide", () => { if (waits) ask("keys", { act: "stop" }); });
+  pushed.keys = async (why) => { waits = null; say(why); fill(await ask("keys")); };
+  ask("keys").then(fill);
+  return [
+    el("p", {}, "Press the button beside a command, then the keys you want for it. Esc leaves it as it was."),
+    said, box,
+    el("div", { className: "buttons" }, button("All as they were", () => { say(); act("allUsual"); })),
+    el("p", { className: "soft" }, "Ctrl and a number from 1 to 9 goes to a tab. Keys that text needs, such as Ctrl+C, stay as they are."),
+  ];
+}
+
+function computers() {
+  const box = el("div");
+  const act = (what, more = {}) => ask("share", { act: what, ...more });
+  const fill = (r) => {
+    const name = el("input", { type: "text", maxLength: 40, value: data.values.share_name, placeholder: r.name, onchange: () => set("share_name", name.value.trim()) });
+    box.replaceChildren(...[
+      el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Folder"), el("small", { className: "path" }, r.folder || "None chosen, so nothing is shared.")),
+        button(r.folder ? "Change…" : "Choose…", () => act("pick"), r.folder ? "" : "main"), r.folder ? button("Stop", async () => fill(await act("stop"))) : null),
+      ...(r.folder ? [
+        row("Name of this computer", "", name),
+        check("share_tabs", "Show the tabs open here to your other computers", "Never those of private windows."),
+        el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "State"), el("small", {}, r.status)), button("Look now", () => act("look"))),
+        heading("Your other computers"),
+        ...(r.others.length ? r.others.map((o) => row(o.name || "A computer", `${plural(o.bookmarks, "bookmark", "bookmarks")}, ${plural(o.tabs, "open tab", "open tabs")}, last change ${new Date(o.when * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`, button("Remove", () => act("forget", { id: o.id })))) :
+          [el("p", { className: "empty" }, "None yet. Choose the same folder in Bebrow on another computer.")]),
+        el("p", { className: "soft" }, "Remove takes a computer you no longer use out of the list. Its bookmarks stay."),
+      ] : []),
+    ].filter(Boolean));
+  };
+  pushed.share = async () => { const r = await ask("share"); if (!document.activeElement?.matches("input[type=text]")) fill(r); };
+  pushed.share();
+  return [
+    el("p", {}, "The same bookmarks and pages kept for later on all your computers, their open tabs in the menu, and a way to send a page from one to the other. Without an account: you choose a folder that all of them see, such as one in OneDrive, Dropbox or Syncthing, a network drive, or a USB stick."),
+    box,
+    el("p", { className: "soft" }, "Bebrow writes one file for each computer into it. The files are not encrypted, so whoever can open the folder can read your bookmarks and, if you leave that on, your open tabs. History, passwords, cookies and settings are never in it."),
+  ];
+}
+
 function clear() {
   const since = el("select", {}, ...[["0", "All time"], ["3600", "Last hour"], ["86400", "Last day"], ["604800", "Last week"]].map(([v, t]) => el("option", { value: v }, t)));
   const box = (key, text, note, on) => { const id = `c${++ids}`; return [key, el("input", { type: "checkbox", id, checked: on }), id, text, note]; };
@@ -340,7 +406,7 @@ function findSetting(text, at) {
   if (!text) { section.replaceChildren(el("h1", {}, at[1]), ...at[2]().filter(Boolean)); return; }
   const out = [];
   for (const [k, title, make] of SECTIONS) {
-    if (k === "clear" || k === "extensions" || (k === "reading" && !has("page_zoom"))) { if (title.toLowerCase().includes(text)) out.push(row(title, "", button("Open", () => show(k)))); continue; }
+    if (["clear", "extensions", "computers", "keyboard"].includes(k) || (k === "reading" && !has("page_zoom"))) { if (title.toLowerCase().includes(text)) out.push(row(title, "", button("Open", () => show(k)))); continue; }
     const rows = make().filter((e) => e?.classList?.contains("row") && !e.hidden && ` ${e.textContent.toLowerCase()} ${title.toLowerCase()}`.includes(" " + text));
     if (rows.length) out.push(heading(title), ...rows);
   }

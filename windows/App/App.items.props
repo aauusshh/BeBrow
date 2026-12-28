@@ -13,12 +13,14 @@
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\connect\icon.png" LogicalName="connect/icon.png" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\connect\server\index.js" LogicalName="connect/server/index.js" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\connect\server\tools.json" LogicalName="connect/server/tools.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\answers\*.js;$(MSBuildThisFileDirectory)..\..\shared\answers\*.gz" LogicalName="answers-%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\index.html" LogicalName="index.html" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.css" LogicalName="page.css" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\page.js" LogicalName="page.js.internal" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\tokens.css" LogicalName="tokens.css" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\icons.json" LogicalName="icons.json" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\logo.svg" LogicalName="logo.svg" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\rules\keys.json" LogicalName="keys.json" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Core\Bebrow.Core.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Kit\Bebrow.Kit.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Install\Bebrow.Install.csproj" />

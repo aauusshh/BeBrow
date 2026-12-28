@@ -15,6 +15,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from bebrow.paths import read_json, write_json
 from bebrow.reading import FONTS
+from bebrow.typed import WORDS
 
 SEARCH_ENGINES: dict[str, tuple[str, str]] = {
     "duckduckgo": ("DuckDuckGo", "https://duckduckgo.com/?q=%s"),
@@ -54,6 +55,7 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     "startup": ("restore", ("restore", "new_tab")),
     "search_engine": ("duckduckgo", tuple(SEARCH_ENGINES)),
     "custom_search_url": ("", None),
+    "search_words": (WORDS, None),
     # sleeping
     "sleep_enabled": (True, None),
     "live_tab_limit": (5, [1, 500]),
@@ -78,7 +80,7 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     "interface_size": (100, [75, 250]),
     # blocking and privacy
     "blocking": (True, None),
-    "block_cookie_notices": (False, None),
+    "cookie_notices": ("", ("", "hide", "no")),  # until 0.3 there was only hiding
     "auto_update_lists": (True, None),
     "block_third_party_cookies": (True, None),
     "javascript": (True, None),
@@ -93,6 +95,11 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     # downloads
     "download_dir": ("", None),
     "ask_download_location": (False, None),
+    # several computers
+    "share_folder": ("", None),
+    "share_name": ("", None),
+    "share_tabs": (True, None),
+    "own_keys": ("", None),
     "hardware_acceleration": ("auto", ("auto", "on", "off")),
 }
 
@@ -175,6 +182,8 @@ class Settings(QObject):
             if name in SCHEMA:
                 self._values[name] = clean(name, value)
         # Until 0.2.1 there was only a number, 5 for everybody. A different one was somebody's choice and stays.
+        if raw.get("block_cookie_notices") is True and "cookie_notices" not in raw:
+            self._values["cookie_notices"] = "hide"
         if "live_tabs" not in raw and self._values["live_tab_limit"] != 5:
             self._values["live_tabs"] = "number"
         sites = raw.get("sites")

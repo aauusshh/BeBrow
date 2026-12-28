@@ -86,7 +86,7 @@ public static class Address
         return last.Length >= 2 && (last.All(char.IsLetter) || last.StartsWith("xn--", StringComparison.OrdinalIgnoreCase));
     }
 
-    static string Search(string text, string searchUrl) => searchUrl.Replace("%s",
+    internal static string Search(string text, string searchUrl) => searchUrl.Replace("%s",
         WebUtility.UrlEncode(text).Replace("(", "%28").Replace(")", "%29").Replace("!", "%21").Replace("*", "%2A"));
 
     /// <summary>For Ctrl+Enter: "example" becomes www.example.com. Empty when the text is not a bare name.</summary>

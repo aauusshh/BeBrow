@@ -16,7 +16,8 @@ from PySide6.QtWebEngineCore import (
     QWebEngineScript,
 )
 
-from bebrow import spelling
+from bebrow import shortcuts, spelling
+from bebrow.answers import Answers
 from bebrow.blocking import Blocker
 from bebrow.downloads import Downloads
 from bebrow.extensions import Extensions
@@ -28,6 +29,7 @@ from bebrow.paths import resource
 from bebrow.reading import NAMES as READING
 from bebrow.session import SessionStore
 from bebrow.settings import Settings
+from bebrow.share import Sharing
 from bebrow.storage import Library
 from bebrow.tab import APP_WORLD, Tab, script
 from bebrow.updater import ListUpdater
@@ -77,6 +79,8 @@ class Context(QObject):
         self._again.timeout.connect(self.save_again)
         self.settings = Settings(folder / "settings.json", self)
         self.settings.failed = self.cannot_save
+        self.answers = Answers()
+        self.keys = shortcuts.current = shortcuts.Shortcuts(self.settings["own_keys"])
         self.library = Library(folder / "library.db", self.cannot_save)
         self.icons = Icons(self.library)
         self.session = SessionStore(folder / "session")
@@ -103,6 +107,7 @@ class Context(QObject):
         self._set_up(self.profile)
         self.extensions = Extensions(self)
         self.makers = Makers(self)
+        self.sharing = Sharing(self)
         self.settings.changed.connect(self._setting_changed)
 
     def _set_up(self, profile: QWebEngineProfile) -> None:
@@ -316,11 +321,13 @@ class Context(QObject):
         return cleared
 
     def _setting_changed(self, name: str) -> None:
-        if name == "own_rules":
+        if name == "own_keys":
+            self.keys.use(self.settings[name])
+        elif name == "own_rules":
             self.updater.own_changed()
-        elif name == "block_cookie_notices":
+        elif name == "cookie_notices":
             self.updater.reload()
-            if self.settings[name]:
+            if self.settings[name] == "hide":
                 self.updater.update_now()
         elif name == "spellcheck":
             for p in (self.profile, self._private):

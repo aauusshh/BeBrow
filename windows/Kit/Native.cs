@@ -84,6 +84,7 @@ public static unsafe partial class Win
     [LibraryImport(U)] public static partial nint SetFocus(nint h);
     [LibraryImport(U)] public static partial nint GetFocus();
     [LibraryImport(U)] public static partial short GetKeyState(int k);
+    [LibraryImport(U)] public static partial uint MapVirtualKeyW(uint code, uint kind);
     [LibraryImport(U)] public static partial short GetAsyncKeyState(int k);
     [LibraryImport(U)] public static partial nint MonitorFromWindow(nint h, uint how);
     [LibraryImport(U)] public static partial nint MonitorFromRect(Rect* r, uint how);

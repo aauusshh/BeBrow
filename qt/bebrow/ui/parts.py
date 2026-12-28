@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bebrow import shortcuts
 from bebrow.settings import FITS_HERE, Settings
 from bebrow.tab import Problem, Tab
 from bebrow.ui import theme
@@ -51,7 +52,9 @@ if TYPE_CHECKING:
 
 def tip(text: str, keys: str = "") -> str:
     """The keys as this computer writes them: a Mac shows its own signs, not "Ctrl"."""
-    return f"{text} ({QKeySequence(keys).toString(QKeySequence.SequenceFormat.NativeText)})" if keys else text
+    if shortcuts.current:
+        keys = shortcuts.current.shown(keys)
+    return f"{text} ({shortcuts.sequence(keys).toString(QKeySequence.SequenceFormat.NativeText)})" if keys else text
 
 
 def tool(

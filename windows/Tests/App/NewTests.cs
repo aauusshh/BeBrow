@@ -23,9 +23,217 @@ static class NewTests
         Runner.Add(Hidden_music_saves_memory);
         Runner.Add(Minimised_window_draws_nothing);
         Runner.Add(Clean_names_for_profiles);
+        Runner.Add(Bookmarks_go_from_one_computer_to_the_other);
+        Runner.Add(Many_bookmarks_gone_are_asked_about);
+        Runner.Add(Settings_page_for_several_computers);
+        Runner.Add(Keys_of_ones_own);
+        Runner.Add(Speed_of_a_video);
+        Runner.Add(Sums_and_short_words_in_the_address_field);
+        Runner.Add(Cookie_notices_are_told_no);
+        Runner.Add(Nothing_but_a_cookie_notice_is_answered);
+        Runner.Add(Nothing_that_costs_is_answered);
     }
 
     static Task Page(string path, string html) => Site.Page(path, html, "text/html; charset=utf-8");
+
+    static Action<Settings> Shares(string folder, string name) => s => { s["share_folder"] = folder; s["share_name"] = name; };
+
+    static async Task Bookmarks_go_from_one_computer_to_the_other(Tester t)
+    {
+        var (folder, desk, lap) = (t.NewFolder("shared"), t.NewFolder("desk"), t.NewFolder("lap"));
+        await t.StartIn(desk, s => { Tester.Calm(s); Shares(folder, "Desk")(s); });
+        await t.Open("http://docs01.test/");
+        t.B.Library.AddBookmark("https://one.example/", "One", "News");
+        t.B.Library.AddBookmark("https://two.example/", "Two");
+        t.B.MarksChanged();
+        await Until(() => Directory.GetFiles(folder, "Bebrow on Desk (*).json").Length == 1, "the file of the first computer", 15);
+        t.B.NewWindow(true, ["http://docs03.test/"]);
+        await Wait(500);
+        await t.Stop();
+        var told = Json.Write(Files.ReadJson(Directory.GetFiles(folder, "Bebrow on Desk (*).json")[0]));
+        Check(told.Contains("docs01.test"), "the open tab is told");
+        Check(!told.Contains("docs03.test"), "a private tab is never told");
+
+        await t.StartIn(lap, s => { Tester.Calm(s); Shares(folder, "Lap")(s); });
+        await Until(() => t.B.Library.Bookmarks().Count == 2, "the bookmarks to arrive", 15);
+        Same(t.B.Library.Bookmark("https://one.example/")!.Value.Folder, "News");
+        var other = t.B.Sharing.Others.Single();
+        Same(other.Name, "Desk");
+        Check(other.Tabs.Any(x => x.Url.Contains("docs01.test")), "the tab of the other computer");
+        t.B.Library.RemoveBookmark("https://two.example/");
+        t.B.Library.EditBookmark("https://one.example/", "First", "News");
+        t.B.Sharing.Send(other, "http://docs02.test/", "Second page", t.W);
+        await Wait(500);
+        await t.Stop();
+
+        await t.StartIn(desk, null);
+        await Until(() => t.B.Library.Bookmarks() is [{ Title: "First", Folder: "News" }], "the changes of the other computer", 15);
+        t.W.Raise();
+        t.B.Sharing.Look();
+        await t.Asked("Lap sent this page: Second page, docs02.test");
+        t.Answer("Open");
+        await Until(() => t.W.Tabs.Any(x => x.Url.Contains("docs02.test")), "the page that was sent", 10);
+        // Switched off, nothing of this computer stays in the folder.
+        t.B.Settings["share_folder"] = "";
+        await Until(() => Directory.GetFiles(folder, "Bebrow on Desk (*).json").Length == 0, "its file to go", 5);
+        Same(t.B.Library.Bookmarks().Count, 1);
+    }
+
+    static async Task Many_bookmarks_gone_are_asked_about(Tester t)
+    {
+        var folder = t.NewFolder("shared");
+        await t.Start(Shares(folder, "Desk"));
+        string Told() => Directory.GetFiles(folder, "Bebrow on Desk (*).json") is [var f, ..] && Files.ReadJson(f) is { } m ? Json.Write(m) : "";
+        t.B.Library.ImportBookmarks(Enumerable.Range(0, 30).Select(i => new Entry($"https://{i}.example/", "n", 1000 + i)));
+        t.B.Sharing.Look();
+        await Until(() => Told().Contains("29.example"), "the file", 10);
+        for (var i = 0; i < 25; i++) t.B.Library.RemoveBookmark($"https://{i}.example/");
+        t.B.Sharing.Look();
+        await t.Asked("25 bookmarks are gone");
+        Check(Told().Contains("\"title\":\"n\",\"folder\":\"\",\"added\":1000"), "nothing is told before the answer");
+        t.Answer("Bring them back here");
+        await Until(() => t.B.Library.Bookmarks().Count == 30, "the bookmarks to come back", 5);
+    }
+
+    static async Task Settings_page_for_several_computers(Tester t)
+    {
+        var folder = t.NewFolder("shared");
+        Files.WriteJson(Path.Combine(folder, "Bebrow on Lap (0123456789ab).json"), new Computer { Id = "0123456789ab", Name = "Lap <b>", When = Library.Now, Marks = { ["https://one.example/"] = new("One", "", 5, 5, false) } }.ToJson());
+        await t.Start(Shares(folder, "Desk"));
+        t.W.OpenInternal("settings/computers");
+        await Loaded(t.W.Current!);
+        await Until(async () => (await Str(t.W.Current!, "document.body.innerText")).Contains("Lap <b>"), "the other computer in the list", 15);
+        Check((await Str(t.W.Current!, "document.body.innerText")).Contains("1 bookmark, 0 open tabs"));
+        t.ToFront();
+        await Wait(500);
+        t.Shot("several-page");
+        t.W.OpenInternal("settings/privacy");
+        await Wait(1200);
+        t.Shot("several-privacy");
+        t.W.OpenInternal("settings/computers");
+        await Until(async () => (await Str(t.W.Current!, "document.body.innerText")).Contains("Lap <b>"), "the list again", 15);
+        await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>b.textContent==='Remove').click()");
+        await Until(() => Directory.GetFiles(folder, "Bebrow on Lap*").Length == 0, "the file of the old computer to go", 5);
+        Same(t.B.Library.Bookmarks().Count, 1);
+    }
+
+    static async Task Keys_of_ones_own(Tester t)
+    {
+        await t.Start();
+        t.B.Settings["own_keys"] = "{\"new_tab\":\"F8\",\"reader\":\"\"}";
+        var n = t.W.Tabs.Count;
+        Check(t.W.Shortcut(0x77), "F8 is taken");
+        await Until(() => t.W.Tabs.Count == n + 1, "a new tab", 5);
+        Check(!t.W.Shortcut(0x78), "F9 goes to the page now");
+        Same(t.W.Commands().First(i => i.Text == "New tab").Keys, "F8");
+        t.W.OpenInternal("settings/keyboard");
+        await Loaded(t.W.Current!);
+        await Until(async () => await Num(t.W.Current!, "document.querySelectorAll('section .row').length") > 60, "the list of commands", 15);
+        const string Button = "document.querySelector('[data-id=print]')";
+        await Js(t.W.Current!, $"{Button}.focus(),{Button}.click()");
+        await Until(async () => await Str(t.W.Current!, Button + ".textContent") == "Press the keys…", "the page to wait", 5);
+        Check(t.W.Shortcut(0x76), "F7 goes to the settings"); // does something else otherwise
+        await Until(async () => await Str(t.W.Current!, Button + ".textContent") == "F7", "the new keys", 5);
+        Check((await Str(t.W.Current!, "document.querySelector('.note').textContent")).Contains("F7 did “Text cursor on the page” before."));
+        Same(t.B.Keys.Of("F7"), "print");
+        t.ToFront();
+        await Wait(500);
+        t.Shot("keyboard");
+        await Js(t.W.Current!, $"{Button}.click()");
+        await Until(() => t.B.KeysWanted is not null, "the settings to wait", 5);
+        t.W.ShowTab(t.W.Tabs[0]);
+        n = t.W.Tabs.Count;
+        t.W.Shortcut(0x77);
+        await Until(() => t.W.Tabs.Count == n + 1, "keys to work again in another tab", 5);
+    }
+
+    static async Task Speed_of_a_video(Tester t)
+    {
+        await Page("/video", "<title>video</title><video id=v width=320 height=200></video>");
+        await t.Start();
+        var tab = await t.Open("http://a.test/video");
+        t.B.Settings["own_keys"] = "{\"video_faster\":\"F8\"}";
+        t.W.Shortcut(0x77);
+        await Until(async () => await Num(tab, "v.playbackRate") == 1.25, "a faster video", 5);
+    }
+
+    static async Task Cookie_notices_are_told_no(Tester t)
+    {
+        const string box = "<!doctype html><title>n</title><p>words</p><div class=zz style='position:fixed;bottom:0;width:100%;height:160px;background:#ccc'><span>We use cookies to improve your visit.</span>";
+        static string Press(string what) => $"<button onclick=\"document.querySelector('p').textContent='said {what}';this.closest('div').remove()\">{(what == "no" ? "Reject all" : "Accept all")}</button>";
+        await Page("/both", box + Press("yes") + Press("no") + "</div>");
+        await Page("/yes", box + Press("yes") + "</div>");
+        await Page("/again", box + Press("yes") + "<button onclick='location.reload()'>Reject all</button></div><script>sessionStorage.n=1+ +(sessionStorage.n||0)</script>");
+        // A maker's notice in a frame of another site, as news sites have it.
+        await Page("/framed", "<!doctype html><title>f</title><p>words</p><iframe width=600 height=300 src='http://b.test/index.html?message_id=1&consentUUID=x'></iframe><script>onmessage=e=>document.querySelector('p').textContent=e.data</script>");
+        await Page("/index.html", "<!doctype html><div class=message>Cookies?<button class='message-button sp_choice_type_11' onclick=\"parent.postMessage('said yes','*')\">Accept</button><button class='message-button sp_choice_type_13' onclick=\"parent.postMessage('said no','*')\">Reject</button></div>");
+        const string text = "document.querySelector('p').textContent";
+        await t.Start();
+        var tab = await t.Open("http://a.test/both");
+        await Wait(1500);
+        Same(await Str(tab, text), "words");
+        t.B.Settings["cookie_notices"] = "no";
+        tab.Reload();
+        await Until(async () => await Str(tab, text) == "said no", "the notice to be refused", 15);
+        foreach (var (name, notice) in ((JsonMap)Json.Parse(Built.Text("traps.json"))!).Map("notices")!)
+        {
+            await Page("/maker-" + name.Length, "<!doctype html><title>t</title><p>words</p>" + notice);
+            tab = await t.Open("http://a.test/maker-" + name.Length);
+            await Until(async () => await Str(tab, text) == "said no", name, 15);
+        }
+        tab = await t.Open("http://a.test/framed");
+        await Until(async () => await Str(tab, text) == "said no", "the notice in a frame to be refused", 20);
+        tab = await t.Open("http://a.test/again");
+        var only = await t.Open("http://b.test/yes");
+        await Wait(8000);
+        Same(await Str(only, text), "words");
+        t.W.ShowTab(tab);
+        await Wait(4000);
+        Same(await Str(tab, "sessionStorage.n"), "3");
+    }
+
+    /// <summary>Boxes that look like a notice and ask for something else, or offer no plain no. The version for Mac and Linux has the same.</summary>
+    static Task Nothing_but_a_cookie_notice_is_answered(Tester t) => Traps(t, 0);
+    static Task Nothing_that_costs_is_answered(Tester t) => Traps(t, 1);
+
+    static async Task Traps(Tester t, int half)
+    {
+        await t.Start(s => { s["cookie_notices"] = "no"; s["live_tabs"] = "all"; });
+        var all = (JsonMap)Json.Parse(Built.Text("traps.json"))!;
+        var boxes = all.Map("walls")!.Select(w => (Name: w.Key, Box: (string)w.Value!)).ToList();
+        foreach (var (name, trap) in all.Map("traps")!)
+        {
+            var row = string.Concat(((JsonList)((JsonList)trap!)[1]!).OfType<string>().Select(b => $"<button>{b}</button>"));
+            boxes.Add((name, $"<div role=dialog style='position:fixed;bottom:0;left:0;width:100%;min-height:160px;background:#ccc;z-index:99'><span>{((JsonList)trap!)[0]}</span>{row}</div>"));
+        }
+        const string told = "<script>addEventListener('click',e=>{if(e.target.textContent!=='Settings')document.querySelector('p').textContent='pressed '+e.target.textContent},true)</script>";
+        foreach (var (name, box) in boxes.Where((_, i) => i % 2 == half))
+        {
+            var path = "/trap-" + name.Replace(' ', '-');
+            await Page(path, $"<!doctype html><title>t</title><p>words</p>{told}{box}<footer>We use cookies. <a href='#c'>Cookie settings</a></footer>");
+            var tab = await t.Open($"http://a.test{path}");
+            await Wait(4500);
+            if (await Str(tab, "document.querySelector('p').textContent") is not "words" and var said) throw new Wrong($"{name}: {said}");
+        }
+    }
+
+    static async Task Sums_and_short_words_in_the_address_field(Tester t)
+    {
+        await t.Start(s => s["search_words"] = "doc http://docs01.test/?q=%s");
+        await t.Open("http://docs02.test/");
+        t.ToFront();
+        await Wait(200);
+        await Keys("Ctrl+L", "1", "2", "Shift+8", "3", "Dot", "5");
+        await Until(() => t.W.Address.List is { } l && l.Rows.Any(r => r.Text == "= 42"), "the answer", 5);
+        Same(t.W.Address.List!.Chosen!.Icon, "search", "Enter still searches");
+        t.Shot("several-sum");
+        await Keys("Down", "Enter");
+        await Until(() => t.W.Toast.Text.Contains("Copied 42"), "the answer to be copied", 3);
+        await Keys("Ctrl+L", "d", "o", "c", "Space", "b", "l", "u", "e", "Space", "m", "o", "o", "n");
+        await Until(() => t.W.Address.List?.Chosen is { Text: "blue moon" }, "the search on that site", 5);
+        await Keys("Enter");
+        await Until(() => t.W.Current!.Url == "http://docs01.test/?q=blue+moon", "the search", 8);
+    }
 
     static async Task Groups_come_back_after_a_restart(Tester t)
     {

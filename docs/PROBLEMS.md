@@ -18,7 +18,7 @@
 | Tested against made-up pages only | **Fixed** | 40 real sites beside Chrome | Not tested with real sites |
 | Never run on real Windows | **Fixed** | All tests run on real Windows machines | The tests ran on a real Mac and on Fedora, Debian and Ubuntu |
 | No translation | **Partly fixed.** "Translate with Google" in the menu opens Google's translation in a new tab. Pages behind a sign-in cannot be translated that way | A page of the French Wikipedia came back in English on Windows | |
-| No sync | Not planned | | |
+| No sync | **Partly fixed** in 0.4. Bookmarks, pages kept for later and open tabs, through a folder that all computers see. No history, passwords or settings, and no phone | Test `Bookmarks_go_from_one_computer_to_the_other`, and 19 cases that both versions answer the same way | The same, with tests |
 
 # What people dislike about today's browsers
 
@@ -34,7 +34,7 @@ Researched on 27 December 2026, before version 0.1. It covers Chrome, Edge, Fire
 
 **Links marked † are Reddit threads.** The tool used for reading pages does not open Reddit, so for those only the title and the excerpt shown by a search engine were read, not the whole thread. All other links were opened and read, unless marked ‡, which were also seen only as a search result.
 
-**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where Bebrow 0.3 stands and why.
+**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where Bebrow 0.4 stands and why.
 
 ## The ranking
 
@@ -53,7 +53,7 @@ Ordered by how common and how fixable, taken together.
 | 9 | Tracking and fingerprinting | Common | Partly | **Partly solved** |
 | 10 | Battery drain | Common | Partly | **Partly solved**, not measured |
 | 11 | No way to see what one tab costs | Sometimes | Mostly | **Partly solved** |
-| 12 | Cookie notices | Common | Partly | **Partly solved**, off by default |
+| 12 | Cookie notices | Common | Partly | **Mostly solved**, off by default |
 | 13 | Interface changes nobody asked for | Common | Partly | **Partly solved** |
 | 14 | Sites that do not work, video that does not play | Sometimes | Mostly | **Mostly solved** on Windows, not on a Mac |
 | 15 | Browsers that get abandoned | Sometimes | No | **Not solved** |
@@ -156,7 +156,7 @@ Also not on our starting list, and raised often.
 
 - ["Cookies consent banners are basically useless"](https://www.reddit.com/r/TechNook/comments/1to3bu7/cookies_consent_banners_are_basically_useless_and/)†, ["Can we stop with the cookie acceptance pop-ups already?"](https://www.reddit.com/r/softwaredevelopment/comments/o49rhe/can_we_stop_with_the_cookie_acceptance_popups/)†
 
-**Now: partly solved, off by default.** One setting adds EasyList's cookie list. It hides notices and does not answer them. It is off because some sites stop scrolling while they wait for an answer.
+**Now: mostly solved, off by default.** One setting has three choices: leave them, say no to them, or hide them. Saying no uses the rules that DuckDuckGo collects for the makers of notices and for more than a thousand sites, and a general rule for the rest that presses only a button which plainly refuses. Rules that press a yes were left out, and so is any box that asks for something else. Hiding uses EasyList's cookie list and answers nothing, so some sites stop scrolling. Of 26 well-known sites opened from GitHub's machine, 15 showed a notice. Eight were told no and did not ask again, and one (nos.nl) was only hidden and came back. Five offer nothing but "accept or pay" and stayed. bahn.de stayed although it has a button that refuses.
 
 ### 13. Interface changes nobody asked for
 
@@ -182,5 +182,5 @@ Also not on our starting list, and raised often.
 2. **Session restore got dated copies**, because the complaint is about restore that fails, not restore that is missing.
 3. **Every tab explains itself**: why it is awake, why it was put to sleep, what it gave back.
 4. **Pausing busy background tabs and a memory budget were added**, because processor use is a complaint of its own and a memory cap is what the battery article praised.
-5. **An option for cookie notices was added.**
+5. **An option for cookie notices was added**, and in 0.4 one that answers them.
 6. **Workspaces were left out.** Few complaints ask for them, and tab search answers most of the same need.

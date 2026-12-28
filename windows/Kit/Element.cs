@@ -16,7 +16,11 @@ public class Element
     public string Name = "";
     public string? Tip;
     /// <summary>The shortcut, for the tooltip and for screen readers.</summary>
-    public string Keys = "";
+    public string Keys { get => KeysAsTheyAre ? _keys : KeysShown(_keys); set => _keys = value; }
+    string _keys = "";
+    protected bool KeysAsTheyAre;
+    /// <summary>The program names the usual keys everywhere. When a person has chosen others, this gives those.</summary>
+    public static Func<string, string> KeysShown { get; set; } = k => k;
     /// <summary>More about its state, such as "412 MB".</summary>
     public string Status = "";
     public bool Visible = true, Enabled = true, Focusable, Selected;
