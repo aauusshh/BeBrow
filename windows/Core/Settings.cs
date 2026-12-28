@@ -84,6 +84,7 @@ public sealed class Settings
         ["ask_download_location"] = new(false),
         ["hardware_acceleration"] = new("auto", ["auto", "on", "off"]),
         ["check_updates"] = new(true),
+        ["own_keys"] = new(""),
         // several computers, new in 0.4
         ["share_folder"] = new(""),
         ["share_name"] = new(""),

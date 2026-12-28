@@ -13,6 +13,7 @@
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\pages\tokens.css" LogicalName="tokens.css" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\icons.json" LogicalName="icons.json" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\logo.svg" LogicalName="logo.svg" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\shared\rules\keys.json" LogicalName="keys.json" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Core\Bebrow.Core.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Kit\Bebrow.Kit.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\Install\Bebrow.Install.csproj" />

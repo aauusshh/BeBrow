@@ -12,70 +12,96 @@ sealed unsafe partial class MainWindow
     /// <summary>Shortcuts that work wherever the keyboard is: in the page, the toolbar or a panel.</summary>
     public override bool Shortcut(int vk)
     {
-        bool c = Win.Ctrl, s = Win.Shift, a = Win.Alt;
-        if (c && a) return false; // AltGr, which types characters
-        var t = Current;
-        Action? run = (c, a, s, vk) switch
+        if (KeyNames.Of(vk, Win.Ctrl, Win.Alt, Win.Shift) is not { } keys) return false;
+        if (Browser.KeysWanted is { } wanted)
         {
-            (true, false, false, 'T') => () => NewTab(),
-            (true, false, false, 'N') => () => Browser.NewWindow(),
-            (true, false, true, 'N' or 'P') => () => Browser.NewWindow(true),
-            (true, false, false, 'W' or 0x73) => () => { if (t is not null) AskClose(t); },
-            (true, false, true, 'W') => AskCloseWindow,
-            (true, false, true, 'T') => Reopen,
-            (true, false, false, 0x09 or 0x22) => () => StepTab(1),
-            (true, false, true, 0x09) or (true, false, false, 0x21) => () => StepTab(-1),
-            (true, false, true, 0x21 or 0x22) when t is not null => () => MoveTab(t, Tabs.IndexOf(t) + (vk == 0x21 ? -1 : 1)),
-            (true, false, false, >= '1' and <= '8') => () => Nth(vk - '1'),
-            (true, false, false, '9') => () => Nth(-1),
-            (true, false, false, 'L' or 'K' or 'E') or (false, true, false, 'D') => FocusAddress,
-            (false, false, _, 0x75) => () => CycleFocus(s),
-            (true, false, false, 'R') or (false, false, false, 0x74) => () => t?.Reload(),
-            (true, false, true, 'R') or (true, false, false, 0x74) or (false, false, true, 0x74) => () => t?.Reload(true),
-            (false, true, false, 0x25) or (false, false, false, 0xA6) => GoBack,
-            (false, true, false, 0x27) or (false, false, false, 0xA7) => GoForward,
-            (false, true, false, 0x24) => () => OpenUrlHome(),
-            (true, false, false, 'F') => OpenFind,
-            (true, false, _, 'G') or (false, false, _, 0x72) => () => { if (Finder is null) OpenFind(); else FindText(Finder.Box.Text, s, false); },
-            (true, false, _, 0xBB or 0x6B) => () => Zoom(1),
-            (true, false, _, 0xBD or 0x6D) => () => Zoom(-1),
-            (true, false, false, '0' or 0x60) => () => Zoom(0),
-            (true, false, false, 'D') => ToggleBookmark,
-            (true, false, true, 'D') => BookmarkAll,
-            (true, false, false, 'H') => () => OpenInternal("history"),
-            (true, false, true, 'B') => () => Browser.Settings["bookmarks_bar"] = !Marks.Wanted,
-            (true, false, true, 'O') or (true, false, false, 'B') => () => OpenInternal("bookmarks"),
-            (true, false, false, 'J') => () => ToggleDownloads(),
-            (false, false, true, 0x1B) => () => ToggleCosts(),
-            (true, false, true, 'A') => SearchTabs,
-            (true, false, false, 'M') => ToggleMute,
-            (false, false, false, 0x78) => ToggleReader,
-            (false, false, false, 0x7A) => ToggleFull,
-            (false, false, false, 0x70) => FindCommand,
-            (false, false, false, 0x76) => ToggleCaret,
-            (true, false, true, 'L') => ShowHints,
-            (true, false, true, 'U') => ReadAloud,
-            (true, false, true, 'H') => Headings,
-            (true, false, true, 'E') when t is { Web: true } => () => ReadLater(t.Url, t.Label),
-            (true, false, false, 0xDC or 0xE2) => ToggleSplit,
-            (true, false, true, 0xDC or 0xE2) => SwapSides,
-            (false, true, true, 'O') when Beside is { } other => () => { OtherHalf(other); FocusPage(); },
-            (false, true, true, 'G') when t is { Pinned: false, Blank: false } => () => EditGroup(NewGroup([t])),
-            (true, false, false, 'P') => PrintPage,
-            (true, false, false, 'S') => SavePage,
-            (true, false, true, 'S') => SleepOthers,
-            (true, false, false, 'O') => OpenFile,
-            (true, false, false, 0xBC) => () => OpenInternal("settings"),
-            (true, false, true, 0x2E) => () => OpenInternal("settings/clear"),
-            (false, false, false, 0x7B) or (true, false, true, 'I' or 'J') => DevTools,
-            (true, false, false, 'U') when t is { Web: true } => () => NewTab("view-source:" + t.Url, after: t),
-            (false, true, false, 'F' or 'E') => MainMenu,
-            _ => null,
-        };
+            if (Current is not { Internal: true }) Browser.KeysWanted = null; // the settings are gone
+            else if (keys is "Esc" or "Tab" or "Shift+Tab") return false; // the page stops waiting
+            else { Later.Run(() => wanted(keys)); return true; }
+        }
+        var run = keys is ['C', 't', 'r', 'l', '+', >= '1' and <= '9' and var n] ? () => Nth(n == '9' ? -1 : n - '1') : Browser.Keys.Of(keys) is { } id ? Command(id) : null;
         if (run is null) return false;
         // The engine waits for this answer while a key is pressed, so act after giving it.
         Later.Run(() => { if (Hwnd != 0) run(); });
         return true;
+    }
+
+    /// <summary>What a command does, by its name in shared/rules/keys.json. Null when it has nothing to do here, and then the page gets the keys.</summary>
+    Action? Command(string id)
+    {
+        var t = Current;
+        var s = Browser.Settings;
+        return id switch
+        {
+            "new_tab" => () => NewTab(),
+            "new_window" => () => Browser.NewWindow(),
+            "private_window" => () => Browser.NewWindow(true),
+            "close_tab" => () => { if (t is not null) AskClose(t); },
+            "close_window" => AskCloseWindow,
+            "reopen_tab" => Reopen,
+            "next_tab" => () => StepTab(1),
+            "previous_tab" => () => StepTab(-1),
+            "tab_left" when t is not null => () => MoveTab(t, Tabs.IndexOf(t) - 1),
+            "tab_right" when t is not null => () => MoveTab(t, Tabs.IndexOf(t) + 1),
+            "search_tabs" => SearchTabs,
+            "duplicate_tab" when t is { Blank: false } => () => ShowTab(RestoreTab(t.ToJson(), Tabs.IndexOf(t) + 1)),
+            "pin_tab" when t is not null => () => Pin(t),
+            "group_tab" when t is { Pinned: false, Blank: false } => () => EditGroup(NewGroup([t])),
+            "mute_tab" => ToggleMute,
+            "sleep_others" => SleepOthers,
+            "costs" => () => ToggleCosts(),
+            "address" => FocusAddress,
+            "back" => GoBack,
+            "forward" => GoForward,
+            "home" => OpenUrlHome,
+            "reload" => () => t?.Reload(),
+            "reload_all" => () => t?.Reload(true),
+            "find" => OpenFind,
+            "find_next" => () => { if (Finder is null) OpenFind(); else FindText(Finder.Box.Text, false, false); },
+            "find_previous" => () => { if (Finder is null) OpenFind(); else FindText(Finder.Box.Text, true, false); },
+            "zoom_in" => () => Zoom(1),
+            "zoom_out" => () => Zoom(-1),
+            "zoom_usual" => () => Zoom(0),
+            "full_screen" => ToggleFull,
+            "bookmark" => ToggleBookmark,
+            "bookmark_all" => BookmarkAll,
+            "read_later" when t is { Web: true } => () => ReadLater(t.Url, t.Label),
+            "bookmarks" => () => OpenInternal("bookmarks"),
+            "bookmarks_bar" => () => s["bookmarks_bar"] = !Marks.Wanted,
+            "history" => () => OpenInternal("history"),
+            "downloads" => () => ToggleDownloads(),
+            "split" => ToggleSplit,
+            "swap_sides" => SwapSides,
+            "other_side" when Beside is { } other => () => { OtherHalf(other); FocusPage(); },
+            "reader" => ToggleReader,
+            "read_aloud" => ReadAloud,
+            "headings" => Headings,
+            "hints" => ShowHints,
+            "caret" => ToggleCaret,
+            "dark_pages" => () => s["dark_pages"] = !s.On("dark_pages"),
+            "lite" => ToggleLite,
+            "small_video" => SmallVideo,
+            "video_faster" => () => VideoSpeed(1),
+            "video_slower" => () => VideoSpeed(-1),
+            "translate" when CanTranslate => Translate,
+            "copy_clean" when t is { Web: true } => () => CopyClean(t.Url),
+            "qr" when t is { Web: true } => ShowQr,
+            "save" => SavePage,
+            "save_pdf" => SavePdf,
+            "save_picture" => SavePicture,
+            "print" => PrintPage,
+            "open_file" => OpenFile,
+            "source" when t is { Web: true } => () => NewTab("view-source:" + t.Url, after: t),
+            "tools" => DevTools,
+            "clear" => () => OpenInternal("settings/clear"),
+            "settings" => () => OpenInternal("settings"),
+            "find_command" => FindCommand,
+            "menu" => MainMenu,
+            "next_part" => () => CycleFocus(false),
+            "previous_part" => () => CycleFocus(true),
+            "quit" => AskQuit,
+            _ => null,
+        };
     }
 
     /// <summary>Keys that Bebrow wants from the page only sometimes.</summary>
@@ -830,7 +856,7 @@ sealed unsafe partial class MainWindow
             }
         }
         Add(MainItems(), "");
-        foreach (var (key, name) in ((string, string)[])[("general", "General"), ("tabs", "Tabs and memory"), ("reading", "Reading and seeing"), ("privacy", "Privacy and protection"), ("passwords", "Passwords and forms"), ("extensions", "Extensions"), ("sites", "Sites"), ("computers", "Several computers"), ("about", "About")])
+        foreach (var (key, name) in ((string, string)[])[("general", "General"), ("tabs", "Tabs and memory"), ("reading", "Reading and seeing"), ("privacy", "Privacy and protection"), ("passwords", "Passwords and forms"), ("extensions", "Extensions"), ("sites", "Sites"), ("computers", "Several computers"), ("keyboard", "Keyboard"), ("about", "About")])
             all.Add(new($"Settings: {name}", () => OpenInternal("settings/" + key)));
         return [.. all.Where(i => i.Enabled).OrderBy(i => i.Text, StringComparer.CurrentCultureIgnoreCase)];
     }
@@ -862,7 +888,7 @@ sealed unsafe partial class MainWindow
             new("Find in page", OpenFind, "Ctrl+F") { Enabled = live },
             new("Print…", PrintPage, "Ctrl+P") { Enabled = live },
             new("This page") { Enabled = live, Sub = () => [
-                new(t!.Reader ? "Leave reader view" : "Reader view", ToggleReader, "F9"), new("Translate with Google", Translate) { Enabled = CanTranslate }, new("Video in a small window", SmallVideo),
+                new(t!.Reader ? "Leave reader view" : "Reader view", ToggleReader, "F9"), new("Translate with Google", Translate) { Enabled = CanTranslate }, new("Video in a small window", SmallVideo), new("Speed of the video") { Sub = SpeedItems },
                 new("Hide something on this page…", HideSomething) { Enabled = t.Web },
                 Item.Separator,
                 new("Copy address without tracking", () => CopyClean(t.Url)) { Enabled = t.Web }, new("QR code for a phone", ShowQr) { Enabled = t.Web }, new("Keep for later", () => ReadLater(t.Url, t.Label), "Ctrl+Shift+E") { Enabled = t.Web },

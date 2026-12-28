@@ -26,6 +26,8 @@ static class NewTests
         Runner.Add(Bookmarks_go_from_one_computer_to_the_other);
         Runner.Add(Many_bookmarks_gone_are_asked_about);
         Runner.Add(Settings_page_for_several_computers);
+        Runner.Add(Keys_of_ones_own);
+        Runner.Add(Speed_of_a_video);
     }
 
     static Task Page(string path, string html) => Site.Page(path, html, "text/html; charset=utf-8");
@@ -99,6 +101,43 @@ static class NewTests
         await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>b.textContent==='Remove').click()");
         await Until(() => Directory.GetFiles(folder, "Bebrow on Lap*").Length == 0, "the file of the old computer to go", 5);
         Same(t.B.Library.Bookmarks().Count, 1);
+    }
+
+    static async Task Keys_of_ones_own(Tester t)
+    {
+        await t.Start();
+        t.B.Settings["own_keys"] = "{\"new_tab\":\"F8\",\"reader\":\"\"}";
+        var n = t.W.Tabs.Count;
+        Check(t.W.Shortcut(0x77), "F8 is taken");
+        await Until(() => t.W.Tabs.Count == n + 1, "a new tab", 5);
+        Check(!t.W.Shortcut(0x78), "F9 goes to the page now");
+        Same(t.W.Commands().First(i => i.Text == "New tab").Keys, "F8");
+        t.W.OpenInternal("settings/keyboard");
+        await Until(async () => await Num(t.W.Current!, "document.querySelectorAll('section .row').length") > 60, "the list of commands", 15);
+        const string Button = "document.querySelector('[data-id=print]')";
+        await Js(t.W.Current!, $"{Button}.focus(),{Button}.click()");
+        await Until(async () => await Str(t.W.Current!, Button + ".textContent") == "Press the keys…", "the page to wait", 5);
+        Check(t.W.Shortcut(0x76), "F7 goes to the settings"); // does something else otherwise
+        await Until(async () => await Str(t.W.Current!, Button + ".textContent") == "F7", "the new keys", 5);
+        Check((await Str(t.W.Current!, "document.querySelector('.note').textContent")).Contains("F7 did “Text cursor on the page” before."));
+        Same(t.B.Keys.Of("F7"), "print");
+        t.W.SavePicture(Path.Combine(Runner.Out, "keyboard.png"));
+        await Js(t.W.Current!, $"{Button}.click()");
+        await Until(() => t.B.KeysWanted is not null, "the settings to wait", 5);
+        t.W.ShowTab(t.W.Tabs[0]);
+        n = t.W.Tabs.Count;
+        t.W.Shortcut(0x77);
+        await Until(() => t.W.Tabs.Count == n + 1, "keys to work again in another tab", 5);
+    }
+
+    static async Task Speed_of_a_video(Tester t)
+    {
+        await Page("/video", "<title>video</title><video id=v width=320 height=200></video>");
+        await t.Start();
+        var tab = await t.Open("http://a.test/video");
+        t.B.Settings["own_keys"] = "{\"video_faster\":\"F8\"}";
+        t.W.Shortcut(0x77);
+        await Until(async () => await Num(tab, "v.playbackRate") == 1.25, "a faster video", 5);
     }
 
     static async Task Groups_come_back_after_a_restart(Tester t)

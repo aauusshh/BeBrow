@@ -3,7 +3,7 @@ namespace Bebrow.Kit;
 /// <summary>One line of a menu.</summary>
 public sealed class Item(string text, Action? run = null, string keys = "")
 {
-    public string Text = text, Keys = keys;
+    public string Text = text, Keys = Element.KeysShown(keys);
     public Action? Run = run;
     public string? Icon;
     /// <summary>In place of the icon, such as the picture of a site.</summary>
@@ -228,7 +228,7 @@ public sealed unsafe class Menu : Floating
 
         public MenuRow(Item item, bool icons)
         {
-            (Item, _icons) = (item, icons);
+            (Item, _icons, KeysAsTheyAre) = (item, icons, true);
             if (item.Line) { Role = Role.Pane; return; }
             (Name, Keys, Enabled, Focusable, Role, Checked) = (item.Text, item.Keys, item.Enabled, true, Role.MenuItem, item.Checked);
             if (item.Sub is not null) Expanded = false;

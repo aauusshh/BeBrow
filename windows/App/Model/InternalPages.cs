@@ -88,6 +88,7 @@ sealed class InternalPages(Browser b)
             case "download": Act(w, ask); return Fine;
             case "clearDownloads": b.Downloads.Clear(); return Fine;
 
+            case "keys": return KeysDo(ask);
             case "share": return ShareDo(w, ask);
             case "extensions": return b.Extensions.ForPage();
             case "extension": Later.Run(() => b.Extensions.Do(w, ask)); return Fine;
@@ -126,6 +127,31 @@ sealed class InternalPages(Browser b)
                 ["fits"] = (double)Bebrow.Settings.FitsHere, ["gigabytes"] = (double)Bebrow.Settings.InstalledGigabytes, ["liveCost"] = b.Manager.LiveCost is > 0 and var each ? Address.Bytes(each) : "",
             },
         };
+    }
+
+    /// <summary>The page of shortcuts. While it waits for keys, every shortcut comes here in place of doing what it does.</summary>
+    JsonMap KeysDo(JsonMap ask)
+    {
+        var id = ask.Text("id");
+        switch (ask.Text("act"))
+        {
+            case "listen":
+                b.KeysWanted = keys =>
+                {
+                    b.KeysWanted = null;
+                    if (Shortcuts.Problem(keys) is { } why) { Push("keys", why); return; }
+                    var had = b.Keys.Of(keys);
+                    b.Settings["own_keys"] = b.Keys.With(id, keys);
+                    Push("keys", had is not null && had != id ? $"{keys} did “{b.Keys.All.First(c => c.Id == had).Name}” before." : "");
+                };
+                break;
+            case "stop": b.KeysWanted = null; break;
+            case "none": b.Settings["own_keys"] = b.Keys.With(id, ""); break;
+            case "usual": b.Settings["own_keys"] = b.Keys.With(id, null); break;
+            case "allUsual": b.Settings["own_keys"] = ""; break;
+        }
+        JsonList all = [.. b.Keys.All.Select(c => new JsonMap { ["id"] = c.Id, ["name"] = c.Name, ["keys"] = b.Keys.For(c.Id), ["changed"] = b.Keys.Changed(c.Id) })];
+        return new() { ["all"] = all };
     }
 
     JsonMap ShareDo(MainWindow w, JsonMap ask)

@@ -132,6 +132,30 @@ sealed unsafe partial class MainWindow
         });
     }
 
+    // -- the speed of a video ------------------------------------------------------------------------------------------------------
+
+    static readonly double[] Speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
+
+    static string SpeedList => "[" + string.Join(',', Speeds.Select(x => Json.Write(x))) + "]";
+
+    // The video that plays, or else the largest one. A site that sets the speed again by itself wins.
+    const string TheVideo = "const v=[...document.querySelectorAll('video,audio')].sort((a,b)=>a.paused-b.paused||b.offsetWidth*b.offsetHeight-a.offsetWidth*a.offsetHeight)[0];";
+
+    List<Item> SpeedItems() => [.. Speeds.Select(x => new Item(x == 1 ? "Normal" : $"{x.ToString(System.Globalization.CultureInfo.InvariantCulture)} times", () => SetSpeed($"{Json.Write(x)}")))];
+
+    /// <summary>One step faster or slower.</summary>
+    void VideoSpeed(int by) => SetSpeed(by > 0 ? $"({SpeedList}.find(s=>s>v.playbackRate+.01)??4)" : $"({SpeedList}.findLast(s=>s<v.playbackRate-.01)??.25)");
+
+    void SetSpeed(string to)
+    {
+        if (Current is not { Page: { Gone: false } p }) return;
+        p.Run($"(()=>{{{TheVideo}if(!v)return document.querySelector('iframe')?-1:0;return v.defaultPlaybackRate=v.playbackRate={to}}})()", a =>
+        {
+            var now = Json.TryParse(a) is double d ? d : 0;
+            Toast.Say(now > 0 ? $"The video plays at {now.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} times its speed" : now < 0 ? "The video here belongs to another site. Open it there to change its speed." : "No video was found on this page");
+        });
+    }
+
     /// <summary>The tabs closed last, newest first. One of them comes back where it was.</summary>
     List<Item> ClosedOnes()
     {

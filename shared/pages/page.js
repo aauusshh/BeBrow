@@ -40,7 +40,7 @@ const set = (name, value) => { data.values[name] = value; ask("set", { name, val
 const has = (name) => name in data.values; // the versions for other systems do not have every setting
 const SECTIONS = [
   ["general", "General", general], ["tabs", "Tabs and memory", tabs], ["reading", "Reading and seeing", reading], ["privacy", "Privacy and protection", privacy], ["passwords", "Passwords and forms", passwords],
-  ["extensions", "Extensions", extensions], ["sites", "Sites", sites], ["computers", "Several computers", computers], ["clear", "Clear browsing data", clear], ["about", "About", about],
+  ["extensions", "Extensions", extensions], ["sites", "Sites", sites], ["computers", "Several computers", computers], ["keyboard", "Keyboard", keyboard], ["clear", "Clear browsing data", clear], ["about", "About", about],
 ];
 
 function row(text, note, control, last) {
@@ -239,6 +239,42 @@ function sites() {
   ];
 }
 
+function keyboard() {
+  const box = el("div"), said = el("p", { className: "note", hidden: true, role: "status" });
+  let waits = null;
+  const act = async (what, id) => fill(await ask("keys", { act: what, id }));
+  const say = (t) => { said.hidden = !t; said.textContent = t ?? ""; };
+  const stop = () => { if (waits) { waits = null; act("stop"); } };
+  const fill = (r) => {
+    const at = document.activeElement?.dataset?.id;
+    box.replaceChildren(...r.all.map((c) => {
+      const keys = button(waits === c.id ? "Press the keys…" : c.keys || "None", () => { if (waits === c.id) stop(); else { say(); waits = c.id; act("listen", c.id); } }, waits === c.id ? "main" : "");
+      keys.dataset.id = c.id;
+      keys.setAttribute("aria-label", waits === c.id ? "Press the keys" : `${c.name}: ${c.keys || "no keys"}. Change`);
+      return el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, c.name)),
+        c.changed ? button("Usual", () => { say(); act("usual", c.id); }) : c.keys ? iconButton("close", `No keys for ${c.name}`, () => { say(); act("none", c.id); }) : null, keys);
+    }));
+    if (at) box.querySelector(`[data-id="${at}"]`)?.focus();
+  };
+  box.addEventListener("keydown", (e) => {
+    if (!waits) return;
+    if (e.key === "Escape" || e.key === "Tab") { stop(); return; }
+    if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+    e.preventDefault();
+    if (!e.ctrlKey && !e.altKey && !/^F\d+$/.test(e.key)) say("Take Ctrl or Alt with it, or one of the keys F1 to F12.");
+  });
+  addEventListener("blur", stop);
+  addEventListener("pagehide", () => { if (waits) ask("keys", { act: "stop" }); });
+  pushed.keys = async (why) => { waits = null; say(why); fill(await ask("keys")); };
+  ask("keys").then(fill);
+  return [
+    el("p", {}, "Press the button beside a command, then the keys you want for it. Esc leaves it as it was."),
+    said, box,
+    el("div", { className: "buttons" }, button("All as they were", () => { say(); act("allUsual"); })),
+    el("p", { className: "soft" }, "Ctrl and a number from 1 to 9 goes to a tab. Keys that text needs, such as Ctrl+C, stay as they are."),
+  ];
+}
+
 function computers() {
   const box = el("div");
   const act = (what, more = {}) => ask("share", { act: what, ...more });
@@ -331,7 +367,7 @@ function findSetting(text, at) {
   if (!text) { section.replaceChildren(el("h1", {}, at[1]), ...at[2]().filter(Boolean)); return; }
   const out = [];
   for (const [k, title, make] of SECTIONS) {
-    if (k === "clear" || k === "extensions" || (k === "reading" && !has("page_zoom"))) { if (title.toLowerCase().includes(text)) out.push(row(title, "", button("Open", () => show(k)))); continue; }
+    if (["clear", "extensions", "computers", "keyboard"].includes(k) || (k === "reading" && !has("page_zoom"))) { if (title.toLowerCase().includes(text)) out.push(row(title, "", button("Open", () => show(k)))); continue; }
     const rows = make().filter((e) => e?.classList?.contains("row") && !e.hidden && ` ${e.textContent.toLowerCase()} ${title.toLowerCase()}`.includes(" " + text));
     if (rows.length) out.push(heading(title), ...rows);
   }

@@ -22,6 +22,11 @@ sealed class Browser
     public InternalPages Pages { get; }
     public Extensions Extensions { get; }
     public Sharing Sharing { get; }
+    /// <summary>What the keys do. Read when the first one is pressed or the first menu opens.</summary>
+    public Shortcuts Keys => _keys ??= new(Built.Text("keys.json"), Settings.Text("own_keys"));
+    Shortcuts? _keys;
+    /// <summary>The settings wait for keys to be pressed, so these must not do anything now.</summary>
+    public Action<string>? KeysWanted;
     public SessionStore Session { get; }
     public List<MainWindow> Windows { get; } = [];
     public int BlockedTotal;
@@ -76,6 +81,7 @@ sealed class Browser
         Pages = new(this);
         Extensions = new(this);
         Sharing = new(this);
+        Element.KeysShown = k => k.Length == 0 ? k : Keys.Shown(k);
         _save = new(1500, SaveSession);
         _saveSettings = new(800, () => Keep(Settings.Save));
         Settings.Changed += OnSetting;
@@ -429,6 +435,7 @@ sealed class Browser
             if (Settings.On(name)) Lists.UpdateNow();
         }
         else if (name is "own_rules") Lists.Load();
+        else if (name is "own_keys") _keys = null;
         else if (name is "share_folder" or "share_name" or "share_tabs") Sharing.Start();
         else if (name is "live_tab_limit" or "live_tabs" or "sleep_enabled" or "freeze_minutes" or "discard_minutes" or "memory_budget_mb" or "battery_mode") Manager.Nudge();
         else if (name is "save_passwords" or "save_addresses")
