@@ -638,7 +638,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     {
         var (name, inside, frame) = s.Hands.Over;
         var buttons = inside.Select(r => s.Page!.Controls.GetValueOrDefault(r)).OfType<Control>().Select(b => (b with { Numbered = true }).Say(Site(s.Tab.Url))).ToList();
-        if (frame.Length > 0 && buttons.Count == 0) return $"A part from {(frame == "?" ? "another site" : frame)} lies over “{Guard.Shorten(c.Name, 60)}”. Bebrow does not read parts from other sites; look shows a picture of it.";
+        if (frame.Length > 0) return $"A part from {(frame == "?" ? "another site" : frame)} lies over “{Guard.Shorten(c.Name, 60)}”. Bebrow does not read parts from other sites; look shows a picture of it.{(buttons.Count > 0 ? $" Around it: {string.Join(" ", buttons)}." : "")}";
         if (name.Length == 0 && buttons.Count == 0) return Cannot(c, "covered");
         return $"Something lies over “{Guard.Shorten(c.Name, 60)}”{(name.Length > 0 ? $": “{name}”" : "")}. {(buttons.Count > 0 ? $"In it: {string.Join(" ", buttons)}. " : "")}Close it first.";
     }
@@ -652,7 +652,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
 
     static string Quote(Control c) => Guard.Shorten(c.Name, 200) + (c.Also.Length > 0 && c.Also != c.Name ? $" ({Guard.Shorten(c.Also, 80)})" : "");
 
-    async Task Click(State s, object? what)
+    async Task Click(State s, object? what, int tries = 0)
     {
         if (Meant(what) is JsonList { Count: 2 } spot && spot[0] is double px && spot[1] is double py) { await ClickAt(s, px, py); return; }
         var named = await Find(s, what, "");
@@ -665,7 +665,16 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
 
         room.Say($"{(c.Kind == "link" ? "Opening" : "Pressing")} “{Guard.Shorten(c.Name, 60)}”");
         s.Tab.Acting = ruling.Does != Rules.Does.File; // a file the person said yes to may come
-        await PressOn(s, c);
+        try { await PressOn(s, c); }
+        // A calendar that gets its prices a moment later has other buttons then. What has this name now is looked at from the
+        // beginning, with every rule. Not after a question, because the person said yes to what stood there.
+        catch (Changed) when (tries < 2 && ruling.Leave is Leave.Free or Leave.Site && Meant(what) is string)
+        {
+            await s.Hands.Settle();
+            s.Page = await See(s);
+            await Click(s, what, tries + 1);
+            return;
+        }
         await After(s);
     }
 
@@ -695,7 +704,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         {
             var (now, x, y, why) = await Reach(s, c);
             // The page may have moved something else under the hand, or changed the button while the question stood.
-            if (!now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
+            if (!now.Same(c)) throw new Changed();
             if (why.Length > 0) throw new Ended(why == "covered" ? InTheWay(s, now) : Cannot(now, why));
             if (await s.Hands.Press(now.Ref, x, y)) return now;
             if (tries == 2) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” does not hold still or is covered as soon as the mouse is there, so nothing was clicked. Try again in a moment.");
@@ -722,7 +731,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
         if (c.Kind == "link") await Follow(s, c, ruling, (x, y));
         else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} click on this place?", c.Name.Length > 0 ? Quote(c) : "", (x, y));
-        if (await s.Hands.At(x, y) is not { } now || now.Ref != c.Ref || !now.Same(c)) throw new Ended("The page changed before the click, so nothing was clicked.");
+        if (await s.Hands.At(x, y) is not { } now || now.Ref != c.Ref || !now.Same(c)) throw new Changed();
         room.Say("Clicking");
         s.Tab.Acting = ruling.Does != Rules.Does.File;
         if (!await s.Hands.Press(c.Ref, x, y)) throw new Ended("The click did not reach that place.");

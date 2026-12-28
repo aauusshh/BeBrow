@@ -225,8 +225,8 @@
       if (kind === 'check' && (e.type === 'radio' || /radio/.test(attr(e, 'role') || ''))) { const g = group(e); if (g) extra.unshift(`${g} ${text || extra.find(x => x && x.trim()) || ''}`); }
     } else if (e.tagName === 'INPUT') text = e.type === 'image' ? e.alt : e.value || (e.type === 'submit' && !extra.some(x => x && x.trim()) ? 'Submit' : '');
     else { text = seen(e, whole); made = !letters; }
-    if (/^\d{1,2}$/.test(text) && !extra.some(x => x && x.trim())) { // a day whose date stands inside it or on its box: 15, “Friday, January 15, 2027”
-      const day = [...e.querySelectorAll('[aria-label]')].slice(0, 4).concat(e.closest('[role=gridcell], td') || []).map(x => attr(x, 'aria-label') || '').find(x => x.length < 60 && x.split(/\D+/).includes(text) && /\p{L}/u.test(x));
+    if (/^\d{1,2}(\s|$)/.test(text) && text.length < 24 && !extra.some(x => x && x.trim())) { // a day, perhaps with its price, whose date stands inside it or on its box: 15, “Friday, January 15, 2027”
+      const day = [...e.querySelectorAll('[aria-label]')].slice(0, 4).concat(e.closest('[role=gridcell], td') || []).map(x => attr(x, 'aria-label') || '').find(x => x.length < 60 && x.split(/\D+/).includes(parseInt(text, 10) + '') && /\p{L}/u.test(x));
       if (day) extra.push(day);
     }
     const other = extra.find(x => x && x.trim());
@@ -601,7 +601,14 @@
     const b = boxOf(t), hit = deepest(document, Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2 + ox)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2 + oy)));
     let box = front();
     for (let n = hit; !box && n && n !== document.body && !within(t, n); n = parent(n)) if (/fixed|absolute|sticky/.test(styleOf(n).position)) box = n;
-    return { ...c, why: 'covered', by: box ? { n: cut(seen(box, false), 160), rs: pressable(box).slice(0, 6).map(number), f: hit && /^I?FRAME$/.test(tagOf(hit)) && !inside(hit) ? siteOf(hit) || '?' : '' } : null };
+    return { ...c, why: 'covered', by: box ? { n: cut(seen(box, false), 160), rs: pressable(box).slice(0, 6).map(number), f: strange(hit) } : null };
+  }
+
+  // A part from another site that lies in front: right here, or as a box in the middle of a darkened page.
+  function strange(hit) {
+    const top = f => { const b = boxOf(f); return b.width > 150 && b.height > 80 && deepest(document, b.left + b.width / 2, b.top + b.height / 2) === f; };
+    const f = [hit, ...(hit ? [...document.querySelectorAll('iframe, frame')].slice(0, 50).filter(x => /fixed|absolute/.test(styleOf(x).position + (parent(x) ? styleOf(parent(x)).position : '')) && top(x)) : [])].find(x => x && /^I?FRAME$/.test(tagOf(x)) && !inside(x));
+    return f ? siteOf(f) || '?' : '';
   }
 
   // The buttons in a notice, also those that are only a drawn cross.

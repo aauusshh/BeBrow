@@ -249,4 +249,7 @@ public sealed class Hands(IPage page, string script, Rules rules)
 }
 
 /// <summary>Why a call cannot go on, in words for the app that made it.</summary>
-public sealed class Ended(string why) : Exception(why);
+public class Ended(string why) : Exception(why);
+
+/// <summary>The control is not what it was a moment ago, and nothing was pressed.</summary>
+public sealed class Changed() : Ended("The page changed before the click, so nothing was clicked.");

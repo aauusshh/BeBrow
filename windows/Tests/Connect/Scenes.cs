@@ -241,6 +241,9 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         // A cover that comes from another site cannot be read, but it is said whose it is.
         await s.Show("<label>Search <input id=q></label><div style='position:fixed;inset:0;z-index:9'><iframe src='http://parts.other.example/inner' style='width:100%;height:100%;border:0'></iframe></div>");
         Has(await s.Do(Type("Search", "kettle")), "A part from parts.other.example lies over “Search”", "look shows a picture of it");
+        // The same as a box in the middle of a darkened page.
+        await s.Show("<label>Search <input id=q></label><div style='position:fixed;inset:0;background:#0009;z-index:8'></div><div style='position:fixed;left:300px;top:150px;width:400px;height:250px;z-index:9'><iframe src='http://parts.other.example/inner' style='width:100%;height:100%;border:0'></iframe></div>");
+        Has(await s.Do(Type("Search", "kettle")), "A part from parts.other.example lies over “Search”");
         // An app that fills the window itself is no notice, and neither is a banner that leaves the page free.
         Check(!(await s.Show("<div style='position:fixed;inset:0;overflow:auto'><h1>Mail</h1><p>All of the page stands in here</p><button>Write</button></div>")).Contains("in front"));
         Check(!(await s.Show("<h1>Shop</h1><p>Tea</p><div role=dialog style='position:fixed;left:0;right:0;bottom:0;height:80px;background:#eee'>Cookies <button>Reject all</button></div>")).Contains("in front"));
@@ -1040,6 +1043,16 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Same(await s.Run("document.title"), "15 February");
         await s.Do(Click("January 14, 2027"));
         Same(await s.Run("document.title"), "14 January");
+        // Prices come into the days after Bebrow looked and before it presses.
+        await s.Show("<div role=button tabindex=0 id=d><span aria-label='Friday, January 15, 2027'>15</span> <i id=p></i></div><script>d.onclick=()=>fetch('/gone')</script>");
+        s.Room.Hears = said => { if (said.StartsWith("Pressing", StringComparison.Ordinal)) { s.Room.Hears = null; _ = s.Run("p.textContent='$120'"); } };
+        await s.Do(Click("January 15"));
+        Same((await s.Asked("/gone")).Count, 1);
+        // Another button in its place is not pressed.
+        await s.Show("<button id=d onclick=\"fetch('/gone')\">Show more</button>");
+        s.Room.Hears = said => { if (said.StartsWith("Pressing", StringComparison.Ordinal)) { s.Room.Hears = null; _ = s.Run("d.textContent='Show all my secrets'"); } };
+        await s.Do(Click("Show more"));
+        Same((await s.Asked("/gone")).Count, 1);
         // The pages of a list have numbers for names.
         await s.Show("<button onclick=\"document.title='first'\">Newest</button><button onclick=\"document.title='second'\">Oldest</button><button onclick=\"document.title='page 2'\">2</button><p>92<sub>10</sub> or 5C<sub>16</sub></p>");
         Has(s.Last.Text, "92_10", "5C_16");
