@@ -53,7 +53,7 @@ Ordered by how common and how fixable, taken together.
 | 9 | Tracking and fingerprinting | Common | Partly | **Partly solved** |
 | 10 | Battery drain | Common | Partly | **Partly solved**, not measured |
 | 11 | No way to see what one tab costs | Sometimes | Mostly | **Partly solved** |
-| 12 | Cookie notices | Common | Partly | **Partly solved**, off by default |
+| 12 | Cookie notices | Common | Partly | **Mostly solved**, off by default |
 | 13 | Interface changes nobody asked for | Common | Partly | **Partly solved** |
 | 14 | Sites that do not work, video that does not play | Sometimes | Mostly | **Mostly solved** on Windows, not on a Mac |
 | 15 | Browsers that get abandoned | Sometimes | No | **Not solved** |
@@ -156,7 +156,7 @@ Also not on our starting list, and raised often.
 
 - ["Cookies consent banners are basically useless"](https://www.reddit.com/r/TechNook/comments/1to3bu7/cookies_consent_banners_are_basically_useless_and/)†, ["Can we stop with the cookie acceptance pop-ups already?"](https://www.reddit.com/r/softwaredevelopment/comments/o49rhe/can_we_stop_with_the_cookie_acceptance_popups/)†
 
-**Now: partly solved, off by default.** One setting adds EasyList's cookie list. It hides notices and does not answer them. It is off because some sites stop scrolling while they wait for an answer.
+**Now: mostly solved, off by default.** One setting has three choices: leave them, say no to them, or hide them. Saying no uses the rules that DuckDuckGo collects for the makers of notices and for more than a thousand sites, and a general rule for the rest that presses only a button which plainly refuses. It never presses a yes. Hiding uses EasyList's cookie list and answers nothing, so some sites stop scrolling. @@NOES@@
 
 ### 13. Interface changes nobody asked for
 
@@ -182,5 +182,5 @@ Also not on our starting list, and raised often.
 2. **Session restore got dated copies**, because the complaint is about restore that fails, not restore that is missing.
 3. **Every tab explains itself**: why it is awake, why it was put to sleep, what it gave back.
 4. **Pausing busy background tabs and a memory budget were added**, because processor use is a complaint of its own and a memory cap is what the battery article praised.
-5. **An option for cookie notices was added.**
+5. **An option for cookie notices was added**, and in 0.4 one that answers them.
 6. **Workspaces were left out.** Few complaints ask for them, and tab search answers most of the same need.

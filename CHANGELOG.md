@@ -9,6 +9,10 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - The same bookmarks and pages kept for later on all your computers, through a folder that they all see. No account and no server. It works between Windows, Mac and Linux.
 - **Other computers** in the menu shows what is open on the others, and sends this page to one of them.
 
+**Cookie notices**
+
+- They can be told no, by themselves. Bebrow presses the button that refuses, or switches off all that can be, and leaves a notice alone that offers only a yes. **Settings > Privacy** has the choice between leaving them, saying no and hiding them.
+
 **Address field, keyboard and video**
 
 - Short words for searches: `yt lo-fi` in the address field searches YouTube. `wiki`, `gh` and `maps` come with Bebrow, and **Settings > General** takes your own. The ordinary search stays one step below in the list.
@@ -16,7 +20,10 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - **Settings > Keyboard** gives any of more than 60 commands the keys you want, some of which had none before: pin, duplicate, dark pages, save as PDF.
 - **Speed of the video** in the menu, from a quarter to four times. A site can still set it back.
 
-@@MEMORY@@
+**Less memory for the page in front**
+
+- Half a minute after a page has loaded, it gives back what was needed only for loading. Spotify's page went from 416 to 270 MB in Windows' Task Manager, YouTube from 319 to 225 and a long Wikipedia article from 282 to 192. Brave takes 325, 325 and 297. What the pages reserve does not change. [All figures](docs/RESULTS.md#front).
+
 @@TESTS@@
 ## 0.3.0
 

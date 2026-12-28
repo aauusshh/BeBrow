@@ -27,6 +27,7 @@ static class DayTests
         Runner.Add(Memory_by_live_tabs);
         Runner.Add(Day_extensions);
         Runner.Add(Day_store);
+        Runner.Add(Day_noes);
     }
 
     static void Note(string what)
@@ -70,6 +71,35 @@ static class DayTests
         t.W.OpenUrl(url);
         try { await Until(() => t.W.Current is { Loading: false } c && (c.Problem is not null || c.Title.Length > 0), url + " to load", seconds); }
         catch (Wrong) { Note($"!! {url} was still loading after {seconds} s"); }
+    }
+
+    /// <summary>Real sites with cookie notices: as they come, then with "Say no to them", then as they come again, which shows whether the no was kept.</summary>
+    static async Task Day_noes(Tester t)
+    {
+        const string notice = """
+            (()=>{for(const f of document.querySelectorAll('iframe'))if(/sp_message|consent|cookie|trustarc/i.test(f.id+f.title+f.src)&&f.checkVisibility()&&f.getBoundingClientRect().height>60)return 'frame '+(f.title||f.id);
+            const found=(root)=>{for(const e of root.querySelectorAll('*')){if(e.shadowRoot){const r=found(e.shadowRoot);if(r)return r}const s=getComputedStyle(e);
+            if((s.position==='fixed'||s.position==='sticky'||e.matches('dialog,[role=dialog]'))&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getBoundingClientRect().height>40){const x=e.innerText||'';if(x.length<6000&&/cookie/i.test(x)&&e.querySelector('button,a'))return x.replace(/\s+/g,' ').slice(0,60)}}return ''};
+            return found(document)})()
+            """;
+        string[] sites = ["https://stackoverflow.com/questions", "https://www.theguardian.com/international", "https://www.bbc.com/news", "https://www.spiegel.de/", "https://www.zeit.de/index", "https://www.lemonde.fr/", "https://www.heise.de/",
+            "https://www.dw.com/en/", "https://www.ikea.com/de/de/", "https://www.booking.com/", "https://www.trustpilot.com/", "https://www.gov.uk/", "https://european-union.europa.eu/index_en", "https://www.elpais.com/", "https://www.repubblica.it/",
+            "https://www.nos.nl/", "https://www.cookiebot.com/en/", "https://usercentrics.com/", "https://www.onetrust.com/", "https://www.bahn.de/", "https://www.lufthansa.com/de/en/homepage", "https://www.nature.com/", "https://www.reuters.com/", "https://www.ft.com/", "https://www.unity.com/", "https://www.docker.com/"];
+        await t.Start(s => { s["block_third_party_cookies"] = false; });
+        foreach (var site in sites) await Step(site, async () =>
+        {
+            var said = new List<string>();
+            foreach (var way in new[] { "", "no", "" })
+            {
+                t.B.Settings["cookie_notices"] = way;
+                await Go(t, site, 20);
+                await Wait(way == "no" ? 13500 : 7000);
+                said.Add(await Str(t.W.Current!, notice));
+                if (way == "no") t.Shot("day-no-" + Address.Host(site));
+                t.W.CloseTab(t.W.Current!);
+            }
+            Note($"{(said[0].Length == 0 ? "none " : said[1].Length + said[2].Length == 0 ? "GONE " : said[1].Length == 0 ? "BACK " : "STAYS")} {Address.Host(site)}: {string.Join(" | ", said)}");
+        });
     }
 
     /// <summary>All extensions that Bebrow offers with one click, straight from their makers, and what is behind their buttons.</summary>

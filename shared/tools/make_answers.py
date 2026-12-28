@@ -124,7 +124,11 @@ def names(selector: str | list[str]) -> set[str] | None:
         if "\\" in bare:
             return None
         ids = [*re.findall(r"#[\w-]+", bare), *(x for x in exact if x[0] == "#")]
-        rest = [*re.findall(r"\.[A-Za-z_-][\w-]*", bare), *(x for x in exact if x[0] == "."), *(f"<{t}" for t in re.findall(r"(?<![\w.#-])[a-z]+(?:-[a-z0-9]+)+", bare))]
+        rest = [
+            *re.findall(r"\.[A-Za-z_-][\w-]*", bare),
+            *(x for x in exact if x[0] == "."),
+            *(f"<{t}" for t in re.findall(r"(?<![\w.#-])[a-z]+(?:-[a-z0-9]+)+", bare)),
+        ]
         rest += [f"[{a}" for a in sets if "-" in a and a not in COMMON]
         if not ids and not rest:
             return None
@@ -164,11 +168,40 @@ def slim(rule: dict) -> dict:
     return bare(left) | {"optIn": []}
 
 
+# Words for a button that says yes, and words that turn it into something else, such as "accept only what is needed".
+YES = re.compile(r"accept|agree|allow|approve|\bok\b|-ok\b|understood", re.IGNORECASE)
+LESS = re.compile(
+    r"reject|decline|deny|refus|dis|not|dont|without|false|none|less|necess|essential|need|requir|mandat|select|some|only|minim|partial|basic|strict|functional|techni"
+    r"|custom|edit|prefer|setting|save|update|current|choi|chosen|checked|close|dismiss|hide|\+ button|has\(|~",
+    re.IGNORECASE,
+)
+
+
+def presses(steps: list[dict]) -> list[str]:
+    """Everything that a rule may press."""
+    out = []
+    for s in steps:
+        out += [json.dumps(s[k]) for k in ("click", "waitForThenClick") if k in s]
+        for more in ("then", "else", "any"):
+            out += presses(s.get(more, []))
+        out += presses([s["if"]] if "if" in s else [])
+    return out
+
+
+def says_yes(rule: dict) -> bool:
+    """A few rules press "OK" on a notice that offers nothing else. Bebrow promised a no, so it leaves such a notice alone."""
+    all_of_it = presses(rule["optOut"])
+    return len(all_of_it) == 1 and bool(YES.search(all_of_it[0])) and not LESS.search(all_of_it[0])
+
+
 def main(package: Path, esbuild: str) -> None:
     sites: dict[str, list[dict]] = defaultdict(list)
     general: list[tuple[str, dict]] = []
     rules = json.loads((package / "rules" / "rules.json").read_text(encoding="utf-8"))["autoconsent"]
+    left_out = [r["name"] for r in rules if says_yes(r)]
     for rule in rules:
+        if rule["name"] in left_out:
+            continue
         where, less = rule.get("runContext", {}), slim(rule)
         pattern = where.get("urlPattern")
         if where.get("frame") and pattern:  # one without an address would run in every frame there is
@@ -199,7 +232,8 @@ def main(package: Path, esbuild: str) -> None:
     for name in ("probe.js", "gate.js"):
         shutil.copy(HERE / name, COPIES / f"answers-{name}")
     always = sum(k == "*" for k, _ in general)
-    print(f"autoconsent {version}: {len(rules)} rules, {len(sites) - 1} sites, {len(general)} general, {always} of them for any page")
+    print(f"left out, because they would say yes: {', '.join(left_out)}")
+    print(f"autoconsent {version}: {len(rules) - len(left_out)} rules, {len(sites) - 1} sites, {len(general)} general, {always} of them for any page")
 
 
 if __name__ == "__main__":

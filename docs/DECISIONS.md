@@ -78,6 +78,8 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **Many bookmarks gone at once are a question, not an order.** A damaged file looks the same as somebody who tidied up, and the difference is whether all computers lose them.
 
+**Cookie notices are told no by rules that others keep up.** Each maker of notices has its own buttons and changes them, which is more than one project can follow. DuckDuckGo does that for its own browser and gives the rules away. Loading all of them into every page took 20 MB for each, so Bebrow first takes a small look at the names a page uses, and only the few rules that can be about it go in, with the engine for them. A page without a notice gets nothing. It is off at first, because pressing buttons for somebody should be their wish.
+
 **Every key can be changed, and one table says what they do.** Both versions read it, menus and tips name the keys that really work, and a key with neither Ctrl nor Alt is refused, because it would type a letter.
 
 ## Installing, updating, removing

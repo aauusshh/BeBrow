@@ -4,7 +4,7 @@ Each round went the same way: use the browser as a critical newcomer, write down
 
 ## 0.4.0
 
-Bookmarks on several computers through a folder, shortcuts of your own, the speed of a video. [The common list](../CHANGELOG.md) has the details.
+Bookmarks on several computers through a folder, shortcuts of your own, the speed of a video, short words for searches, and an answer to cookie notices. [The common list](../CHANGELOG.md) has the details.
 
 ## 0.3.0
 

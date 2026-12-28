@@ -68,6 +68,7 @@ The Qt packages that Python downloads have no H.264 and AAC, the formats of most
 - **Profiles** for work and home, each with tabs, bookmarks, cookies, extensions and settings of its own.
 - **Sites with a window of their own**, without tabs and address field. On Linux they get an entry in the menu of programs. On a Mac they open from the menu each time.
 - **Several computers, no account:** the same bookmarks through a folder that all of them see, the tabs open on the others, and pages sent from one to another.
+- **Cookie notices** can be told no, under **Settings > Privacy**.
 - **Short words for searches**, such as `yt lo-fi`, sums in the address field, **shortcuts of your own**, and the **speed of a video**.
 - **Read later**, a QR code for the phone, copying an address without the parts that follow you, and hiding something on a page for good.
 - **Only sites with encryption**, if you want that, and suggestions from the search engine, if you switch them on.

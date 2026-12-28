@@ -11,6 +11,7 @@ Bebrow's own code is under the MIT licence, see [LICENSE](LICENSE). The parts be
 | EasyList Cookie List | Optional, downloaded only if you switch it on | Same as EasyList | https://easylist.to/ |
 | adblock 0.6.0 | Python access to Brave's filter engine | MIT or Apache-2.0 | https://github.com/ArniDagur/python-adblock |
 | adblock-rust | The filter engine itself, inside the package above | MPL-2.0 | https://github.com/brave/adblock-rust |
+| autoconsent 19.6.0 | Answers cookie notices, when switched on, `bebrow/data/answers-*`. Unchanged, put into one file with its rules sorted by site | MPL-2.0, © DuckDuckGo | https://github.com/duckduckgo/autoconsent |
 | SCOWL word lists, through the Hunspell dictionary en_US | American English spelling, `bebrow/data/dictionaries` | Free to use, copy, modify and sell with its notice, see [SCOWL.txt](licenses/SCOWL.txt) | http://wordlist.sourceforge.net/ |
 | Fluent UI System Icons | All icons, `bebrow/ui/tokens.py` | MIT, © 2020 Microsoft Corporation | https://github.com/microsoft/fluentui-system-icons |
 | Readability 0.6.0 | Reader view, `bebrow/scripts/Readability.js` | Apache-2.0, © 2010 Arc90 Inc | https://github.com/mozilla/readability |
