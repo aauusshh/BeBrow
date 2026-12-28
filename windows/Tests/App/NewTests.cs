@@ -104,7 +104,14 @@ static class NewTests
         await Loaded(t.W.Current!);
         await Until(async () => (await Str(t.W.Current!, "document.body.innerText")).Contains("Lap <b>"), "the other computer in the list", 15);
         Check((await Str(t.W.Current!, "document.body.innerText")).Contains("1 bookmark, 0 open tabs"));
-        t.W.SavePicture(Path.Combine(Runner.Out, "several-page.png"));
+        t.ToFront();
+        await Wait(500);
+        t.Shot("several-page");
+        t.W.OpenInternal("settings/privacy");
+        await Wait(1200);
+        t.Shot("several-privacy");
+        t.W.OpenInternal("settings/computers");
+        await Until(async () => (await Str(t.W.Current!, "document.body.innerText")).Contains("Lap <b>"), "the list again", 15);
         await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>b.textContent==='Remove').click()");
         await Until(() => Directory.GetFiles(folder, "Bebrow on Lap*").Length == 0, "the file of the old computer to go", 5);
         Same(t.B.Library.Bookmarks().Count, 1);
@@ -129,7 +136,9 @@ static class NewTests
         await Until(async () => await Str(t.W.Current!, Button + ".textContent") == "F7", "the new keys", 5);
         Check((await Str(t.W.Current!, "document.querySelector('.note').textContent")).Contains("F7 did “Text cursor on the page” before."));
         Same(t.B.Keys.Of("F7"), "print");
-        t.W.SavePicture(Path.Combine(Runner.Out, "keyboard.png"));
+        t.ToFront();
+        await Wait(500);
+        t.Shot("keyboard");
         await Js(t.W.Current!, $"{Button}.click()");
         await Until(() => t.B.KeysWanted is not null, "the settings to wait", 5);
         t.W.ShowTab(t.W.Tabs[0]);
