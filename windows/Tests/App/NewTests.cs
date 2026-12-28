@@ -23,9 +23,83 @@ static class NewTests
         Runner.Add(Hidden_music_saves_memory);
         Runner.Add(Minimised_window_draws_nothing);
         Runner.Add(Clean_names_for_profiles);
+        Runner.Add(Bookmarks_go_from_one_computer_to_the_other);
+        Runner.Add(Many_bookmarks_gone_are_asked_about);
+        Runner.Add(Settings_page_for_several_computers);
     }
 
     static Task Page(string path, string html) => Site.Page(path, html, "text/html; charset=utf-8");
+
+    static Action<Settings> Shares(string folder, string name) => s => { s["share_folder"] = folder; s["share_name"] = name; };
+
+    static async Task Bookmarks_go_from_one_computer_to_the_other(Tester t)
+    {
+        var (folder, desk, lap) = (t.NewFolder("shared"), t.NewFolder("desk"), t.NewFolder("lap"));
+        await t.StartIn(desk, s => { Tester.Calm(s); Shares(folder, "Desk")(s); });
+        await t.Open("http://docs01.test/");
+        t.B.Library.AddBookmark("https://one.example/", "One", "News");
+        t.B.Library.AddBookmark("https://two.example/", "Two");
+        t.B.MarksChanged();
+        await Until(() => Directory.GetFiles(folder, "Bebrow on Desk (*).json").Length == 1, "the file of the first computer", 15);
+        t.B.NewWindow(true, ["http://docs03.test/"]);
+        await Wait(500);
+        await t.Stop();
+        var told = File.ReadAllText(Directory.GetFiles(folder)[0]);
+        Check(told.Contains("docs01.test"), "the open tab is told");
+        Check(!told.Contains("docs03.test"), "a private tab is never told");
+
+        await t.StartIn(lap, s => { Tester.Calm(s); Shares(folder, "Lap")(s); });
+        await Until(() => t.B.Library.Bookmarks().Count == 2, "the bookmarks to arrive", 15);
+        Same(t.B.Library.Bookmark("https://one.example/")!.Value.Folder, "News");
+        var other = t.B.Sharing.Others.Single();
+        Same(other.Name, "Desk");
+        Check(other.Tabs.Any(x => x.Url.Contains("docs01.test")), "the tab of the other computer");
+        t.B.Library.RemoveBookmark("https://two.example/");
+        t.B.Library.EditBookmark("https://one.example/", "First", "News");
+        t.B.Sharing.Send(other, "http://docs02.test/", "Second page", t.W);
+        await Wait(500);
+        await t.Stop();
+
+        await t.StartIn(desk, null);
+        await Until(() => t.B.Library.Bookmarks() is [{ Title: "First", Folder: "News" }], "the changes of the other computer", 15);
+        t.W.Raise();
+        t.B.Sharing.Look();
+        await t.Asked("Lap sent this page: Second page, docs02.test");
+        t.Answer("Open");
+        await Until(() => t.W.Tabs.Any(x => x.Url.Contains("docs02.test")), "the page that was sent", 10);
+        // Switched off, nothing of this computer stays in the folder.
+        t.B.Settings["share_folder"] = "";
+        await Until(() => Directory.GetFiles(folder, "Bebrow on Desk (*).json").Length == 0, "its file to go", 5);
+        Same(t.B.Library.Bookmarks().Count, 1);
+    }
+
+    static async Task Many_bookmarks_gone_are_asked_about(Tester t)
+    {
+        var folder = t.NewFolder("shared");
+        await t.Start(Shares(folder, "Desk"));
+        t.B.Library.ImportBookmarks(Enumerable.Range(0, 30).Select(i => new Entry($"https://{i}.example/", "n", 1000 + i)));
+        t.B.Sharing.Look();
+        await Until(() => Directory.GetFiles(folder) is [var f] && File.ReadAllText(f).Contains("29.example"), "the file", 10);
+        for (var i = 0; i < 25; i++) t.B.Library.RemoveBookmark($"https://{i}.example/");
+        t.B.Sharing.Look();
+        await t.Asked("25 bookmarks are gone");
+        Check(File.ReadAllText(Directory.GetFiles(folder)[0]).Contains("\"title\":\"n\",\"folder\":\"\",\"added\":1000"), "nothing is told before the answer");
+        t.Answer("Bring them back here");
+        await Until(() => t.B.Library.Bookmarks().Count == 30, "the bookmarks to come back", 5);
+    }
+
+    static async Task Settings_page_for_several_computers(Tester t)
+    {
+        var folder = t.NewFolder("shared");
+        Files.WriteJson(Path.Combine(folder, "Bebrow on Lap (0123456789ab).json"), new Computer { Id = "0123456789ab", Name = "Lap <b>", When = Library.Now, Marks = { ["https://one.example/"] = new("One", "", 5, 5, false) } }.ToJson());
+        await t.Start(Shares(folder, "Desk"));
+        t.W.OpenInternal("settings/computers");
+        await Until(async () => (await Str(t.W.Current!, "document.body.innerText")).Contains("Lap <b>"), "the other computer in the list", 15);
+        Check((await Str(t.W.Current!, "document.body.innerText")).Contains("1 bookmark, 0 open tabs"));
+        await Js(t.W.Current!, "[...document.querySelectorAll('button')].find(b=>b.textContent==='Remove').click()");
+        await Until(() => Directory.GetFiles(folder, "Bebrow on Lap*").Length == 0, "the file of the old computer to go", 5);
+        Same(t.B.Library.Bookmarks().Count, 1);
+    }
 
     static async Task Groups_come_back_after_a_restart(Tester t)
     {

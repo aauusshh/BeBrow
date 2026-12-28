@@ -40,7 +40,7 @@ const set = (name, value) => { data.values[name] = value; ask("set", { name, val
 const has = (name) => name in data.values; // the versions for other systems do not have every setting
 const SECTIONS = [
   ["general", "General", general], ["tabs", "Tabs and memory", tabs], ["reading", "Reading and seeing", reading], ["privacy", "Privacy and protection", privacy], ["passwords", "Passwords and forms", passwords],
-  ["extensions", "Extensions", extensions], ["sites", "Sites", sites], ["clear", "Clear browsing data", clear], ["about", "About", about],
+  ["extensions", "Extensions", extensions], ["sites", "Sites", sites], ["computers", "Several computers", computers], ["clear", "Clear browsing data", clear], ["about", "About", about],
 ];
 
 function row(text, note, control, last) {
@@ -236,6 +236,34 @@ function sites() {
       const r = row(origin, `${yes ? "Always" : "Never"}: ${RIGHTS[right] ?? right}`, button("Ask again", () => { ask("forgetRight", { origin, right }); delete data.permissions[origin][right]; r.remove(); }));
       return r;
     }),
+  ];
+}
+
+function computers() {
+  const box = el("div");
+  const act = (what, more = {}) => ask("share", { act: what, ...more });
+  const fill = (r) => {
+    const name = el("input", { type: "text", maxLength: 40, value: data.values.share_name, placeholder: r.name, onchange: () => set("share_name", name.value.trim()) });
+    box.replaceChildren(...[
+      el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Folder"), el("small", { className: "path" }, r.folder || "None chosen, so nothing is shared.")),
+        button(r.folder ? "Change…" : "Choose…", () => act("pick"), r.folder ? "" : "main"), r.folder ? button("Stop", async () => fill(await act("stop"))) : null),
+      ...(r.folder ? [
+        row("Name of this computer", "", name),
+        check("share_tabs", "Show the tabs open here to your other computers", "Never those of private windows."),
+        el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "State"), el("small", {}, r.status)), button("Look now", () => act("look"))),
+        heading("Your other computers"),
+        ...(r.others.length ? r.others.map((o) => row(o.name || "A computer", `${plural(o.bookmarks, "bookmark", "bookmarks")}, ${plural(o.tabs, "open tab", "open tabs")}, last change ${new Date(o.when * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`, button("Remove", () => act("forget", { id: o.id })))) :
+          [el("p", { className: "empty" }, "None yet. Choose the same folder in Bebrow on another computer.")]),
+        el("p", { className: "soft" }, "Remove takes a computer you no longer use out of the list. Its bookmarks stay."),
+      ] : []),
+    ].filter(Boolean));
+  };
+  pushed.share = async () => { const r = await ask("share"); if (!document.activeElement?.matches("input[type=text]")) fill(r); };
+  pushed.share();
+  return [
+    el("p", {}, "The same bookmarks and pages kept for later on all your computers, their open tabs in the menu, and a way to send a page from one to the other. Without an account: you choose a folder that all of them see, such as one in OneDrive, Dropbox or Syncthing, a network drive, or a USB stick."),
+    box,
+    el("p", { className: "soft" }, "Bebrow writes one file for each computer into it. The files are not encrypted, so whoever can open the folder can read your bookmarks and, if you leave that on, your open tabs. History, passwords, cookies and settings are never in it."),
   ];
 }
 

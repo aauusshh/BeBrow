@@ -78,7 +78,7 @@ sealed class InternalPages(Browser b)
             case "history": return List(b.Library.History(ask.Text("search"), (int)Math.Clamp(ask.Number("limit", 200), 1, 20000)));
             case "forget": if (!b.ForgetPage(url)) w.Toast.Say("The page could not be removed. The disk may be full."); return Fine;
             case "bookmarks": return List(b.Library.Bookmarks(ask.Text("search")));
-            case "removeBookmark": b.Library.RemoveBookmark(url); foreach (var x in b.EachWindow) x.MarksChanged(); return Fine;
+            case "removeBookmark": b.Library.RemoveBookmark(url); foreach (var x in b.EachWindow) x.MarksChanged(); b.Sharing.Soon(); return Fine;
             case "editBookmark": Later.Run(() => EditBookmark.Ask(w, url)); return Fine;
             case "icons": return b.Icons.Data((ask.List("hosts") ?? []).OfType<string>());
             case "importBookmarks": Later.Run(() => BringOver.Ask(w)); return Fine;
@@ -88,6 +88,7 @@ sealed class InternalPages(Browser b)
             case "download": Act(w, ask); return Fine;
             case "clearDownloads": b.Downloads.Clear(); return Fine;
 
+            case "share": return ShareDo(w, ask);
             case "extensions": return b.Extensions.ForPage();
             case "extension": Later.Run(() => b.Extensions.Do(w, ask)); return Fine;
         }
@@ -125,6 +126,20 @@ sealed class InternalPages(Browser b)
                 ["fits"] = (double)Bebrow.Settings.FitsHere, ["gigabytes"] = (double)Bebrow.Settings.InstalledGigabytes, ["liveCost"] = b.Manager.LiveCost is > 0 and var each ? Address.Bytes(each) : "",
             },
         };
+    }
+
+    JsonMap ShareDo(MainWindow w, JsonMap ask)
+    {
+        switch (ask.Text("act"))
+        {
+            case "pick":
+                Later.Run(() => { if (Shell.AskFolder(w.Hwnd, "A folder that all your computers see", b.Settings.Text("share_folder")) is { } f) b.Settings["share_folder"] = f; });
+                break;
+            case "stop": b.Settings["share_folder"] = ""; break;
+            case "look": b.Sharing.Look(); break;
+            case "forget": b.Sharing.Forget(ask.Text("id")); break;
+        }
+        return b.Sharing.ForPage();
     }
 
     static JsonMap Pick(MainWindow w)

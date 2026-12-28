@@ -73,6 +73,25 @@ sealed unsafe partial class MainWindow
         }, 8);
     }
 
+    /// <summary>The tabs of the other computers, what they sent here, and sending this page to one of them.</summary>
+    List<Item> ComputerItems()
+    {
+        var (all, items) = (Browser.Sharing, new List<Item>());
+        Item Open(string url, string title) => new(title.Length > 0 ? title : Bebrow.Address.Display(url), () => NewTab(url)) { Icon = "globe", Picture = Browser.Icons.Of(url) };
+        foreach (var o in all.Others)
+            items.Add(new(o.Tabs.Count > 0 ? $"Tabs on {o.Name}" : $"No tabs on {o.Name}") { Enabled = o.Tabs.Count > 0, Changing = true, Sub = () => [.. o.Tabs.Take(40).Select(t => Open(t.Url, t.Title))] });
+        if (all.Received is { Count: > 0 } sent) items.Add(new("Sent to this computer") { Changing = true, Sub = () => [.. sent.Take(20).Select(x => Open(x.Page.Url, x.Page.Title))] });
+        if (Current is { Web: true } t && all.Others.Count > 0)
+        {
+            items.Add(Item.Separator);
+            items.AddRange(all.Others.Select(o => new Item($"Send this page to {o.Name}", () => all.Send(o, t.Url, t.Label, this))));
+        }
+        if (all.Others.Count == 0) items.Add(new("None in the folder yet") { Enabled = false });
+        items.Add(Item.Separator);
+        items.Add(new("Settings for several computers", () => OpenInternal("settings/computers")));
+        return items;
+    }
+
     // -- one page ----------------------------------------------------------------------------------------------------------------
 
     static string Speaks

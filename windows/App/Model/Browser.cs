@@ -21,6 +21,7 @@ sealed class Browser
     public ListUpdater Lists { get; }
     public InternalPages Pages { get; }
     public Extensions Extensions { get; }
+    public Sharing Sharing { get; }
     public SessionStore Session { get; }
     public List<MainWindow> Windows { get; } = [];
     public int BlockedTotal;
@@ -54,6 +55,7 @@ sealed class Browser
     {
         foreach (var w in EachWindow) w.MarksChanged();
         Pages.Push("bookmarks");
+        Sharing.Soon();
     }
 
     public Browser(string folder)
@@ -73,6 +75,7 @@ sealed class Browser
         Lite = new(this);
         Pages = new(this);
         Extensions = new(this);
+        Sharing = new(this);
         _save = new(1500, SaveSession);
         _saveSettings = new(800, () => Keep(Settings.Save));
         Settings.Changed += OnSetting;
@@ -340,6 +343,7 @@ sealed class Browser
                 Lists.Start();
                 Updates.Start(this);
                 Engine.When(Extensions.AfterStart);
+                Sharing.Start();
                 foreach (var w in EachWindow) w.Settled();
             });
         });
@@ -425,6 +429,7 @@ sealed class Browser
             if (Settings.On(name)) Lists.UpdateNow();
         }
         else if (name is "own_rules") Lists.Load();
+        else if (name is "share_folder" or "share_name" or "share_tabs") Sharing.Start();
         else if (name is "live_tab_limit" or "live_tabs" or "sleep_enabled" or "freeze_minutes" or "discard_minutes" or "memory_budget_mb" or "battery_mode") Manager.Nudge();
         else if (name is "save_passwords" or "save_addresses")
             foreach (var t in Tabs) t.Page?.Saves(Settings.On("save_passwords"), Settings.On("save_addresses"));
@@ -508,6 +513,7 @@ sealed class Browser
     {
         if (Quitting) return;
         SaveSession();
+        Sharing.End();
         Quitting = true;
         _save.Cancel();
         Downloads.DropPages();

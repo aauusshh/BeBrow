@@ -830,7 +830,7 @@ sealed unsafe partial class MainWindow
             }
         }
         Add(MainItems(), "");
-        foreach (var (key, name) in ((string, string)[])[("general", "General"), ("tabs", "Tabs and memory"), ("reading", "Reading and seeing"), ("privacy", "Privacy and protection"), ("passwords", "Passwords and forms"), ("extensions", "Extensions"), ("sites", "Sites"), ("about", "About")])
+        foreach (var (key, name) in ((string, string)[])[("general", "General"), ("tabs", "Tabs and memory"), ("reading", "Reading and seeing"), ("privacy", "Privacy and protection"), ("passwords", "Passwords and forms"), ("extensions", "Extensions"), ("sites", "Sites"), ("computers", "Several computers"), ("about", "About")])
             all.Add(new($"Settings: {name}", () => OpenInternal("settings/" + key)));
         return [.. all.Where(i => i.Enabled).OrderBy(i => i.Text, StringComparer.CurrentCultureIgnoreCase)];
     }
@@ -856,6 +856,7 @@ sealed unsafe partial class MainWindow
             new("Bookmarks", () => OpenInternal("bookmarks"), "Ctrl+B"), new("History", () => OpenInternal("history"), "Ctrl+H"), new("Downloads", () => OpenInternal("downloads"), "Ctrl+J"),
             new("Read later") { Sub = LaterItems, Changing = true },
             new("Recently closed") { Sub = ClosedOnes, Changing = true },
+            new("Other computers") { Sub = ComputerItems, Changing = true },
             Item.Separator,
             new("") { Row = () => new ZoomRow(this) },
             new("Find in page", OpenFind, "Ctrl+F") { Enabled = live },
@@ -883,6 +884,7 @@ sealed unsafe partial class MainWindow
             new("Find a command…", FindCommand, "F1") { Changing = true },
             new("Quit Bebrow", AskQuit),
         };
+        if (!Browser.Sharing.On || Private) items.RemoveAll(i => i.Text == "Other computers");
         if (Playing() is { Count: > 0 }) items.Insert(items.FindIndex(i => i.Text == "Tidy up tabs"), new("Playing sound") { Sub = Playing, Changing = true });
         return items;
     }
