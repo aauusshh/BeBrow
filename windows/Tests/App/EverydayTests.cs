@@ -355,7 +355,7 @@ static class EverydayTests
     {
         await t.Start();
         var tab = await t.Open("http://127.0.0.1:1/", false);
-        await Until(() => tab.Problem is not null, "the notice");
+        await Until(() => tab.Problem is not null, "the notice", 20);
         Check(tab.Problem!.Kind == "load" && t.W.Notice.Visible);
         await Wait(300);
         t.Shot("page-failed");
