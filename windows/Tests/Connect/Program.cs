@@ -24,6 +24,8 @@ static class Program
         Root = Path.GetDirectoryName(Path.GetDirectoryName(server))!;
         if (Option("serve", "") is { Length: > 0 } folder) return await Serve(folder, Option("browser", "chromium"), int.Parse(Option("port", "0")), Option("person", "yes"));
 
+        if (Option("real", "") is { Length: > 0 } list) return await RealSites.Run(list, Option("out", "real"), Option("browser", "chromium"), int.Parse(Option("many", "4")), Text("eyes.js"), Text("connect.json"), args.Contains("--headed"));
+
         Scene.WaysIn();
         var only = Option("only", "");
         var chosen = Scene.All.Where(s => only.Length == 0 || only.Split(',').Any(o => s.Name.Contains(o, StringComparison.OrdinalIgnoreCase))).ToList();

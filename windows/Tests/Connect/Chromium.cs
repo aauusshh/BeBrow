@@ -20,13 +20,13 @@ sealed class Chromium : IDisposable
     Chromium(Process p, string folder) => (_p, _folder) = (p, folder);
 
     /// <param name="port">Every address leads to this port of this computer. 0 for the real internet.</param>
-    public static async Task<Chromium> Start(string browser, int port, string more = "")
+    public static async Task<Chromium> Start(string browser, int port, string more = "", bool headed = false)
     {
         var folder = Directory.CreateTempSubdirectory("connect-scenes-").FullName;
         var hosts = port > 0 ? $"--no-proxy-server --host-resolver-rules=\"MAP * 127.0.0.1:{port}, EXCLUDE 127.0.0.1\"" : "";
         var p = Process.Start(new ProcessStartInfo(browser)
         {
-            Arguments = $"--headless --no-sandbox --disable-gpu --no-first-run --window-size=1240,820 --remote-debugging-port=0 --user-data-dir={folder} {hosts} {more} about:blank",
+            Arguments = $"{(headed ? "" : "--headless ")}--no-sandbox --disable-gpu --no-first-run --window-size=1240,820 --remote-debugging-port=0 --user-data-dir={folder} {hosts} {more} about:blank",
             RedirectStandardError = true, UseShellExecute = false,
         })!;
         string? line;
