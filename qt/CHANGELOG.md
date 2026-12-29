@@ -2,6 +2,10 @@
 
 Each round went the same way: use the browser as a critical newcomer, write down the five worst problems, fix them, run all tests and the benchmark again.
 
+## 1.1.0
+
+Nothing new on Mac and Linux. The sidebar is on Windows only. [The common list](../CHANGELOG.md) has the details.
+
 ## 1.0.0
 
 Nothing new on Mac and Linux. AI apps can use BeBrow on Windows only. [The common list](../CHANGELOG.md) has the details.

@@ -76,6 +76,7 @@ These run the older Qt version of BeBrow with the same look. On **Linux**, [down
 | Protected video, such as Netflix | Yes | No | No |
 | Extensions, from their makers, a file or a folder | Yes | Yes | Yes |
 | Tab groups, two pages side by side, profiles | Yes | Yes | Yes |
+| Sidebar with your own sites and lists | Yes | No | No |
 | The same bookmarks on several computers, shortcuts of your own | Yes | Yes | Yes |
 | Sites with a window of their own | Yes | Yes | Yes, without an icon of their own |
 | A small window for a video, a page saved as a picture | Yes | No | No |
@@ -107,6 +108,7 @@ These run the older Qt version of BeBrow with the same look. On **Linux**, [down
 
 - **Tidy up tabs** puts the same sites side by side, closes duplicates, or bookmarks all tabs in a folder, each with a way back.
 - **Search open tabs** with `Ctrl+Shift+A`, and bring back any of the last closed ones.
+- **A sidebar** with your bookmarks, Read later, history and the sites you add with **+**. Each opens in a panel beside the page, on Windows.
 - **Tab groups** with a name and a colour, which open and close with a click. **Two pages side by side** in one window with `Ctrl+\`.
 - **Tabs down the side** when the row gets too full.
 - **Profiles** for work and home, or for several people. Each has its own tabs, bookmarks, cookies, extensions and settings.
