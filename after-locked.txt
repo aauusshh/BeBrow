@@ -1,0 +1,11 @@
+file C:\Users\runneradmin\AppData\Local\Microsoft\Windows\Caches\{3DA71D5A-20CC-432F-A115-DFE92379E91F}.3.ver0x0000000000000012.db
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] "lastrun"="13443011259953338"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "schedule_to_flush_to_disk"="00D1D9B02E916BDEBF7F19ECFCF4714D43872E4A9A36DEAE0C780C1A04EF6684"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "dgiklkfkllikcanfonkcabmbdfmgleag"="A75D019AD098B9BDE3D7B221E9AADA2A797BBCD7C99026D456DB810795A3A164"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "mhjfbmdgcfjbbpaeojofohoefgiehjai"="5454DD7FD90212E20BD7F20DC7EDCDC42F42C265FDF99459AABADAB41C564872"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Taskband] "FavoritesRemovedChanges"=dword:00000006
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "HRZR_PGYFRFFVBA"=hex:00,00,00,00,0e,00,00,00,23,00,00,00,78,cb,07,00,0e,00,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Oroebj.Oroebj"=hex:00,00,00,00,00,00,00,00,07,00,00,00,6c,ac,00,00,00,00,80,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Zvpebfbsg.JvaqbjfGrezvany_8jrxlo3q8oojr!Ncc"=hex:00,00,00,00,00,00,00,00,05,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Search] "InstalledWin32AppsRevision"="{A5D33385-F317-4C03-A15F-A8C2A9F4E87D}"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\UFH\SHC] "70"=hex(7):43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,72,00,75,00,\

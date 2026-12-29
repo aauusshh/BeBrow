@@ -1,0 +1,42 @@
+
+by hand: install, browse, remove everything                   21.7 s  ok
+   after Pin: Pin to taskbar | Windows lets only you pin BeBrow. | While BeBrow is open, right-click its icon in the taskbar and choose “Pin to taskbar”.
+
+Or open Start, type BeBrow, right-click it and choose “Pin to taskbar”. | Pin to taskbar
+   after default: windows  | Settings | BeBrow | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent | System Properties | Program Manager
+first steps: pin to the taskbar and default browser           18.9 s  ok
+cancel changes nothing                                        12.6 s  ok
+uninstall and keep the data, then install again               15.2 s  ok
+while BeBrow is open                                          12.5 s  ok
+a locked file                                                 13.7 s  ok
+a folder with spaces and other letters                         9.6 s  ok
+links that point outside                                      12.3 s  ok
+the data folder itself is a link                              11.2 s  ok
+personal files in the folders                                 12.1 s  ok
+a BeBrow that is broken                                        9.9 s  ok
+   (skipped: no 0.1 given)
+files of version 0.1                                           0.0 s  ok
+   1.1.0 became 99.0.0 and kept [('https://keep.example/', 'Keep me', 'Work')] ['https://example.com/']
+an update, found and installed by BeBrow itself               98.8 s  ok
+   1.1.0 became 99.0.0
+an update from GitHub                                         76.0 s  ok
+   open afterwards: BeBrow --profile=Work, BeBrow 
+an update brings every open profile back                      73.0 s  ok
+an update that is not right                                   80.7 s  ok
+   left aside meanwhile: Bebrow.exe.bebrow-old
+a new version while an AI app holds the connection            26.2 s  ok
+   0.0.1 became 1.1.0 and kept [('https://keep.example/', 'Keep me', 'Work')] ['https://example.com/']
+over the version before it, with BeBrow open                  47.6 s  ok
+libraries planted beside the installer                         2.7 s  ok
+   Tab leads to: Shortcut on the desktop, Shortcut in Start, Open BeBrow when finished, Change…, Cancel, Install
+   the remover starts at 'C:\Users\runneradmin\AppData\Local\Programs\Bebrow\Bebrow.exe'
+by keyboard alone                                             24.9 s  ok
+   left on the disk: 0 bytes
+   the list of tabs has 221 letters, example.org in it: True, said: 0
+   left on the disk: 0 bytes
+   round 1: message True, saved False
+   left on the disk: 0 bytes
+   closed on a full disk in 0.2 s
+a full disk                                                   61.6 s  ok
+the runtime is missing                                        72.1 s  ok
+0 failed
