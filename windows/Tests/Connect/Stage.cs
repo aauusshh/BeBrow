@@ -19,6 +19,16 @@ abstract class Stage : IRoom
     public bool Lasting { get; set; } = true;
     public bool Always(string site) => Sites.Contains(site);
     public void Keep(string site) => Sites.Add(site);
+    public Shelf Shelf { get; set; } = new("");
+    /// <summary>What the person picks when they are asked for a folder. "" for none.</summary>
+    public string Folder { get; set; } = "";
+    public Task<bool> ChooseFolder() { if (Folder.Length > 0) Shelf = new(Folder); return Task.FromResult(Folder.Length > 0); }
+    public abstract IReadOnlyList<Saved> Files { get; }
+    public abstract void Told();
+    public abstract string Waiting { get; }
+    public abstract void Save(bool yes);
+    /// <summary>The page itself asks something, with OK and Cancel, and the person presses Cancel. A plain Chromium does that by itself.</summary>
+    public virtual Task Cancel() => Task.CompletedTask;
     /// <summary>A tab of the person's that is no business of the app.</summary>
     public ITab? Person { get; protected set; }
 

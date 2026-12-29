@@ -86,13 +86,14 @@ sealed class Downloads
     public string Folder => _b.Settings.Text("download_dir") is { Length: > 0 } d && Directory.Exists(d) ? d : Shell.DownloadsFolder;
     public IEnumerable<Download> Active => Items.Where(d => d.Active);
 
-    public void Handle(Tab tab, Transfer t, Action<string?> answer)
+    /// <param name="ask">Whether the person may be asked where to put it.</param>
+    public void Handle(Tab tab, Transfer t, Action<string?> answer, bool ask = true)
     {
         var folder = Folder;
         try { Directory.CreateDirectory(folder); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         var name = SafeName(System.IO.Path.GetFileName(t.SuggestedPath));
-        var ask = AskNext || _b.Settings.On("ask_download_location");
+        ask &= AskNext || _b.Settings.On("ask_download_location");
         AskNext = false;
         if (!ask) { Begin(tab, t, Free(folder, name), answer); return; }
         // A file window runs its own loop, so not inside the engine's call.
@@ -132,6 +133,7 @@ sealed class Downloads
         var d = new Download { Name = System.IO.Path.GetFileName(path), Path = path, Url = t.Url, Size = Math.Max(0, t.Total), Transfer = t, Private = tab.Private };
         if (!d.Private) d.Row = _b.Library.AddDownload(d.Url, d.Path, d.Size, "active");
         Items.Insert(0, d);
+        tab.Guest?.Got.Add(d);
         tab.Downloads++;
         t.Progress = () =>
         {
@@ -197,7 +199,7 @@ sealed class Downloads
         if (p.Source is not ("" or "about:blank")) p.Go("about:blank");
     }
 
-    void LetGo(Tab tab)
+    public void LetGo(Tab tab)
     {
         if (tab.Downloads == 0 && _kept.Remove(tab, out var p)) p.Dispose();
     }

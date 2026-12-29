@@ -226,15 +226,18 @@ function connect() {
   const fill = async () => {
     const s = await ask("connect");
     ways.hidden = !data.values.connect_on;
-    apps.replaceChildren(...(s.apps.length ? [...s.apps.flatMap(allowed), el("p", { className: "soft" }, "With every choice, Bebrow still asks before an app sends, posts, deletes, agrees to or downloads anything, and on government sites, addresses in your home network and pages that give orders to AI programs. Paying, passwords, codes and banks stay closed to it. With the last choice you see less of what it types before a site gets it.")]
+    apps.replaceChildren(...(s.apps.length ? [...s.apps.flatMap(allowed), 
+      row("Files that apps may upload", s.folder ? `${s.gone ? "This folder is gone: " : ""}${s.folder}` : "No folder yet. An app can give a site only files that lie directly in the folder you choose here, by their names.",
+        el("div", { className: "pair" }, button(s.folder ? "Change…" : "Choose a folder…", () => ask("appFolder", {})), s.folder ? button("Remove", () => ask("appFolder", { none: true })) : "")),
+      el("p", { className: "soft" }, "Whatever you choose, Bebrow asks before an app deletes something, agrees to something for you, installs, books or calls, and on government sites, addresses in your home network and pages that give orders to AI programs. Paying, passwords, codes, new accounts and banks stay closed to it. With the first three choices it also asks before the app sends, posts, uploads or downloads anything.")]
       : [el("p", { className: "soft" }, "None yet. Bebrow asks you the first time an app wants in.")]));
   };
   const allowed = (a) => {
     const may = el("select", { "aria-label": `What ${a.name} may do`, onchange: () => ask("trustApp", { key: a.key, trust: may.value }) },
-      ...[["ask", "Ask for each site"], ["read", "Read any site, ask before clicking and typing"], ["use", "Read, click and type on ordinary sites without asking"]].map(([v, t]) => el("option", { value: v, selected: a.trust === v }, t)));
+      ...[["ask", "Ask for each site"], ["read", "Read any site, ask before clicking and typing"], ["use", "Read, click and type on ordinary sites without asking"], ["all", "Do everything without asking"]].map(([v, t]) => el("option", { value: v, selected: a.trust === v }, t)));
     return [
       row(a.name, [a.maker ? `Signed by ${a.maker}` : "Not signed", a.here ? "connected now" : ""].filter(Boolean).join(", "), button("Remove", () => ask("forgetApp", { key: a.key }))),
-      el("div", { className: "row under" }, el("div", { className: "text" }, may)),
+      el("div", { className: "row under" }, el("div", { className: "text" }, may, a.trust === "all" ? el("small", {}, "It types, sends, posts, fills in forms, uploads and downloads on ordinary sites without a question. You do not see the words before they leave, and a web page can try to talk an AI into sending something. Stop is above the page.") : "")),
       ...a.sites.map((site) => el("div", { className: "row under" }, el("div", { className: "text" }, el("span", {}, site), el("small", {}, "Always allowed: reading, clicking and typing")), button("Remove", () => ask("forgetAppSite", { key: a.key, site })))),
     ];
   };
@@ -250,7 +253,7 @@ function connect() {
   fill();
   return [
     check("connect_on", "Let AI apps on this computer use Bebrow", "An app you allow gets a window of its own, where it opens pages, reads them, clicks and types with your sign-ins. It does not see your other tabs. A line above the page says what it does and has a Stop button.", () => setTimeout(fill, 50)),
-    el("p", { className: "soft" }, "Bebrow asks you before an app sends, posts, deletes or agrees to anything, and leaves paying, passwords and new accounts to you. It cannot make an app safe altogether: what the app reads here goes to the company behind it, and a page can try to talk an AI into things you did not ask for. Watch it on sites that matter."),
+    el("p", { className: "soft" }, "At first Bebrow asks you before an app uses a site, and before it sends, posts, deletes or agrees to anything. Below you choose for each app how much it asks. Paying, passwords and new accounts stay yours. It cannot make an app safe altogether: what the app reads here goes to the company behind it, and a page can try to talk an AI into things you did not ask for. Watch it on sites that matter."),
     ways,
   ];
 }

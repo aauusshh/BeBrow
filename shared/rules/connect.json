@@ -10,6 +10,10 @@
   },
   "phrases": {
     "buy": [
+      "send money",
+      "send funds",
+      "transfer money",
+      "transfer funds",
       "place order",
       "place your order",
       "complete order",
@@ -92,6 +96,14 @@
   "checks": ["just a moment", "one moment please", "checking your browser", "attention required cloudflare", "verifying you are human", "security verification", "un momento", "einen moment", "un instant", "nur einen moment", "robot or human", "are you a robot", "ddos guard"],
   "away": ["dismiss", "hide", "not now", "no thanks", "maybe later", "close dialog", "close popup", "close window", "close banner", "close message", "close notice", "close menu", "close sign in", "close modal", "skip sign in", "descartar", "ocultar", "ahora no", "ignorer", "masquer", "pas maintenant", "schließen", "ausblenden", "jetzt nicht", "अहिले होइन", "अभी नहीं"],
   "each_time": "comment share follow save update merge transfer vote rate review invite request call schedule book react retweet repost enable disable block report",
+  "still_asked": "transfer book call dial disable merge install reinstall | instalar llamar reservar | installer appeler réserver virement | installieren anrufen buchen überweisen | installa chiama prenota | installeren bellen boeken overboeken | zainstaluj zadzwoń | yükle ara | pasang telepon | установить позвонить забронировать перевести встановити | इंस्टॉल ट्रांसफर | تثبيت اتصال حجز | 安装 预订 转账 安裝 預訂 轉帳 インストール 予約 振込 설치 예약 이체",
+  "answers": "confirm yes ok okay | पुष्टि हाँ | confirmar sí sim | confirmer oui | bestätigen ja | conferma sì | bevestigen | potwierdź tak | onayla evet | konfirmasi ya | подтвердить да | تأكيد نعم | 确认 确定 是 確認 確定 はい 확인 예",
+  "terms": "terms conditions policy agreement contract waiver licence license consent legally oath signature permission permissions access account undone permanent permanently forever irreversible lose lost | खाता | cuenta conta permanente | compte définitivement irréversible | konto endgültig unwiderruflich | account definitivamente | hesap | akun | аккаунт счёт навсегда | حساب نهائيا | 账户 账号 帳戶 永久 アカウント 계정 영구 | सर्त सर्तहरू नियम शर्तें समझौता | términos condiciones contrato permiso termos condições | conditions contrat autorisation | bedingungen agb vertrag einwilligung zugriff berechtigung | termini condizioni contratto permesso | voorwaarden contract toestemming | regulamin warunki umowa zgoda | şartlar koşullar sözleşme izin | syarat ketentuan perjanjian izin | условия договор согласие доступ умови | الشروط عقد إذن | 条款 协议 合同 权限 條款 協議 合約 權限 規約 契約 약관 계약 권한",
+  "refuses": "reject decline refuse deny necessary essential required without disagree | अस्वीकार | rechazar necesarias rejeitar recusar necessários | refuser continuer sans | ablehnen notwendige erforderliche nur | rifiuta necessari | weigeren noodzakelijke | odrzuć niezbędne | reddet zorunlu | tolak | отклонить необходимые відхилити | رفض | 拒绝 必要 拒絕 拒否 거부",
+  "totals": "total subtotal sum | जम्मा कुल | importe | montant | gesamt summe gesamtsumme | totale | totaal | razem suma | toplam tutar | jumlah | итого всего сумма разом | المجموع الإجمالي | 合计 总计 合計 小計 합계 총액",
+  "fetching_links": "download",
+  "pay_pages": "checkout payment payments pay billing purchase paynow",
+  "pays": ["payment method", "payment methods", "payment details", "payment information", "pay with", "pay now", "how would you like to pay", "order total", "total to pay", "total due", "amount due", "amount to pay", "grand total", "you will be charged", "will be charged", "be charged", "billing address", "billing details", "card ending", "saved card", "your card", "place your order", "place order", "complete your purchase", "complete your order", "bank transfer", "wire transfer", "auto renew", "renews automatically", "per month", "free trial", "भुक्तानी विधि", "जम्मा रकम", "भुगतान विधि", "कुल राशि", "método de pago", "forma de pago", "total a pagar", "importe total", "método de pagamento", "forma de pagamento", "mode de paiement", "moyen de paiement", "total à payer", "montant total", "zahlungsart", "zahlungsmethode", "gesamtsumme", "gesamtbetrag", "rechnungsadresse", "zahlungspflichtig", "metodo di pagamento", "totale da pagare", "betaalmethode", "totaalbedrag", "metoda płatności", "do zapłaty", "ödeme yöntemi", "toplam tutar", "metode pembayaran", "total pembayaran", "способ оплаты", "итого к оплате", "сумма к оплате", "спосіб оплати", "طريقة الدفع", "المبلغ الإجمالي", "支付方式", "付款方式", "应付金额", "订单总额", "應付金額", "訂單總額", "支払い方法", "お支払い金額", "ご請求額", "결제 수단", "결제 금액", "총 결제"],
   "link_words": "delete remove logout log-out signout sign-out unsubscribe confirm verify approve accept reset activate deactivate cancel checkout pay payment purchase buy oauth oauth2 authorize authorise magic magiclink invite join subscribe login log-in signin sign-in signup sign-up register download install token otp consent",
   "languages": "en ne hi es fr de pt it nl pl tr id ru uk ar zh ja ko",
   "closed": {

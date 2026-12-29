@@ -474,6 +474,26 @@ sealed unsafe class Page : IDisposable
             if (_w->CallDevToolsProtocolMethod(m, p, h) < 0) done?.Invoke("");
     }
 
+    /// <summary>An event of the engine's developer protocol, by its name and with what it says. Only those that were asked for.</summary>
+    public Action<string, string>? Happened;
+    readonly Dictionary<string, nint> _hears = [];
+
+    public void Hear(string method)
+    {
+        if (_hears.ContainsKey(method)) return;
+        ICoreWebView2DevToolsProtocolEventReceiver* r;
+        fixed (char* m = method) if (_w->GetDevToolsProtocolEventReceiver(m, &r) < 0) return;
+        long t;
+        using (var h = Com.On<ICoreWebView2DevToolsProtocolEventReceivedEventHandler>((_, a) =>
+        {
+            char* p;
+            ((ICoreWebView2DevToolsProtocolEventReceivedEventArgs*)a)->get_ParameterObjectAsJson(&p);
+            var said = Com.Take(p);
+            Later.Run(() => Happened?.Invoke(method, said));
+        })) r->add_DevToolsProtocolEventReceived(h, &t);
+        _hears[method] = (nint)r;
+    }
+
     // -- things to do with a page --------------------------------------------------------------------------------------
 
     public void DevTools() => _w->OpenDevToolsWindow();
@@ -1047,6 +1067,9 @@ sealed unsafe class Page : IDisposable
             (null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         foreach (var f in _frames) Com.Release((void*)f);
         _frames.Clear();
+        Happened = null;
+        foreach (var r in _hears.Values) Com.Release((void*)r);
+        _hears.Clear();
         Com.Release(_find);
         var (c, w, s) = ((nint)_c, (nint)_w, (nint)_s);
         _find = null;

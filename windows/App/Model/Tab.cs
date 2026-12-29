@@ -142,7 +142,11 @@ sealed class Tab
     /// <summary>The app has just clicked or typed. What the page does now is not the person's wish, so it gets no file, no
     /// permission and no other program out of it.</summary>
     public bool GuestActs;
-    public readonly List<string> GuestRefused = [];
+    /// <summary>With that: files are let through, because the person chose that the app need not ask.</summary>
+    public bool GuestSaves;
+    /// <summary>And whether a question of the page with these words gets a yes, as its button would.</summary>
+    public Func<string, bool>? GuestAgrees;
+    public List<string> GuestRefused = [];
     public bool GuestStays;
     public readonly List<string> GuestHeard = [];
 
@@ -220,7 +224,14 @@ sealed class Tab
         p.Download = (t, answer) =>
         {
             _becameFile = Loading; // the engine may have reported the end of the visit already
-            if (RefuseGuest("a download")) { answer(null); t.Release(); }
+            if (GuestActs && GuestSaves && Guest is { } app)
+            {
+                // Nobody might be there to answer a window that asks where to put it.
+                if (app.Got.Count >= 20) { GuestRefused.Add("more than twenty files at once"); answer(null); t.Release(); } // a page that never stops would fill the disk
+                else if (Bebrow.Downloads.RunsCode(t.SuggestedPath)) app.Hold(this, t, answer);
+                else _b.Downloads.Handle(this, t, answer, ask: false);
+            }
+            else if (RefuseGuest("a download")) { answer(null); t.Release(); }
             else _b.Downloads.Handle(this, t, answer);
             if (_becameFile) return;
             if (p.Source is "" or "about:blank") Window.OnlyDownloaded(this); else StayHere(p);
@@ -988,6 +999,7 @@ sealed class Tab
             answer(_b.Library.IsBookmarked(Url) || _b.Granted(origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, Private) == true);
             return;
         }
+        if (GuestActs && GuestSaves && kind == COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS) { answer(true); return; }
         if (RefuseGuest("a permission")) { answer(false); return; }
         void Give(bool? yes)
         {
@@ -1017,6 +1029,7 @@ sealed class Tab
             answer(!leaving, "");
             return;
         }
+        if (GuestActs && kind == DialogKind.Confirm && GuestAgrees?.Invoke(text) == true) { GuestHeard.Add(text + " (answered with OK)"); answer(true, ""); return; }
         if (Silenced || !(Visible || leaving)) { answer(leaving, ""); return; }
         Messages++;
         Window.PageDialog(this, kind, origin, text, preset, Messages > 1, (ok, said, silence) =>

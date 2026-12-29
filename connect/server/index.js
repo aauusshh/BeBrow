@@ -4,11 +4,15 @@
 'use strict';
 const fs = require('node:fs'), net = require('node:net'), os = require('node:os'), path = require('node:path'), readline = require('node:readline');
 
-const { instructions, tools } = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'), 'utf8'));
 const serverInfo = { name: 'bebrow', title: 'Bebrow', version: require('../manifest.json').version };
 const OLD = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], NEW = ['2026-07-28'];
 const META = 'io.modelcontextprotocol/';
 const where = process.env.BEBROW_CONNECT || path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Bebrow', 'Data', 'connect.json');
+
+// Bebrow updates itself, and this extension stays as it was installed. So Bebrow puts its own list of tools beside that file,
+// and the one in here is for the time before.
+const list = file => { const l = JSON.parse(fs.readFileSync(file, 'utf8')); if (typeof l.instructions !== 'string' || !l.tools.length || !l.tools.every(t => t.name && t.inputSchema)) throw new Error('no list'); return l; };
+const offer = () => { try { return list(path.join(path.dirname(where), 'connect-tools.json')); } catch { return list(path.join(__dirname, 'tools.json')); } };
 
 const CLOSED = 'Bebrow is not open, or connected apps are switched off there. Ask the person to open Bebrow and to switch on “Let AI apps on this computer use Bebrow” in its settings, under Connected apps.';
 let client = '', line = null, next = 1;
@@ -45,7 +49,8 @@ function enter() {
     socket.on('error', () => end(CLOSED));
     socket.on('close', () => end('Bebrow was closed, or the connection was ended there.'));
     socket.on('connect', () => socket.write(JSON.stringify({ hello: 1, secret: door.secret, client }) + '\n'));
-    readline.createInterface({ input: socket, crlfDelay: Infinity }).on('line', l => {
+    // The reader of lines passes the socket's errors on, and one that nobody listens to would end this program.
+    readline.createInterface({ input: socket, crlfDelay: Infinity }).on('error', () => {}).on('line', l => {
       const m = JSON.parse(l);
       if (m.ok) { open = true; done(socket); }
       else if (m.no) end(m.no);
@@ -76,12 +81,12 @@ async function answer({ id, method, params = {} }) {
   // The newer protocol has no greeting: each request says what it speaks, and each answer says that it is whole.
   const whole = r => ({ id, result: version ? { resultType: 'complete', ...r } : r });
   switch (method) {
-    case 'initialize': return { id, result: { protocolVersion: OLD.includes(params.protocolVersion) ? params.protocolVersion : OLD[0], capabilities: { tools: {} }, serverInfo, instructions } };
-    case 'server/discover': return { id, result: { resultType: 'complete', supportedVersions: NEW, capabilities: { tools: {} }, instructions, ttlMs: 3600000, cacheScope: 'public', _meta: { [META + 'serverInfo']: serverInfo } } };
+    case 'initialize': return { id, result: { protocolVersion: OLD.includes(params.protocolVersion) ? params.protocolVersion : OLD[0], capabilities: { tools: {} }, serverInfo, instructions: offer().instructions } };
+    case 'server/discover': return { id, result: { resultType: 'complete', supportedVersions: NEW, capabilities: { tools: {} }, instructions: offer().instructions, ttlMs: 3600000, cacheScope: 'public', _meta: { [META + 'serverInfo']: serverInfo } } };
     case 'ping': return whole({});
-    case 'tools/list': return whole({ tools, ...(version ? { ttlMs: 3600000, cacheScope: 'public' } : {}) });
+    case 'tools/list': return whole({ tools: offer().tools, ...(version ? { ttlMs: 3600000, cacheScope: 'public' } : {}) });
     case 'tools/call':
-      if (!tools.some(t => t.name === params.name)) return { id, error: { code: -32602, message: `Unknown tool: ${params.name}` } };
+      if (!offer().tools.some(t => t.name === params.name)) return { id, error: { code: -32602, message: `Unknown tool: ${params.name}` } };
       return whole(await step(id, params.name, params.arguments || {}));
     default: return { id, error: { code: -32601, message: `Method not found: ${method}` } };
   }

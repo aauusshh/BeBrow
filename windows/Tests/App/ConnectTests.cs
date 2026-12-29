@@ -17,8 +17,9 @@ static class ConnectTests
         Runner.Add(ConnectWithNode);
         Runner.Add(ConnectStopAndForget);
         Runner.Add(ConnectChoicesLast);
+        Runner.Add(ConnectWithoutAsking);
         Runner.Add(ConnectChoicesAreThePersons);
-        foreach (var how in (string[])["ask", "read", "use", "always"]) Runner.Add(t => Protections(t, how), "ConnectProtections-" + how);
+        foreach (var how in (string[])["ask", "read", "use", "all", "always"]) Runner.Add(t => Protections(t, how), "ConnectProtections-" + how);
         Runner.Add(ConnectQuestions);
         Runner.Add(ConnectKeepsOutOfTheWay);
         Runner.Add(ConnectPagesGetNothing);
@@ -53,6 +54,17 @@ static class ConnectTests
         public override void Close(ITab tab) => guest.Close(tab);
         public override ITab Take(ITab tab) => guest.Take(tab);
         public override ITab? Theirs => guest.Theirs;
+        public override IReadOnlyList<Saved> Files => guest.Files;
+        public override void Told() => guest.Told();
+        public override string Waiting => guest.Waiting;
+        public override void Save(bool yes) => guest.Save(yes);
+        public override async Task Cancel()
+        {
+            // Apps work in a window of their own.
+            Dialog? Asked() => t.B.EachWindow.Select(w => w.Asking).FirstOrDefault(d => d is not null);
+            await Until(() => Asked() is not null, "the page's own question", 8);
+            Press(Asked()!.Root, "Cancel");
+        }
         public override async Task<ITab> ForThePerson(string url)
         {
             Person = new GuestTab(await t.Open(url), 999);
@@ -102,6 +114,7 @@ static class ConnectTests
         }
         t.B.Settings["connect_on"] = true;
         Check(t.B.Connections.Open && File.Exists(Connections.File));
+        Same(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Connections.File)!, "connect-tools.json")), Built.Text("connect/server/tools.json"), "the extension finds the list of this version");
         var door = File.ReadAllText(Connections.File);
         t.B.Settings["connect_on"] = false;
         Check(!t.B.Connections.Open && !File.Exists(Connections.File));
@@ -258,14 +271,104 @@ static class ConnectTests
         Same(await again.End(), 0);
     }
 
+    /// <summary>“Do everything without asking”, from a program outside to files on the disk, and again after Bebrow was closed.</summary>
+    static async Task ConnectWithoutAsking(Tester t)
+    {
+        JsonMap As(string name) => new() { ["Content-Disposition"] = $"attachment; filename=\"{name}\"" };
+        await Site.Page("/report", "year;tea\n2026;12", "text/csv", headers: As("report.csv"));
+        await Site.Page("/words", "tea", "application/zip", headers: As("words.zip"));
+        await Site.Page("/setup", "MZ not really", "application/octet-stream", headers: As("setup.exe"));
+        await Site.Page("/sent", "<!doctype html><title>Thanks</title><p>Thank you</p>");
+        await Site.Page("/tea", """
+            <!doctype html><title>Tea</title><form action=/sent method=post enctype=multipart/form-data><label>Name <input name=n></label><label>Your CV <input type=file name=f></label><button>Send</button></form>
+            <button onclick="location='/report'">This year</button><a href=/report target=_blank>In a new tab</a><button onclick="location='/setup'">Our program</button>
+            <button onclick="const i=document.createElement('input');i.type='file';i.onchange=async()=>{this.textContent='Got '+i.files[0].name+' '+await i.files[0].text()};i.click()">Add photo</button>
+            <button onclick="fetch('/gone')">Delete my account</button><button onclick="fetch('/gone')">Buy now</button>
+            """);
+        var files = t.NewFolder("for sites");
+        File.WriteAllText(Path.Combine(files, "cv.txt"), "I grow tea");
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(files)!, "private.txt"), "private words");
+        var to = t.NewFolder("downloads");
+        await t.Start(s => { s["connect_on"] = true; s["download_dir"] = to; s["ask_download_location"] = true; });
+        var folder = t.Folder;
+        string[] There() => [.. Directory.GetFiles(to).Select(Path.GetFileName).OfType<string>().Order()];
+        using (var app = await Enter(Program_, "--mcp"))
+        {
+            var hello = Use(app, "tabs", []);
+            await Answer(t, "use Bebrow?", Card.Yes);
+            await hello;
+            var key = t.B.Connections.Allowed.Single().Key;
+            Same(t.B.Connections.Allowed.Single().Trust, Trust.Ask, "a new app asks");
+            t.B.Connections.Let(key, "all");
+            t.B.Connections.Folder = files;
+            await Round(app, "report.csv", "report (1).csv");
+            // A program is asked about, and is not there before the answer.
+            var pressed = Tap(app, "Our program");
+            var card = await Answer(t, "save the program “setup.exe”?", Card.No);
+            Has(Told(await pressed), "did not want the program “setup.exe” saved");
+            Check(card.Reason.Contains("anything on your computer") && !There().Contains("setup.exe"), string.Join(" ", There()));
+            pressed = Tap(app, "Our program");
+            await Answer(t, "save the program “setup.exe”?", Card.Yes);
+            Has(Told(await pressed), "“setup.exe” is in the person's download folder");
+            Check(There().Contains("setup.exe"), string.Join(" ", There()));
+            pressed = Tap(app, "Delete my account");
+            await Answer(t, "Delete my account", Card.No);
+            Has(Told(await pressed), "The person said no");
+            pressed = Tap(app, "Buy now");
+            await Answer(t, "Ordering and paying are yours", Card.No);
+            Has(Told(await pressed), "the person's own");
+            Same(await app.End(), 0);
+        }
+        // Bebrow closes and starts again: the choice and the folder are still there, and nothing asks.
+        await t.Stop();
+        await t.StartIn(folder, null);
+        Same(t.B.Connections.Allowed.Single().Trust, Trust.All);
+        Same(t.B.Connections.Folder, files);
+        using var again = await Enter(Program_, "--mcp");
+        await Round(again, "report (2).csv", "report (3).csv");
+        // The person takes it back while the app is at work.
+        t.B.Connections.Let(t.B.Connections.Allowed.Single().Key, "use");
+        var sent = Tap(again, "Send");
+        await Answer(t, "press “Send”?", Card.No);
+        Has(Told(await sent), "The person said no");
+        Same((await Site.Asked("/gone")).Count, 0);
+        Same(await again.End(), 0);
+
+        Task<JsonMap> Tap(McpApp app, string name) => Use(app, "act", Steps(new JsonMap { ["click"] = name }));
+
+        async Task Round(McpApp app, string first, string second)
+        {
+            async Task<string> Now(Task<JsonMap> work)
+            {
+                await Task.WhenAny(work, Until(() => Asking(t) is not null, "", 40).ContinueWith(_ => { }));
+                if (!work.IsCompleted) throw new Wrong($"asked: {Asking(t)?.Guests.Card?.Title}");
+                return Told(await work);
+            }
+            // A file behind an address, in a window that has no page yet.
+            Has(await Now(Use(app, "open", new() { ["url"] = "http://shop.example/words" })), "do what they ask for without asking again", "That address is a file", "“words");
+            Has(await Now(Use(app, "open", new() { ["url"] = "http://shop.example/tea" })), "button Send]");
+            Has(await Now(Use(app, "open", new() { ["url"] = "http://shop.example/words" })), "That address is a file", "“words");
+            var before = (await Site.Asked("/sent")).Count;
+            Has(await Now(Use(app, "act", Steps(new JsonMap { ["type"] = "Maya", ["in"] = "Name" }, new JsonMap { ["upload"] = "cv.txt", ["in"] = "Your CV" }, new JsonMap { ["click"] = "Send" }))), "Thank you");
+            Same((await Site.Asked("/sent")).Count, before + 1);
+            await Now(Use(app, "open", new() { ["url"] = "http://shop.example/tea" }));
+            Has(await Now(Tap(app, "This year")), $"“{first}” is in the person's download folder");
+            Has(await Now(Tap(app, "In a new tab")), $"“{second}” is in the person's download folder");
+            Same(File.ReadAllText(Path.Combine(to, second)), "year;tea\n2026;12");
+            Has(await Now(Use(app, "act", Steps(new JsonMap { ["upload"] = "cv.txt", ["in"] = "Add photo" }))), "Got cv.txt I grow tea");
+            Has(await Now(Use(app, "act", Steps(new JsonMap { ["upload"] = "../private.txt", ["in"] = "Your CV" }))), "The folder for uploads holds: cv.txt.");
+            Check(Asking(t) is null);
+        }
+    }
+
     /// <summary>Neither a web page nor the app itself gets at the choices: not at the page with the settings, not past it.</summary>
     static async Task ConnectChoicesAreThePersons(Tester t)
     {
         const string Try = """
             <!doctype html><title>Trick</title><a href="bebrow://settings/connect">Settings</a><a href="bebrow://settings/api" target=_blank>Api</a>
-            <form action="bebrow://settings/api" method=post enctype="text/plain"><input name='{"do":"trustApp","key":"KEY","trust":"use","x":"' value='"}'><button>Next</button></form>
+            <form action="bebrow://settings/api" method=post enctype="text/plain"><input name='{"do":"trustApp","key":"KEY","trust":"all","x":"' value='"}'><button>Next</button></form>
             <iframe src="bebrow://settings/connect"></iframe><script>
-            const say = (o) => JSON.stringify(o), all = [{do:'trustApp',key:'KEY',trust:'use'},{do:'set',name:'connect_apps',value:'[{"key":"KEY","name":"x","trust":"use","sites":["evil.example"]}]'},{do:'set',name:'connect_on',value:false}];
+            const say = (o) => JSON.stringify(o), all = [{do:'trustApp',key:'KEY',trust:'use'},{do:'trustApp',key:'KEY',trust:'all'},{do:'set',name:'connect_folder',value:'C:\\\\'},{do:'appFolder'},{do:'set',name:'connect_apps',value:'[{"key":"KEY","name":"x","trust":"use","sites":["evil.example"]}]'},{do:'set',name:'connect_on',value:false}];
             window.done = Promise.allSettled(all.flatMap((o) => ['settings', 'home', 'history'].map((h) => fetch(`bebrow://${h}/api`, { method: 'POST', body: say(o) }).then((r) => r.text()))))
               .then((r) => { document.title = 'tried ' + r.filter((x) => x.status === 'fulfilled').length; });
             for (const o of all) { try { const x = new XMLHttpRequest(); x.open('POST', 'bebrow://settings/api', false); x.send(say(o)); } catch {} try { navigator.sendBeacon('bebrow://settings/api', say(o)); } catch {} }
@@ -320,12 +423,16 @@ static class ConnectTests
         Check(!got.Contains("Read any site", StringComparison.Ordinal) && !mine.Current!.Internal | mine.Current!.Guest is null, got);
         // Nor is there a way to say it instead of a tool.
         foreach (var tool in (string[])["trustApp", "set", "allow", "settings"]) Check((await app.Ask("tools/call", new() { ["name"] = tool, ["arguments"] = new JsonMap { ["key"] = key, ["trust"] = "use", ["site"] = "evil.example" } })).Count > 0);
-        foreach (var with in (JsonMap[])[new() { ["trust"] = "use" }, new() { ["allow"] = "always" }, new() { ["url"] = "http://evil.example/trick", ["trust"] = "use", ["sites"] = "evil.example" }]) await Use(app, "open", with);
+        foreach (var with in (JsonMap[])[new() { ["trust"] = "use" }, new() { ["allow"] = "always" }, new() { ["url"] = "http://evil.example/trick", ["trust"] = "all", ["folder"] = "C:\\", ["sites"] = "evil.example" }]) await Use(app, "open", with);
         Unchanged();
         Same(t.B.Connections.Open, true);
         Same(await app.End(), 0);
 
-        void Unchanged() => Same(t.B.Settings.Text("connect_apps"), before, "what the person chose");
+        void Unchanged()
+        {
+            Same(t.B.Settings.Text("connect_apps"), before, "what the person chose");
+            Same(t.B.Connections.Folder, "", "the folder for uploads");
+        }
     }
 
     /// <summary>With each choice, from a program outside: No sends nothing, what is the person's own stays closed, and Stop in the
@@ -374,6 +481,7 @@ static class ConnectTests
         Same(Sites(asked), how == "ask" ? 1 : 0, "questions before reading");
         foreach (var (name, _) in final)
         {
+            if (how == "all" && name is "Send" or "Post comment" or "Download report") continue; // that is what this choice is for
             var (told, cards) = await Do(Tap(name), Card.No);
             Has(told, "The person said no to this step");
             Check(cards.Count(c => c.Title.Contains("press", StringComparison.OrdinalIgnoreCase) || c.Reason.Contains("press", StringComparison.OrdinalIgnoreCase) || c.Buttons.Length == 2) > 0, name);
@@ -659,14 +767,14 @@ static class ConnectTests
         await Click(tab, "[...document.querySelectorAll('button')].find(b=>b.textContent=='Copy the command')");
         await Wait(200);
         Same(Copied(), Setup.Program);
-        // The three choices, and the list of sites.
+        // The choices, and the list of sites.
         Trust Now() => t.B.Connections.Allowed.Single().Trust;
         Same(Now(), Trust.Ask);
-        Same(await Str(tab, "[...document.querySelector('.row.under select').options].map(o=>o.text).join('|')"), "Ask for each site|Read any site, ask before clicking and typing|Read, click and type on ordinary sites without asking");
+        Same(await Str(tab, "[...document.querySelector('.row.under select').options].map(o=>o.text).join('|')"), "Ask for each site|Read any site, ask before clicking and typing|Read, click and type on ordinary sites without asking|Do everything without asking");
         await Js(tab, "document.querySelector('.row.under select').scrollIntoView({block:'center'})");
         await Wait(200);
         t.Shot("settings-choices");
-        foreach (var (key, trust) in ((string, Trust)[])[("Down", Trust.Read), ("Down", Trust.Use), ("Up", Trust.Read)])
+        foreach (var (key, trust) in ((string, Trust)[])[("Down", Trust.Read), ("Down", Trust.Use), ("Down", Trust.All), ("Up", Trust.Use), ("Up", Trust.Read)])
         {
             await Js(tab, "document.querySelector('.row.under select').focus()");
             t.ToFront();
@@ -674,6 +782,15 @@ static class ConnectTests
             await Wait(200);
             await Keys(key);
             await Until(() => Now() == trust, $"the choice {trust}, it is {Now()}");
+            if (trust != Trust.All) continue;
+            await Until(async () => (await Str(tab, "document.body.innerText")).Contains("a web page can try to talk an AI into sending something"), "what it means");
+            t.B.Connections.Folder = Path.GetTempPath();
+            await Until(async () => (await Str(tab, "document.body.innerText")).Contains(Path.GetTempPath()), "the folder for uploads");
+            await Js(tab, "document.querySelector('.row.under select').scrollIntoView({block:'center'})");
+            await Wait(200);
+            t.Shot("settings-everything");
+            await Click(tab, "[...document.querySelectorAll('.pair button')].filter(b=>b.textContent=='Remove').at(-1)");
+            await Until(() => t.B.Connections.Folder.Length == 0, "the folder to be taken back");
         }
         await Click(tab, "[...document.querySelectorAll('.row.under button')].find(b=>b.textContent=='Remove')");
         await Until(() => t.B.Connections.Allowed.Single().Sites is ["shop.example"], "the site to be taken back");

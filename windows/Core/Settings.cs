@@ -94,6 +94,7 @@ public sealed class Settings
         // AI apps on this computer that may use Bebrow, and which ones the person said yes to
         ["connect_on"] = new(false),
         ["connect_apps"] = new(""),
+        ["connect_folder"] = new(""),
     };
 
     static readonly Dictionary<string, Type> SiteKeys = new()

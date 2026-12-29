@@ -17,10 +17,30 @@ public enum Leave
     Never,
 }
 
+/// <summary>Whether a question goes away when the person chose “Do everything without asking” for the app. Only what says so here
+/// does. Paying, deleting, agreeing, accounts, government sites and the rest say nothing and stay as they are.</summary>
+public enum Eased
+{
+    No,
+    /// <summary>Unless it is about money.</summary>
+    Plain,
+    /// <summary>A bare “OK” or “Yes”: unless what it answers is about money, deleting, an account or terms.</summary>
+    Answer,
+    /// <summary>“Accept”: only in a notice about cookies that has no button for saying no.</summary>
+    Notice,
+    /// <summary>The Enter key: unless the button that it stands for does one of those things.</summary>
+    Enter,
+}
+
 /// <summary>What is said about a step, and to whom.</summary>
 /// <param name="Reason">For the person, in one sentence.</param>
 /// <param name="Key">A yes that is needed once for each site on top of the one for using it, such as for buttons without a name.</param>
-public readonly record struct Ruling(Leave Leave, string Reason = "", Rules.Does Does = Rules.Does.Nothing, string Key = "");
+public readonly record struct Ruling(Leave Leave, string Reason = "", Rules.Does Does = Rules.Does.Nothing, string Key = "", Eased Eased = Eased.No);
+
+/// <summary>What a person sees around a control: the words of its dialog, its form or its part of the page.</summary>
+/// <param name="Sends">The buttons that the Enter key may stand for.</param>
+/// <param name="Sure">The page's code says which button that is.</param>
+public sealed record Around(string Text, string[] Sends, bool Sure);
 
 /// <summary>What an app may do with a page.</summary>
 public enum Access { Open, Official, Person, Closed }
@@ -69,7 +89,56 @@ public sealed class Guard(Rules rules)
         [Rules.Does.Agree] = "This may agree to something for you.", [Rules.Does.Account] = "Signing in and accounts are yours.", [Rules.Does.File] = "This may save or install a file.",
     };
 
-    static Ruling About(Rules.Does d) => new(d is Rules.Does.Buy or Rules.Does.Account ? Leave.Yours : Leave.Each, Words[d], d);
+    static Ruling About(Rules.Does d, Eased eased = Eased.No) => new(d is Rules.Does.Buy or Rules.Does.Account ? Leave.Yours : Leave.Each, Words[d], d, Eased: eased);
+
+    /// <summary>How far “Do everything without asking” goes for a button with this name.</summary>
+    /// <param name="also">What the page's code calls it besides: “Submit” can be “Place your order” there.</param>
+    /// <param name="box">A box to tick. “Call me back” beside one rings nobody up yet.</param>
+    Eased Ease(Rules.Does does, string name, string also = "", bool box = false) => does switch
+    {
+        _ when (!box && rules.Still(name)) || Amount(name) || rules.Has(name, Rules.Does.Delete) || rules.Has(also, Rules.Does.Delete) => Eased.No,
+        Rules.Does.File => Eased.Plain, // “Download the payment receipt” pays nothing
+        _ when rules.Has(name, Rules.Does.Buy) || rules.Has(name, Rules.Does.Account) || rules.Has(also, Rules.Does.Buy) || rules.Has(also, Rules.Does.Account) => Eased.No, // “Submit order”
+        Rules.Does.Send or Rules.Does.Nothing => Eased.Plain,
+        Rules.Does.Agree => rules.Answers(name) ? Eased.Answer : Eased.Notice,
+        _ => Eased.No,
+    };
+
+    /// <summary>Whether the person's “Do everything without asking” covers a step that would be asked about otherwise.</summary>
+    /// <param name="page">The page as it is now. Government sites, addresses at home and pages that ask for a password are not covered.</param>
+    public bool Covers(Ruling r, Outline page, Around around)
+    {
+        if (r.Eased == Eased.No || r.Leave is Leave.Yours or Leave.Never) return false;
+        if (ForPage(page).Access != Access.Open || Inward(Address.Host(page.Url))) return false;
+        if (r.Does != Rules.Does.File && (rules.PaysAt(page.Url) || rules.Pays(around.Text) || (Amount(around.Text) && rules.Totals(around.Text)))) return false;
+        if (r.Eased is Eased.Answer or Eased.Notice && rules.Cookies(around.Text)) return !around.Sends.Any(rules.Refuses);
+        if (r.Eased == Eased.Answer) return !rules.Weighs(around.Text);
+        if (r.Eased == Eased.Notice) return false;
+        if (r.Eased != Eased.Enter) return true;
+        // Where the page's code does not say what Enter does, a mail has “Discard” beside “Send”, and that is not what is meant.
+        var sends = !around.Sure && around.Sends.Any(b => rules.Of(b, false) == Rules.Does.Send);
+        return around.Sends.All(b => (rules.Of(b, false), rules.Answers(b)) switch
+        {
+            (Rules.Does.Buy or Rules.Does.Account, _) => false,
+            (Rules.Does.Delete, _) => sends,
+            (Rules.Does.Agree, var answer) => sends || (answer && !rules.Weighs(around.Text)),
+            _ => sends || Ease(Rules.Does.Send, b) != Eased.No,
+        });
+    }
+
+    /// <summary>A question of a page that only wants to be sure, such as “Send it now?”.</summary>
+    public bool Harmless(string question) => !Foreign(question) && !Amount(question) && !rules.Pays(question) && !rules.Weighs(question) && rules.Trick(question).Length == 0;
+
+    /// <summary>A sum of money, like “$25”, “25 €” or “Rs 500”.</summary>
+    public static bool Amount(string s)
+    {
+        for (var i = 0; i < s.Length; i++)
+            if (char.GetUnicodeCategory(s[i]) == System.Globalization.UnicodeCategory.CurrencySymbol && ((i + 1 < s.Length && char.IsDigit(s[i + 1])) || (i + 2 < s.Length && char.IsDigit(s[i + 2])) || (i > 0 && char.IsDigit(s[i - 1])) || (i > 1 && char.IsDigit(s[i - 2])))) return true;
+        var words = Rules.Words(s);
+        for (var i = 0; i < words.Count; i++)
+            if (words[i] is "rs" or "npr" or "inr" or "usd" or "eur" or "gbp" or "रु" or "रू" && ((i + 1 < words.Count && char.IsDigit(words[i + 1][0])) || (i > 0 && char.IsDigit(words[i - 1][0])))) return true;
+        return false;
+    }
 
     /// <summary>A click on this, on this page.</summary>
     /// <param name="wary">The page, or one before it, tried to give orders to the AI.</param>
@@ -81,24 +150,25 @@ public sealed class Guard(Rules rules)
         if (c.Kind == "file") return new(Leave.Yours, "Choosing a file is yours.", Rules.Does.File);
         if (c.Kind == "choice") return new(Leave.Never, "To pick from a list, use choose.");
         var link = c.Kind == "link";
-        if (c.Saves) return About(Rules.Does.File);
-        var does = rules.Of(c.Name, link);
-        if (does == 0) does = rules.Of(c.Also, link);
+        var name = c.Name;
+        var does = rules.Of(name, link);
+        if (does == 0 && rules.Of(c.Also, link) is not 0 and var also) (does, name) = (also, c.Also);
+        if (c.Saves) return About(Rules.Does.File, Ease(Rules.Does.File, name, c.Also));
         if (link)
         {
             var go = Go(c.Href, page.Url, wary);
             if (go.Leave == Leave.Never || does == 0 || (does == Rules.Does.Account && !rules.Acts(c.Href))) return go;
             // A link only opens a page, as a rule. Some do more, so the ones that say so are asked about.
-            return go.Leave == Leave.Each ? go : new(Leave.Each, Words[does] is var w && does is Rules.Does.Buy or Rules.Does.Account ? "" : w, does);
+            return go.Leave == Leave.Each ? go : new(Leave.Each, Words[does] is var w && does is Rules.Does.Buy or Rules.Does.Account ? "" : w, does, Eased: Ease(does, name, c.Also));
         }
-        if (does != 0) return About(does);
+        if (does != 0) return About(does, Ease(does, name, c.Also, c.Kind == "check"));
         if (c.Kind == "jump") return new(Leave.Free);
         if (access == Access.Person || c.Personal) return new(Leave.Yours, access == Access.Person ? "This page asks for a password or a code. Signing in is yours." : "This form asks for a password, a card or a code, so sending it is yours.", Rules.Does.Account);
         if (access == Access.Official) return new(Leave.Each, why);
-        if (c.Submits && c.Form == "post") return new(Leave.Each, "This sends a form.", Rules.Does.Send);
+        if (c.Submits && c.Form == "post") return new(Leave.Each, "This sends a form.", Rules.Does.Send, Eased: Ease(Rules.Does.Send, name, c.Also));
         if (wary) return new(Leave.Each);
-        if (rules.EachTime(c.Name)) return new(Leave.Each, "Other people may notice this, or it may change something for good.");
-        if (c.Name.Length == 0) return new(Leave.Site, "The page does not say what this does.", Key: "nameless");
+        if (rules.EachTime(c.Name)) return new(Leave.Each, "Other people may notice this, or it may change something for good.", Eased: Ease(Rules.Does.Nothing, name, c.Also, c.Kind == "check"));
+        if (c.Name.Length == 0) return new(Leave.Site, "The page does not say what this does.", Key: "nameless", Eased: Ease(Rules.Does.Nothing, "", c.Also));
         if (!rules.Knows(page.Language) || Foreign(c.Name)) return new(Leave.Site, "Bebrow does not know this language well enough to tell which buttons send, buy or delete.", Key: "language");
         return new(Leave.Site);
     }
@@ -110,7 +180,7 @@ public sealed class Guard(Rules rules)
         if (!p.IsWeb || p.Host.Length == 0) return new(Leave.Never, "Only web pages can be opened, with addresses that begin with http:// or https://.");
         if (ForAddress(url) is (Access.Closed, var why)) return new(Leave.Never, why);
         if (Inward(p.Host) && Address.Split(from) is { IsWeb: true, Host: var here } && !Inward(here)) return new(Leave.Never, "A page from outside must not lead to an address on this computer or its own network.");
-        if (rules.Acts(url)) return new(Leave.Each, "Opening this address may already do something.");
+        if (rules.Acts(url)) return new(Leave.Each, "Opening this address may already do something.", Eased: rules.OnlyFetches(url) ? Eased.Plain : Eased.No);
         return new(wary ? Leave.Each : Leave.Free);
     }
 
@@ -134,7 +204,24 @@ public sealed class Guard(Rules rules)
     {
         if (c.Personal || ForPage(page).Access == Access.Person) return new(Leave.Yours, "Enter would send a form with a password, a card or a code, so that is yours.", Rules.Does.Account);
         if (c.Type == "search" || (c.Form == "get" && c.Alone) || (c.Picks && c.Type != "long")) return new(Leave.Free);
-        return new(Leave.Each, "Enter may send this.", Rules.Does.Send);
+        return new(Leave.Each, "Enter may send this.", Rules.Does.Send, Eased: Eased.Enter);
+    }
+
+    /// <summary>Giving files to this field, or to the window that this button opens.</summary>
+    public Ruling Upload(Control c, Outline page, bool wary)
+    {
+        var (access, why) = ForPage(page);
+        if (access is Access.Closed) return new(Leave.Never, why);
+        if (c.Disabled) return new(Leave.Never, "It is switched off on the page.");
+        if (c.Kind != "file")
+        {
+            if (c.Kind is not ("button" or "thing" or "check")) return new(Leave.Never, "That does not take a file. Name the field for the file, or the button that opens the window for choosing one.");
+            var press = Click(c, page, wary);
+            if (press.Leave == Leave.Never) return press;
+            if (press.Leave == Leave.Yours || press.Does is Rules.Does.Delete or Rules.Does.Agree) return new(Leave.Never, "That button is not for choosing a file.");
+        }
+        if (access == Access.Person || c.Personal) return new(Leave.Yours, "This page asks for a password, a card or a code, so choosing a file here is yours.", Rules.Does.File);
+        return new(Leave.Each, access == Access.Official ? why : "The site gets the whole file.", Rules.Does.File, Eased: Eased.Plain);
     }
 
     public Ruling Choose(Control c, Outline page, bool wary)
@@ -145,6 +232,7 @@ public sealed class Guard(Rules rules)
         return new(wary ? Leave.Each : Leave.Site);
     }
 
+    static readonly HashSet<string> Editing = ["Ctrl+A", "Ctrl+B", "Ctrl+C", "Ctrl+I", "Ctrl+S", "Ctrl+U", "Ctrl+V", "Ctrl+X", "Ctrl+Y", "Ctrl+Z"];
     static readonly HashSet<string> Moving = ["Escape", "Tab", "Shift+Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"];
 
     /// <summary>Pressing a key. Many sites have shortcuts of one letter that send or delete.</summary>
@@ -156,7 +244,8 @@ public sealed class Guard(Rules rules)
         if (key == "Enter" && on is { Kind: "field" }) return Enter(on, page) is { Leave: Leave.Free } ? new(wary ? Leave.Each : Leave.Site) : Enter(on, page);
         if (key is "Enter" or "Space" && on is not null) return Click(on, page, wary);
         if (key is "Backspace" or "Delete" && on is { Kind: "field" }) return new(wary ? Leave.Each : Leave.Site);
-        return new(Leave.Each, "A key can be a shortcut for anything on this page.");
+        if (key.EndsWith("+Enter", StringComparison.Ordinal) && on is { Kind: "field" }) return Enter(on, page) is { Leave: Leave.Yours } yours ? yours : new(Leave.Each, "Enter may send this.", Rules.Does.Send, Eased: Eased.Enter);
+        return new(Leave.Each, "A key can be a shortcut for anything on this page.", Eased: on is { Kind: "field" } && (key.Length == 1 || Editing.Contains(key)) ? Eased.Plain : Eased.No);
     }
 
     /// <summary>An address that carries nothing out: no words after a question mark, nothing long.</summary>

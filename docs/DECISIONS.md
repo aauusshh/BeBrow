@@ -90,7 +90,7 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **A program on this computer, no server.** Some apps, like the websites of ChatGPT and Gemini, take only servers on the internet. That would mean a way from the internet into a browser with all your sign-ins, so it is not built.
 
-**Two ways in that do the same.** The extension for the Claude app is a small program for Node, which that app brings along, so installing it is one press. Other apps start `Bebrow.exe --mcp`, because not everybody has Node. Both only pass lines on. Everything that counts, reading, clicking, rules and questions, is in Bebrow, so an old extension cannot get around a new rule.
+**Two ways in that do the same.** The extension for the Claude app is a small program for Node, which that app brings along, so installing it is one press. Other apps start `Bebrow.exe --mcp`, because not everybody has Node. Both only pass lines on. Everything that counts, reading, clicking, rules and questions, is in Bebrow, so an old extension cannot get around a new rule. It also takes the list of tools from the Bebrow that is installed, because Bebrow updates itself and an extension stays as it was put in.
 
 **The mark of the maker counts, not the name.** An app may call itself anything. Bebrow looks at the program at the other end of the pipe and goes up past Node and command lines to the one that started it.
 
@@ -98,9 +98,21 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **Nothing visible is left out to save tokens.** At first a link that stood just above was not repeated, and the menus of a site were said only once. On a Wikipedia page that made "the second largest city after Kathmandu" into "after ,", which is worse than a long answer. Now every word that a person can see is in the text, checked against what the engine shows on real sites (`windows/Tests/Connect/RealSites.cs`). Space is saved only by writing menus closer together, by parts for long pages and by looking for one fact.
 
-**Everyday steps ask once per site, others each time, some never.** If everything asked, people would stop reading the questions. If nothing asked, one page with hidden orders could send your mail. The line is drawn where something leaves your hands. Ads and shops do not get the last press either: paying is marked on the page and done by you.
+**Everyday steps ask once per site, others each time, some never.** If everything asked, people would stop reading the questions. If nothing asked, one page with hidden orders could send your mail. That is how it is at first. The line is drawn where something leaves your hands. Ads and shops do not get the last press either: paying is marked on the page and done by you.
 
 **How often the everyday steps ask is the person's choice, for each app.** Asking for each site stays the first setting. Whoever finds that too much can let an app read everywhere, or also click and type on ordinary sites, or always allow single sites. None of it touches the questions about sending and deleting, government sites, the network at home and pages with hidden orders. The choices lie in the settings, and only Bebrow's own page can change them.
+
+**A fourth choice asks nothing, and still leaves some things out.** Whoever has an app fill in ten forms does not want ten questions. "Do everything without asking" lets it send, post, upload and download on ordinary sites. It is off at first, because the words then leave unseen, and set for one app at a time. Paying, passwords, accounts and deleting stay as they were: those cannot be taken back, and a page can talk an AI into them. The same goes for agreeing to terms, installing, booking and calling, and for government sites and the network at home.
+
+**What stands around a button counts then.** "Submit" sends a question to a shop on one page and an order on another, and "Yes" can answer anything. So with this choice Bebrow reads the dialog or the form around the button. Words about paying, deleting, accounts or terms bring the question back. Enter counts as the button it stands for. Two small things pass that would only be tiresome: a notice about cookies that has no button for saying no, and a page's own "Send it now?".
+
+**Small print beside a button is not looked at.** "By sending you agree to our terms" stands under nearly every form. If it asked each time, the choice would be worth nothing. A box or a button that itself says "I agree" does ask.
+
+**Uploads come out of one folder.** An app that could name any file could be talked into sending your letters. So it names a file, never a place, and Bebrow looks the name up in the list of one folder that you chose. Folders inside it and links do not count.
+
+**A program is asked about whatever was chosen,** before it is on the disk. It is the one kind of file that does something when it is opened.
+
+**The tool that clicks is marked as one that can delete.** The mark lets the Claude app look twice. Without it there would be fewer questions there, but it is true, so it stays.
 
 **A click is never repeated.** Bebrow waits until a button stands still and the mouse is really on it, and only then presses, once. If the page moved it away before, it looks for it once more. If something was pressed and the page did not answer, the app is told so instead of a second press, because that could send a form twice.
 

@@ -86,6 +86,26 @@ partial class Scene
                 Check(closed.Flag("isError") && ((JsonMap)closed.List("content")[0]!).Text("text").Contains("Ask the person to open Bebrow"));
                 Same(await app.End(), 0);
             }
+            // Bebrow ended without tidying up: its door is written down, and nobody is behind it. The program lives on and says so.
+            File.WriteAllText(Path.Combine(folder, "left.json"), Door.New(Path.Combine(folder, "nobody-")).Write());
+            using (var app = new McpApp(program, args, Path.Combine(folder, "left.json")))
+            {
+                await app.Ask("initialize", new() { ["protocolVersion"] = "2025-06-18" });
+                for (var i = 0; i < 2; i++) Has(Json.Write(await app.Ask("tools/call", new() { ["name"] = "read", ["arguments"] = new JsonMap() })), "Ask the person to open Bebrow");
+                Same(await app.End(), 0);
+            }
+            // Bebrow was updated and the extension was not: Bebrow's list counts. A damaged one does not.
+            if (program == "node")
+                foreach (var (text, name) in new[] { ("{\"instructions\":\"Newer words\",\"tools\":[{\"name\":\"newer\",\"inputSchema\":{\"type\":\"object\"}}]}", "newer"), ("{\"instructions\":\"Newer words\",\"tools\":[{\"name\"", "open"), ("{\"tools\":[]}", "open") })
+                {
+                    File.WriteAllText(Path.Combine(folder, "connect-tools.json"), text);
+                    using var app = new McpApp(program, args, Path.Combine(folder, "nothing.json"));
+                    var hi = (await app.Ask("initialize", new() { ["protocolVersion"] = "2025-06-18" })).Map("result")!;
+                    Same(hi.Text("instructions") == "Newer words", name == "newer");
+                    Same(((JsonMap)(await app.Ask("tools/list")).Map("result")!.List("tools")[0]!).Text("name"), name);
+                    Same(await app.End(), 0);
+                    File.Delete(Path.Combine(folder, "connect-tools.json"));
+                }
             // Bebrow is starting, or has just closed and opens again: the step waits a little, and the connection stays the same.
             using (var app = new McpApp(program, args, Path.Combine(folder, "connect.json")))
             {

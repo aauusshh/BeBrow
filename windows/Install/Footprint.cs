@@ -29,7 +29,7 @@ public static class Footprint
         @"session\session.json", @"session\backup-*.json", @"session\running",
         @"filters\*-??????????????.list", @"filters\own-????????????????.list", @"filters\easylist.json", @"filters\easyprivacy.json", @"filters\cookies.json",
         @"update\BebrowSetup.exe", @"update\state.json", @"update\*.tmp", @"extensions\add.txt", @"extensions\places.json", @"extensions\off.json", @"extensions\pins.json", @"extensions\sources.json", @"extensions\*.tmp", @"extensions\*\", @"engine\EBWebView\",
-        "connect.json", "Bebrow.mcpb",
+        "connect.json", "connect-tools.json", "Bebrow.mcpb",
         "*.tmp", @"session\*.tmp", @"filters\*.tmp",
     ];
 

@@ -13,7 +13,8 @@ public sealed class Rules
 
     readonly Dictionary<string, Does> _kinds = new(StringComparer.Ordinal);
     readonly List<(string Text, Does Kind)> _phrases = [], _joined = [];
-    readonly HashSet<string> _harmless, _each, _links, _languages, _bankWords, _notBanks, _official, _cardFrames, _searches, _code, _notCode;
+    readonly HashSet<string> _harmless, _each, _links, _languages, _bankWords, _notBanks, _official, _cardFrames, _searches, _code, _notCode, _still, _answers, _terms, _fetches, _payPages, _refuses, _totals;
+    readonly string[] _pays;
     readonly Dictionary<string, Shut> _closed = new(StringComparer.Ordinal);
     readonly List<string[][]> _tricks = [];
     readonly string[] _tricksJoined, _away, _checks;
@@ -31,6 +32,9 @@ public sealed class Rules
         HashSet<string> Set(string key) => new(Split(d.Text(key)), StringComparer.Ordinal);
         (_each, _links, _languages, _bankWords, _notBanks) = (Set("each_time"), Set("link_words"), Set("languages"), Set("bank_words"), Set("not_banks"));
         (_official, _cardFrames, _searches, _code, _notCode) = (Set("official"), Set("card_frames"), Set("searches"), Set("code_words"), Set("not_code_words"));
+        (_still, _answers, _terms, _fetches, _payPages) = (Set("still_asked"), Set("answers"), Set("terms"), Set("fetching_links"), Set("pay_pages"));
+        (_refuses, _totals) = (Set("refuses"), Set("totals"));
+        _pays = [.. d.List("pays").OfType<string>()];
         foreach (var t in d.List("tricks").OfType<string>()) _tricks.Add([.. t.Split(" ... ").Select(g => g.Split('|'))]);
         _checks = [.. d.List("checks").OfType<string>()];
         _away = [.. d.List("away").OfType<string>().Select(p => p + " ")];
@@ -112,6 +116,55 @@ public sealed class Rules
 
     /// <summary>Steps that other people notice or that change something for good. They are asked about one by one.</summary>
     public bool EachTime(string label) => !_harmless.Contains(string.Join(' ', Words(label, 12))) && Words(label, 12).Any(_each.Contains);
+
+    // -- what “Do everything without asking” leaves out ----------------------------------------------------------------------------
+
+    static bool Among(HashSet<string> some, List<string> words, string text) => words.Any(some.Contains) || some.Any(s => Unspaced(s[0]) && text.Contains(s, StringComparison.Ordinal));
+
+    /// <summary>Whether a name has a word of this kind anywhere, like the second one of “Submit order”.</summary>
+    public bool Has(string label, Does kind)
+    {
+        var words = Words(label, 40);
+        var text = $" {string.Join(' ', words)} ";
+        return words.Any(w => _kinds.GetValueOrDefault(w) == kind) || _phrases.Any(p => p.Kind == kind && text.Contains($" {p.Text} ", StringComparison.Ordinal)) || _joined.Any(j => j.Kind == kind && label.Contains(j.Text, StringComparison.Ordinal));
+    }
+
+    /// <summary>Steps that are asked about whatever the person chose: they hand something over, book it, ring somebody up, or install something.</summary>
+    public bool Still(string label) => Among(_still, Words(label, 12), label);
+
+    /// <summary>A button that only answers what stands above it: OK, Yes, Confirm.</summary>
+    public bool Answers(string label) => Words(label, 6) is { Count: > 0 } words && (words.All(w => _answers.Contains(w) || !_kinds.ContainsKey(w)) && Among(_answers, words, label) || string.Join(' ', words) is "got it" or "i understand");
+
+    /// <summary>Words about paying, such as “payment method” or “order total”. A single “order” or “price” is no sign of it.</summary>
+    public bool Pays(string text)
+    {
+        var said = $" {string.Join(' ', Words(text))} ";
+        return _pays.Any(p => Unspaced(p[0]) ? text.Contains(p, StringComparison.Ordinal) : said.Contains($" {p} ", StringComparison.Ordinal));
+    }
+
+    /// <summary>A short notice about cookies. A long text with the word in it is something else.</summary>
+    public bool Cookies(string text) => text.Length < 1500 && Words(text).Any(w => w is "cookie" or "cookies" or "çerez" or "çerezler" or "çerezleri" or "कुकी" or "कुकीज" or "куки") || text.Length < 700 && (text.Contains("クッキー", StringComparison.Ordinal) || text.Contains("쿠키", StringComparison.Ordinal));
+    /// <summary>A button for saying no to them, or for choosing.</summary>
+    public bool Refuses(string label) => Among(_refuses, Words(label, 8), label);
+
+    /// <summary>A sum at the end of an order. Counts together with an amount of money.</summary>
+    public bool Totals(string text) => Among(_totals, Words(text), text);
+
+    static IEnumerable<string> Parts(string url) => Address.Split(url).Rest.ToLowerInvariant().Split(['/', '?', '&', '=', '.', '_', '-', '#', ';', ':', '+'], StringSplitOptions.RemoveEmptyEntries);
+    /// <summary>An address like …/checkout or …/payment.</summary>
+    public bool PaysAt(string url) => Address.Split(url).Host.Split('.').Concat(Parts(url)).Any(_payPages.Contains);
+
+    /// <summary>Whether what a bare “Yes” answers is about deleting, an account or terms.</summary>
+    public bool Weighs(string text)
+    {
+        var words = Words(text);
+        return words.Any(w => _terms.Contains(w) || _kinds.GetValueOrDefault(w) is Does.Delete or Does.Account or Does.Buy || (_kinds.GetValueOrDefault(w) == Does.Agree && !_answers.Contains(w))) || _terms.Any(t => Unspaced(t[0]) && text.Contains(t, StringComparison.Ordinal))
+            || _joined.Any(j => j.Kind is Does.Delete or Does.Account or Does.Buy && text.Contains(j.Text, StringComparison.Ordinal))
+            || _phrases.Any(p => p.Kind is Does.Delete or Does.Account or Does.Buy && $" {string.Join(' ', words)} ".Contains($" {p.Text} ", StringComparison.Ordinal));
+    }
+
+    /// <summary>An address that acts, but only by handing over a file.</summary>
+    public bool OnlyFetches(string url) => Address.Split(url).Rest.ToLowerInvariant().Split(['/', '?', '&', '=', '.', '_', '#', ';', ':', '+'], StringSplitOptions.RemoveEmptyEntries).All(p => !_links.Contains(p) || _fetches.Contains(p));
 
     /// <summary>Whether the word lists know the language of a page.</summary>
     public bool Knows(string language) => language.Length == 0 || _languages.Contains(language.Split('-', '_')[0].ToLowerInvariant());
