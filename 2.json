@@ -1,0 +1,1 @@
+[{"tool": "open", "with": {"url": "https://en.wikipedia.org/wiki/Pokhara", "find": "second largest city"}}, {"tool": "act", "with": {"steps": [{"click": "Text Large"}]}}, {"tool": "act", "with": {"steps": [{"type": "Phewa Lake", "in": "Search Wikipedia", "enter": true}], "find": "Max. depth"}}, {"tool": "open", "with": {"url": "back", "find": "Max. depth"}}]
