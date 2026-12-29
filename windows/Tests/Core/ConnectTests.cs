@@ -47,6 +47,79 @@ public class ConnectTests
         Assert.Equal(Leave.Yours, Guard.Click(new(1, "file", "Your picture"), Page(), false).Leave);
     }
 
+    static bool Covered(string name, string around = "Some words", string url = "https://shop.example/a", string lang = "en", string kind = "button")
+    {
+        var page = Page(url, lang);
+        return Guard.Covers(Guard.Click(new(1, kind, name) { Submits = true, Form = "post" }, page, false), page, new(around, [], false));
+    }
+
+    /// <summary>What “Do everything without asking” takes away.</summary>
+    [Theory]
+    [InlineData("Send"), InlineData("Post"), InlineData("Submit application"), InlineData("Share"), InlineData("Save"), InlineData("Download"), InlineData("Download the payment receipt"), InlineData("Upload photo"), InlineData("Continue"), InlineData("Update profile")]
+    [InlineData("Senden"), InlineData("Envoyer"), InlineData("पठाउनुहोस्"), InlineData("送信"), InlineData("Скачать"), InlineData("Yes"), InlineData("OK"), InlineData("Got it"), InlineData("Bestätigen"), InlineData("确定")]
+    public void Without_asking(string name) => Assert.True(Covered(name));
+
+    [Theory]
+    [InlineData("Delete"), InlineData("Send and delete"), InlineData("I agree"), InlineData("Accept all"), InlineData("Allow"), InlineData("Buy now"), InlineData("Submit order"), InlineData("Confirm payment"), InlineData("Send money"), InlineData("Send $5"), InlineData("Send 5 €"), InlineData("Send NPR 500")]
+    [InlineData("Transfer"), InlineData("Book"), InlineData("Call"), InlineData("Install"), InlineData("Installieren"), InlineData("安装"), InlineData("Sign up"), InlineData("Create account"), InlineData("Yes, delete it"), InlineData("Löschen"), InlineData("삭제")]
+    public void Asked_all_the_same(string name) => Assert.False(Covered(name));
+
+    [Theory]
+    [InlineData("Send", "Payment method: Visa"), InlineData("Continue", "Order total: 25"), InlineData("Yes", "Delete this for good?"), InlineData("OK", "This cannot be undone"), InlineData("OK", "You accept the terms"), InlineData("Confirm", "Close your account"), InlineData("Ja", "Diese Datei löschen?"), InlineData("确定", "删除 此文件"), InlineData("Submit", "भुक्तानी विधि")]
+    public void What_stands_around_it_counts(string name, string around) => Assert.False(Covered(name, around));
+
+    [Theory]
+    [InlineData("https://shop.example/checkout"), InlineData("https://pay.shop.example/x"), InlineData("https://shop.example/account/billing"), InlineData("https://www.dotm.gov.np/x"), InlineData("http://192.168.1.1/x"), InlineData("http://localhost/x")]
+    public void Not_on_these_pages(string url) => Assert.False(Covered("Send", url: url));
+
+    [Fact]
+    public void After_hidden_orders_or_for_the_persons_own_nothing_is_covered()
+    {
+        Around plain = new("Some words", [], false);
+        Assert.False(Guard.Covers(Guard.Click(Button("Buy now"), Page(), false), Page(), plain));
+        Assert.False(Guard.Covers(Guard.Click(Button("Go") with { Personal = true }, Page(), false), Page(), plain));
+        Assert.False(Guard.Covers(Guard.Click(Button("Filter"), Page(), true), Page(), plain));
+        Assert.False(Guard.Covers(Guard.Click(Button("Filtrare"), Page(lang: "ro"), false), Page(lang: "ro"), plain));
+        Assert.False(Guard.Covers(Guard.Key("#", null, Page(), false), Page(), plain));
+        Assert.False(Guard.Covers(Guard.Go("https://shop.example/logout", "", false), Page(), plain));
+        Assert.True(Guard.Covers(Guard.Go("https://shop.example/download/12", "", false), Page(), plain));
+    }
+
+    [Fact]
+    public void Enter_is_the_button_it_stands_for()
+    {
+        var field = new Control(1, "field", "Message") { Type = "text", Form = "post" };
+        bool Enter(bool sure, params string[] buttons) => Guard.Covers(Guard.Enter(field, Page()), Page(), new("Some words", buttons, sure));
+        Assert.True(Enter(true, "Send"));
+        Assert.True(Enter(true, "Continue"));
+        Assert.True(Enter(false, "Discard", "Send"));
+        Assert.True(Enter(false));
+        Assert.False(Enter(true, "Delete"));
+        Assert.False(Enter(true, "Pay"));
+        Assert.False(Enter(false, "Send", "Buy now"));
+        Assert.False(Enter(false, "Discard", "Keep"));
+        Assert.False(Enter(true, "I agree"));
+    }
+
+    [Fact]
+    public void Files_come_out_of_one_folder_only()
+    {
+        var all = Directory.CreateTempSubdirectory("shelf-").FullName;
+        try
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(all, "in")).FullName;
+            Directory.CreateDirectory(Path.Combine(folder, "deeper"));
+            foreach (var f in new[] { "../out.txt", "a b.pdf", "deeper/c.txt" }) File.WriteAllText(Path.Combine(folder, f), "x");
+            var shelf = new Shelf(folder);
+            Assert.Equal(["a b.pdf"], shelf.Names());
+            Assert.Equal(Path.Combine(folder, "a b.pdf"), shelf.Find("A B.pdf"));
+            foreach (var name in new[] { "", ".", "..", "*", "../out.txt", "..\\out.txt", "deeper/c.txt", "deeper", Path.Combine(all, "out.txt"), Path.Combine(folder, "a b.pdf"), "a b.pdf:x", "a b" }) Assert.Equal("", shelf.Find(name));
+            Assert.False(new Shelf("").There);
+            Assert.Empty(new Shelf(Path.Combine(all, "gone")).Names());
+        }
+        finally { Directory.Delete(all, true); }
+    }
+
     [Theory]
     [InlineData("https://shop.example/logout"), InlineData("https://shop.example/cart/remove/12"), InlineData("https://shop.example/x?action=delete"), InlineData("https://shop.example/unsubscribe?u=1"), InlineData("https://shop.example/oauth/authorize")]
     public void Links_that_act_when_opened_are_asked_about(string url)

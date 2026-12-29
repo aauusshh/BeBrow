@@ -95,6 +95,9 @@ sealed class InternalPages(Browser b)
             case "connect": return b.Connections.State();
             case "forgetApp": Later.Run(() => b.Connections.Forget(ask.Text("key"))); return Fine;
             case "trustApp": Later.Run(() => b.Connections.Let(ask.Text("key"), ask.Text("trust"))); return Fine;
+            case "appFolder":
+                Later.Run(() => { if (ask.Flag("none")) b.Connections.Folder = ""; else b.Connections.ChooseFolder(w.Hwnd); });
+                return Fine;
             case "forgetAppSite": Later.Run(() => b.Connections.ForgetSite(ask.Text("key"), ask.Text("site"))); return Fine;
             case "copyForApp": Win.Copy(w.Hwnd, ask.Text("what") == "command" ? Setup.Program : Setup.Entry); return Fine;
             case "addToApp":

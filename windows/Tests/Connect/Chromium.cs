@@ -16,6 +16,9 @@ sealed class Chromium : IDisposable
     readonly string _folder;
     int _next, _tab;
     public List<ChromiumTab> Tabs { get; } = [];
+    public string Downloads => Path.Combine(_folder, "downloads");
+    /// <summary>Files that pages saved, by the browser's own number.</summary>
+    public ConcurrentDictionary<string, Saved> Files { get; } = new();
 
     Chromium(Process p, string folder) => (_p, _folder) = (p, folder);
 
@@ -37,6 +40,7 @@ sealed class Chromium : IDisposable
         await c._socket.ConnectAsync(new Uri(line["DevTools listening on ".Length..].Trim()), default);
         _ = c.Listen();
         await c.Send("Target.setDiscoverTargets", new() { ["discover"] = true });
+        await c.Send("Browser.setDownloadBehavior", new() { ["behavior"] = "allow", ["downloadPath"] = c.Downloads, ["eventsEnabled"] = true });
         return c;
     }
 
@@ -59,6 +63,16 @@ sealed class Chromium : IDisposable
                 // A page opened a window: Bebrow would show it as a tab.
                 if (a.Text("method") == "Target.targetCreated" && with.Map("targetInfo") is { } i && i.Text("type") == "page" && i.Text("openerId").Length > 0) { _ = Attach(i.Text("targetId"), i.Text("url")); continue; }
                 if (a.Text("method") == "Target.targetDestroyed") { lock (Tabs) if (Tabs.Find(x => x.Target == with.Text("targetId")) is { } dead) { dead.Gone = true; Tabs.Remove(dead); } continue; }
+                if (a.Text("method") == "Browser.downloadWillBegin")
+                {
+                    // As in Bebrow, a file that comes out of a step is let through only when it may.
+                    bool stop;
+                    lock (Tabs) stop = Tabs.Find(x => x.Frame == with.Text("frameId")) is { Acting: true, Saving: false } t && t.Refuse("a download");
+                    if (stop) _ = Send("Browser.cancelDownload", new() { ["guid"] = with.Text("guid") });
+                    else Files[with.Text("guid")] = new(with.Text("suggestedFilename"), "", true, false);
+                    continue;
+                }
+                if (a.Text("method") == "Browser.downloadProgress") { if (with.Text("state") != "inProgress" && Files.TryGetValue(with.Text("guid"), out var f)) Files[with.Text("guid")] = f with { Busy = false, There = with.Text("state") == "completed", Progress = Address.Bytes((long)with.Number("receivedBytes")) }; continue; }
                 ChromiumTab? tab;
                 lock (Tabs) tab = Tabs.Find(x => x.Session == a.Text("sessionId"));
                 tab?.Happened(a.Text("method"), with);
@@ -119,7 +133,17 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
     public bool Loading { get; private set; }
     public bool Gone { get; set; }
     public bool Acting { get; set; }
-    public string Refused() => "";
+    public bool Saving { get; set; }
+    readonly List<string> _refused = [];
+    public bool Refuse(string what) { _refused.Add(what); return true; }
+    public string Refused() { var all = string.Join(" and ", _refused); _refused.Clear(); return all; }
+    readonly Dictionary<string, TaskCompletionSource<string>> _next = [];
+    public async Task<string> Next(string method, CancellationToken stop)
+    {
+        var t = _next[method] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var end = stop.Register(() => t.TrySetResult(""));
+        return await t.Task;
+    }
     bool _stays;
     readonly List<string> _heard = [];
     public bool Stays() { var stays = _stays; _stays = false; return stays; }
@@ -132,6 +156,7 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
 
     public void Happened(string what, JsonMap with)
     {
+        if (_next.TryGetValue(what, out var waits)) waits.TrySetResult(Json.Write(with));
         switch (what)
         {
             case "Page.frameNavigated" when with.Map("frame") is { } f && !f.ContainsKey("parentId"): Url = f.Text("url") + f.Text("urlFragment"); Trouble = f.Text("unreachableUrl").Length > 0 ? "This page could not be reached." : ""; break;
@@ -154,6 +179,12 @@ sealed class ChromiumRoom(Chromium browser) : Stage
 {
     readonly List<int> _taken = [];
     ITab? _front;
+
+    public override IReadOnlyList<Saved> Files => [.. browser.Files.Values];
+    public override void Told() { foreach (var (id, f) in browser.Files) if (!f.Busy) browser.Files.TryRemove(id, out _); }
+    // A plain Chromium does not let a download wait, so this part is played in Bebrow's own window only.
+    public override string Waiting => "";
+    public override void Save(bool yes) { }
 
     public override IReadOnlyList<ITab> Tabs { get { lock (browser.Tabs) return [.. browser.Tabs.Where(t => t != Person || _taken.Contains(t.Id))]; } }
     public override ITab? Current => _front is { Gone: false } ? _front : Tabs.LastOrDefault();

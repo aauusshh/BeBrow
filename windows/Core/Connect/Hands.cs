@@ -18,6 +18,10 @@ public interface IPage
     bool Turn(string way);
     /// <summary>While the app acts, a page gets no downloads, no permissions and no other programs out of it.</summary>
     bool Acting { get; set; }
+    /// <summary>With <see cref="Acting"/>: a file that the page saves now is let through, because the person said that it may.</summary>
+    bool Saving { get; set; }
+    /// <summary>What the engine says the next time this happens in the tab. "" when that is not waited for any more.</summary>
+    Task<string> Next(string method, CancellationToken stop);
     /// <summary>What was refused since the last call, in words, or "".</summary>
     string Refused();
     /// <summary>The page would lose something typed in it, so Bebrow did not leave it for the app. Asked once.</summary>
@@ -226,6 +230,50 @@ public sealed class Hands(IPage page, string script, Rules rules)
             ["clip"] = new JsonMap { ["x"] = v.Number("x") + v.Number("sx"), ["y"] = v.Number("y") + v.Number("sy"), ["width"] = w, ["height"] = h, ["scale"] = scale / dense },
         })) as JsonMap;
         return (a?.Text("data") ?? "", scale, v.Number("x"), v.Number("y"), (int)Math.Round(w * scale), (int)Math.Round(h * scale));
+    }
+
+    /// <summary>What a person sees around a control. See <see cref="Guard.Covers"/>.</summary>
+    public async Task<Around> Around(int r) => await Ask($"eyes.around({r})") is JsonMap m ? new(Guard.Plain(m.Text("t")), [.. m.List("b").OfType<string>().Select(Guard.Plain)], m.Flag("sure")) : new("", [], false);
+
+    // -- files ---------------------------------------------------------------------------------------------------------------
+
+    /// <summary>Does a step after which the page may ask for a file. No window opens for that, but the engine's number of the field
+    /// comes back, and whether it takes several. 0 when the page asked for none.</summary>
+    /// <param name="wait">How many milliseconds the page has for it once the step is done.</param>
+    public async Task<(int Field, bool Several)> Choosing(Func<Task> step, int wait)
+    {
+        await page.Command("Page.enable", []);
+        await page.Command("Page.setInterceptFileChooserDialog", new() { ["enabled"] = true });
+        using var over = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var asks = page.Next("Page.fileChooserOpened", over.Token);
+        try
+        {
+            await step();
+            if (!asks.IsCompleted) await Task.WhenAny(asks, Task.Delay(wait, stop));
+            return asks.IsCompleted && Json.TryParse(await asks) is JsonMap m ? ((int)m.Number("backendNodeId"), m.Text("mode") == "selectMultiple") : (0, false);
+        }
+        finally
+        {
+            over.Cancel();
+            if (!page.Gone) await page.Command("Page.setInterceptFileChooserDialog", new() { ["enabled"] = false });
+        }
+    }
+
+    static JsonList List(IEnumerable<string> paths) { var l = new JsonList(); l.AddRange(paths); return l; }
+
+    /// <summary>Gives files to the field the page asked for.</summary>
+    public async Task<bool> Give(int field, IEnumerable<string> paths) => (await page.Command("DOM.setFileInputFiles", new() { ["files"] = List(paths), ["backendNodeId"] = (double)field })).Length > 0;
+
+    /// <summary>Gives files to a field on the page. Says "" or why not.</summary>
+    public async Task<string> Fill(int r, string[] paths)
+    {
+        if (await Ask($"eyes.takes({r})") is not string takes) return "The field is gone.";
+        if (takes == "folder") return "That field takes a whole folder, and Bebrow gives single files only.";
+        if (takes == "one" && paths.Length > 1) return "That field takes one file only.";
+        // The files go to the element itself, so it is asked for as it is and not as a value.
+        var a = Json.TryParse(await page.Command("Runtime.evaluate", new() { ["expression"] = $"eyes.element({r})", ["contextId"] = _world })) as JsonMap;
+        if (a?.Map("result")?.Text("objectId") is not { Length: > 0 } id) return "The field is gone.";
+        return (await page.Command("DOM.setFileInputFiles", new() { ["files"] = List(paths), ["objectId"] = id })).Length > 0 ? "" : "The field did not take the file.";
     }
 
     /// <summary>Waits until the page has loaded and stopped changing, or until patience runs out. A page whose text is still

@@ -316,6 +316,7 @@
       if (hint && !v && !c.n.toLowerCase().includes(hint.toLowerCase())) c.hint = cut(hint, 200);
       if (c.t === 'range' && (attr(e, 'max') || attr(e, 'aria-valuemax'))) c.v += ` (${attr(e, 'min') || attr(e, 'aria-valuemin') || 0} to ${attr(e, 'max') || attr(e, 'aria-valuemax')})`;
     }
+    if (c.k === 'file') c.v = [...(e.files || [])].map(f => f.name).join(', ');
     if (c.k === 'check') {
       c.v = e.indeterminate || attr(e, 'aria-checked') === 'mixed' ? 'partly' : (e.checked ?? attr(e, 'aria-checked') === 'true') ? 'on' : 'off';
       if (e.type === 'radio' || /radio/.test(role)) c.t = 'radio';
@@ -624,6 +625,33 @@
   // The buttons in a notice, also those that are only a drawn cross.
   const pressable = box => { const all = [...box.querySelectorAll('*')].slice(0, 600).filter(x => !isForm(x) && kindOf(x, styleOf(x)) && isSeen(x)); return all.filter(x => !all.some(y => y !== x && x.contains(y))); };
 
+  // What a person sees around a control: its dialog or its form, or else the smallest part of the page that says more than the
+  // control does. And which buttons the Enter key may stand for.
+  function around(r) {
+    round++;
+    const e = find(r);
+    if (!e) return null;
+    const said = n => seen(n, false), up = (n, what) => Element.prototype.closest.call(n, what);
+    const presses = n => /^(submit|image)$/.test(n.type || '') && /^(BUTTON|INPUT)$/.test(tagOf(n));
+    const label = n => { const b = describe(n, 'button'); return `${b.n} ${b.a || ''}`.trim(); };
+    const form = e.form || (e.closest && e.closest('form'));
+    let box = null, own = seen(standIn(e), false).length;
+    for (let n = parent(e), last = null; n && n !== document.body && n !== docOf(e).body; last = n, n = parent(n)) {
+      if (n === form || /^(dialog|alertdialog)$/.test(attr(n, 'role') || '') || tagOf(n) === 'DIALOG' || attr(n, 'aria-modal') === 'true') { box = n; break; }
+      const long = squeeze((!isForm(n) && n.textContent) || '').length;
+      if (long > 20000 || (!form && last && said(n).length > 1500)) { box = box || last; break; }
+      if (!form && !box && said(n).length > own + 20 && !up(n, '[role=dialog], [role=alertdialog], [aria-modal="true"], dialog')) box = n;
+    }
+    box = box || form || parent(e) || e;
+    const go = form && [...fieldsOf(form)].find(presses);
+    const near = go ? [go] : [...Element.prototype.querySelectorAll.call(box, 'button, input, [role=button]')].filter(x => kindOf(x, styleOf(x)) === 'button' && isSeen(x)).slice(0, 12);
+    return { t: said(box), b: near.map(label), sure: !!go };
+  }
+
+  // What a field for files takes: one, several or a whole folder.
+  const takes = r => { const e = find(r); return !e || e.type !== 'file' ? null : e.webkitdirectory ? 'folder' : e.multiple ? 'several' : 'one'; };
+  const element = r => find(r);
+
   // Some fields open a larger one over themselves as soon as they are clicked. The keyboard is then there, and the words belong there.
   function instead(r) {
     const f = focused(), p = aimed.get(r);
@@ -781,5 +809,5 @@
 
   const has = e => numbers.has(e);
 
-  globalThis.eyes = { doc, has, look, aim, at, focused, instead, arrived, ready, kept, clear, put, choose, point, unpoint, calm, scroll, view };
+  globalThis.eyes = { doc, has, look, aim, at, around, takes, element, focused, instead, arrived, ready, kept, clear, put, choose, point, unpoint, calm, scroll, view };
 })();

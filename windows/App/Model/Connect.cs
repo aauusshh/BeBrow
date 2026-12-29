@@ -124,7 +124,10 @@ sealed class Connections(Browser b)
     /// <summary>Programs the person said yes to, with what each may do without a question.</summary>
     public List<Allowed> Allowed =>
         [.. (Json.TryParse(b.Settings.Text("connect_apps")) as JsonList ?? []).OfType<JsonMap>().Where(m => m.Text("key").Length > 0).Select(m => new Allowed(m.Text("key"), m.Text("name"), m.Text("maker"),
-            m.Text("trust") switch { "read" => Trust.Read, "use" => Trust.Use, _ => Trust.Ask }, [.. m.List("sites").OfType<string>()]))];
+            Level(m.Text("trust")), [.. m.List("sites").OfType<string>()]))];
+
+    /// <summary>What is not known counts as asking.</summary>
+    static Trust Level(string said) => said switch { "read" => Trust.Read, "use" => Trust.Use, "all" => Trust.All, _ => Trust.Ask };
 
     void Keep(IEnumerable<Allowed> all)
     {
@@ -139,9 +142,17 @@ sealed class Connections(Browser b)
     /// <summary>What the person set for a program. Null when they have not let it in, or took that back.</summary>
     public Allowed? Of(string key) => key.Length == 0 ? null : Allowed.Find(a => a.Key == key);
 
-    // These three are called from Bebrow's own settings page and from a button of its own question. Nothing an app sends and
+    // These are called from Bebrow's own settings page and from a button of its own question. Nothing an app sends and
     // nothing a page does leads here.
-    public void Let(string key, string trust) => Keep(Allowed.Select(a => a.Key == key ? a with { Trust = trust switch { "read" => Trust.Read, "use" => Trust.Use, _ => Trust.Ask } } : a));
+    public void Let(string key, string trust) => Keep(Allowed.Select(a => a.Key == key ? a with { Trust = Level(trust) } : a));
+    /// <summary>The folder whose files apps may upload. The same for all of them, "" when there is none.</summary>
+    public string Folder { get => b.Settings.Text("connect_folder"); set { b.Settings["connect_folder"] = value; Told(); } }
+    public bool ChooseFolder(nint window)
+    {
+        if (Shell.AskFolder(window, "Folder that apps may upload files from", Folder) is not { Length: > 0 } f) return false;
+        Folder = f;
+        return true;
+    }
     public void LetSite(string key, string site) => Keep(Allowed.Select(a => a.Key == key && !a.Sites.Contains(site) ? a with { Sites = [.. a.Sites.Append(site).Order(StringComparer.Ordinal)] } : a));
     public void ForgetSite(string key, string site)
     {
@@ -165,7 +176,7 @@ sealed class Connections(Browser b)
             m["here"] = _guests.Any(g => g.Who.Key == a.Key && g.In);
             apps.Add(m);
         }
-        return new() { ["apps"] = apps, ["on"] = Open };
+        return new() { ["apps"] = apps, ["on"] = Open, ["folder"] = Folder, ["gone"] = Folder.Length > 0 && !Directory.Exists(Folder) };
     }
 }
 
@@ -177,7 +188,7 @@ sealed record Allowed(string Key, string Name, string Maker, Trust Trust, string
     {
         var sites = new JsonList();
         sites.AddRange(Sites);
-        return new() { ["key"] = Key, ["name"] = Name, ["maker"] = Maker, ["trust"] = Trust switch { Trust.Read => "read", Trust.Use => "use", _ => "ask" }, ["sites"] = sites };
+        return new() { ["key"] = Key, ["name"] = Name, ["maker"] = Maker, ["trust"] = Trust switch { Trust.Read => "read", Trust.Use => "use", Trust.All => "all", _ => "ask" }, ["sites"] = sites };
     }
 }
 
@@ -228,8 +239,8 @@ sealed class Guest : IRoom
 
     // -- stopping ---------------------------------------------------------------------------------------------------------------
 
-    public void Stop() { _worker.Stop(); Doing = ""; Told(); }
-    public void GoOn() { _worker.GoOn(); Told(); }
+    public void Stop() { _worker.Stop(); Doing = ""; Changed(); }
+    public void GoOn() { _worker.GoOn(); Changed(); }
 
     /// <summary>The app is gone, or connected apps were switched off. Its window and its pages stay, as the person's.</summary>
     public void Leave()
@@ -239,12 +250,13 @@ sealed class Guest : IRoom
         Page.Jot("app leaves");
         _worker.Stop();
         Answer(Card.No);
+        Save(false);
         foreach (var t in _tabs.ToArray()) t.Release();
         _tabs.Clear();
         var w = Window;
         Window = null;
         if (w is not null) w.Guest = null;
-        Told();
+        Changed();
     }
 
     /// <summary>The person took the permission back.</summary>
@@ -254,11 +266,12 @@ sealed class Guest : IRoom
         _refused = Clock.Now;
         _worker.Forget();
         Answer(Card.No);
+        Save(false);
         foreach (var t in _tabs.ToArray()) t.Release();
         _tabs.Clear();
         if (Window is { } w) w.Guest = null;
         Window = null;
-        Told();
+        Changed();
     }
 
     /// <summary>A window is closing.</summary>
@@ -272,7 +285,7 @@ sealed class Guest : IRoom
         _worker.Forget();
     }
 
-    void Told() { foreach (var w in B.EachWindow) w.GuestChanged(); }
+    void Changed() { foreach (var w in B.EachWindow) w.GuestChanged(); }
 
     // -- what the worker needs ----------------------------------------------------------------------------------------------------
 
@@ -290,7 +303,7 @@ sealed class Guest : IRoom
         t.Guest = this;
         var g = new GuestTab(t, _all.NextTab());
         _tabs.Add(g);
-        Told();
+        Changed();
         return g;
     }
 
@@ -335,6 +348,47 @@ sealed class Guest : IRoom
     /// <summary>The person took a site back, so what this window still remembers of it goes too.</summary>
     public void ForgetSite(string site) => _worker.Forget(site);
 
+    // -- files -------------------------------------------------------------------------------------------------------------------
+
+    public Shelf Shelf => new(_all.Folder);
+
+    /// <summary>A window of Windows for looking up a folder, over the one that shows the question.</summary>
+    public Task<bool> ChooseFolder()
+    {
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var w = Window ?? B.Front;
+        Later.Run(() => done.TrySetResult(w is not null && _all.ChooseFolder(w.Hwnd)));
+        return done.Task;
+    }
+
+    /// <summary>What pages of the app's tabs saved, while they were the app's.</summary>
+    public List<Download> Got { get; } = [];
+    public IReadOnlyList<Saved> Files => [.. Got.Select(d => new Saved(d.Name, d.Progress, d.State == "active", d.State == "done"))];
+    public void Told() => Got.RemoveAll(d => d.State != "active");
+
+    (string Name, Action<bool> Go)? _program;
+    public string Waiting => _program?.Name ?? "";
+
+    /// <summary>A program waits, before anything of it is written, for the person's word. One at a time.</summary>
+    public void Hold(Tab tab, Transfer t, Action<string?> answer)
+    {
+        if (_program is not null || _gone) { tab.GuestRefused.Add("a second program"); answer(null); t.Release(); return; }
+        tab.Downloads++; // so that its page stays, should the tab be closed as empty
+        _program = (Downloads.SafeName(Path.GetFileName(t.SuggestedPath)), yes =>
+        {
+            tab.Downloads--;
+            if (yes) B.Downloads.Handle(tab, t, answer, ask: false);
+            else { answer(null); t.Release(); Later.Run(() => B.Downloads.LetGo(tab)); }
+        });
+    }
+
+    public void Save(bool yes)
+    {
+        var p = _program;
+        _program = null;
+        p?.Go(yes);
+    }
+
     public async Task<string> Admit(CancellationToken stop)
     {
         if (_admitted) return "";
@@ -357,7 +411,7 @@ sealed class Guest : IRoom
         (Card, CardWindow) = (card, w);
         Page.Jot($"app asks “{card.Title}” in window {w.Hwnd:x}, {Who.Key}, {_all.Allowed.Count} allowed");
         _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Told();
+        Changed();
         w.Unfold();
         w.GuestAsks();
         using var end = stop.Register(() => Later.Run(() => Answer(Card.No)));
@@ -370,10 +424,10 @@ sealed class Guest : IRoom
         if (Card is null) return;
         (Card, CardWindow) = (null, null);
         _answer?.TrySetResult(id);
-        Told();
+        Changed();
     }
 
-    public void Say(string text) { Doing = text; Told(); }
+    public void Say(string text) { Doing = text; Changed(); }
 }
 
 /// <summary>A tab, as a connected app gets it.</summary>
@@ -390,6 +444,19 @@ sealed class GuestTab(Tab tab, int id) : ITab
     public bool Gone => tab.Gone || (tab.Page is null && !tab.Making && !tab.Blank);
     public string Trouble => tab.Problem?.Title ?? "";
     public bool Acting { get => tab.GuestActs; set => tab.GuestActs = value; }
+    public bool Saving { get => tab.GuestSaves; set => tab.GuestSaves = value; }
+
+    public async Task<string> Next(string method, CancellationToken stop)
+    {
+        if (tab.Page is not { Gone: false } p) return "";
+        var t = new TaskCompletionSource<string>();
+        void Heard(string name, string said) { if (name == method) t.TrySetResult(said); }
+        p.Hear(method);
+        p.Happened += Heard;
+        using var end = stop.Register(() => Later.Run(() => t.TrySetResult("")));
+        try { return await t.Task; }
+        finally { p.Happened -= Heard; }
+    }
 
     public string Refused()
     {
@@ -435,7 +502,7 @@ sealed class GuestTab(Tab tab, int id) : ITab
 
     public void Release()
     {
-        (tab.Guest, tab.GuestActs) = (null, false);
+        (tab.Guest, tab.GuestActs, tab.GuestSaves) = (null, false, false);
         if (_awake is { Gone: false } p) p.Command("Emulation.setFocusEmulationEnabled", "{\"enabled\":false}", _ => { });
         _awake = null;
     }

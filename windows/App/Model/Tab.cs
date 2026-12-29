@@ -142,7 +142,9 @@ sealed class Tab
     /// <summary>The app has just clicked or typed. What the page does now is not the person's wish, so it gets no file, no
     /// permission and no other program out of it.</summary>
     public bool GuestActs;
-    public readonly List<string> GuestRefused = [];
+    /// <summary>With that: files are let through, because the person chose that the app need not ask.</summary>
+    public bool GuestSaves;
+    public List<string> GuestRefused = [];
     public bool GuestStays;
     public readonly List<string> GuestHeard = [];
 
@@ -220,7 +222,13 @@ sealed class Tab
         p.Download = (t, answer) =>
         {
             _becameFile = Loading; // the engine may have reported the end of the visit already
-            if (RefuseGuest("a download")) { answer(null); t.Release(); }
+            if (GuestActs && GuestSaves && Guest is { } app)
+            {
+                // Nobody might be there to answer a window that asks where to put it.
+                if (Bebrow.Downloads.RunsCode(t.SuggestedPath)) app.Hold(this, t, answer);
+                else _b.Downloads.Handle(this, t, answer, ask: false);
+            }
+            else if (RefuseGuest("a download")) { answer(null); t.Release(); }
             else _b.Downloads.Handle(this, t, answer);
             if (_becameFile) return;
             if (p.Source is "" or "about:blank") Window.OnlyDownloaded(this); else StayHere(p);
@@ -988,6 +996,7 @@ sealed class Tab
             answer(_b.Library.IsBookmarked(Url) || _b.Granted(origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, Private) == true);
             return;
         }
+        if (GuestActs && GuestSaves && kind == COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS) { answer(true); return; }
         if (RefuseGuest("a permission")) { answer(false); return; }
         void Give(bool? yes)
         {

@@ -83,7 +83,7 @@ public sealed record Control(int Ref, string Kind, string Name)
         if (Kind == "link" && Address.Host(Href) is { Length: > 0 } there && Blocker.Site(there) != site) s.Append(" > ").Append(there.StartsWith("www.", StringComparison.Ordinal) ? there[4..] : there);
         if (Kind == "field") s.Append(Type is "text" or "long" or "search" ? "" : $" ({Type})").Append(':').Append(State.Length > 0 ? " " + State : "");
         if (Hint.Length > 0) s.Append(" (hint: ").Append(Hint).Append(')');
-        if (Kind is "check" or "button" or "thing" && State.Length > 0) s.Append(": ").Append(State);
+        if (Kind is "check" or "button" or "thing" or "file" && State.Length > 0) s.Append(": ").Append(State);
         if (Kind == "choice") s.Append($": {State} of {Offers(Options.Length)}");
         if (Disabled) s.Append(", disabled");
         if (Open is { } o) s.Append(o ? ", open" : ", closed");

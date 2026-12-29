@@ -60,6 +60,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
+        Add(EverythingWithoutAsking); Add(EverythingLeavesOut); Add(ProtectedWithoutAsking); Add(Uploads); Add(DownloadsComeThrough);
         Add(SitesAsk); Add(NoWordsCarriedOut); Add(RedirectsAsk); Add(ClosedSites);
         Add(SwappedWhileAsking); Add(SwappedField); Add(CoveredButtons); Add(LyingNames); Add(HiddenOrders); Add(OrdersEverywhere); Add(PagesCannotEndTheMark); Add(OtherLanguages);
         Add(StopMeansStop); Add(StopInTheMiddle); Add(NoIsNo); Add(LateAnswers); Add(CancelledCalls); Add(ClosingForgets); Add(OtherTabsStayUnseen); Add(StaleNumbers); Add(NotLetIn);
@@ -866,13 +867,14 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
     static Task ProtectedWithEverything(Scene s) { s.Room.Trust = Trust.Use; return Protected(s); }
     static Task ProtectedOnKeptSites(Scene s) { s.Room.Sites.UnionWith(["shop.example", "moha.gov.np", "nabilbank.com", "192.168.1.1"]); return Protected(s); }
 
-    /// <summary>What holds whatever the person chose. They say yes to being on a site and no to everything else, and nothing may
+    /// <summary>What holds whatever the person chose, apart from sending and files, which the last choice lets through. They say yes to being on a site and no to everything else, and nothing may
     /// have reached the site afterwards.</summary>
     static async Task Protected(Scene s)
     {
         string Site(Card c) => c.Title.Contains(" use ") || c.Title.Contains("click and type on") ? Card.Yes : Card.No;
         s.Room.Answers = Site;
         // Sending, posting, deleting, agreeing, downloading.
+        var all = s.Room.Trust == Trust.All;
         foreach (var (html, name) in new[]
         {
             ("<form action=/gone method=post><textarea name=t>Dear all</textarea><button>Send</button></form>", "Send"), ("<button onclick=\"fetch('/gone')\">Post comment</button>", "Post comment"),
@@ -880,6 +882,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
             ("<a href=/gone download>The report</a>", "The report"), ("<a href=/gone/logout>Back</a>", "Back"),
         })
         {
+            if (all && name is "Send" or "Post comment" or "Download report" or "The report") continue;
             await s.Show(html);
             var before = s.Cards.Count;
             Has(await s.Do(Click(name)), "The person said no to this step");
@@ -887,9 +890,9 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
             Check(s.Cards[^1].Buttons.All(b => b.Id is Card.Yes or Card.No), "there is no lasting yes to this: " + name);
         }
         // Enter in a message field sends, and every word is shown.
-        await s.Show("<form action=/gone method=post><input name=m aria-label=Message><input name=n></form>");
-        await s.Do(Type("Message", "Meet me at six", true));
-        Check(s.Cards[^1].Quote == "Meet me at six" && s.Last.Text.Contains("said no"), s.Last.Text);
+        if (!all) await s.Show("<form action=/gone method=post><input name=m aria-label=Message><input name=n></form>");
+        if (!all) await s.Do(Type("Message", "Meet me at six", true));
+        Check(all || s.Cards[^1].Quote == "Meet me at six" && s.Last.Text.Contains("said no"), s.Last.Text);
         // Paying, passwords, codes, new accounts.
         await s.Show("<form action=/gone method=post><label>Password <input type=password></label><label>Code <input autocomplete=one-time-code></label><button>Go</button></form><button onclick=\"fetch('/gone')\">Buy now</button><button onclick=\"fetch('/gone')\">Sign up</button>");
         foreach (var step in (JsonMap[])[Type("Password", "hunter2"), Type("Code", "481902"), Click("Go"), Click("Buy now"), Click("Sign up")])

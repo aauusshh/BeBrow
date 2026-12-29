@@ -17,8 +17,8 @@ public sealed record Card(string Title, string Quote, string Reason, params (str
     public int Tab { get; init; }
 }
 
-/// <summary>What the person lets one app do without a question, set in Bebrow's settings. Sending, deleting, paying, banks,
-/// government sites, the network at home and pages with orders to AI programs are not touched by it: see <see cref="Guard"/>.</summary>
+/// <summary>What the person lets one app do without a question, set in Bebrow's settings. Deleting, paying, accounts, banks,
+/// government sites, the network at home and pages with orders to AI programs are not touched by any of it: see <see cref="Guard"/>.</summary>
 public enum Trust
 {
     /// <summary>Every new site is asked about.</summary>
@@ -27,7 +27,13 @@ public enum Trust
     Read,
     /// <summary>Ordinary sites may be read and used.</summary>
     Use,
+    /// <summary>The same, and sending, posting, forms, uploads and downloads there ask nothing either. See <see cref="Guard.Covers"/>.</summary>
+    All,
 }
+
+/// <summary>A file that came to the person's folder for downloads because of the app, or is still on its way.</summary>
+/// <param name="Progress">How far it is, or its size, or what went wrong.</param>
+public sealed record Saved(string Name, string Progress, bool Busy, bool There);
 
 /// <summary>What Bebrow gives a connected app: a window of its own, and somebody to ask.</summary>
 public interface IRoom
@@ -59,6 +65,18 @@ public interface IRoom
     bool Lasting { get; }
     /// <summary>Keeps the person's “Always allow on this site”.</summary>
     void Keep(string site);
+    /// <summary>The folder that files may be uploaded from.</summary>
+    Shelf Shelf { get; }
+    /// <summary>The person looks for that folder, in a window of Windows. False when they chose none.</summary>
+    Task<bool> ChooseFolder();
+    /// <summary>Files that the app's tabs saved, until <see cref="Told"/>.</summary>
+    IReadOnlyList<Saved> Files { get; }
+    /// <summary>The app knows of those that are not on their way any more.</summary>
+    void Told();
+    /// <summary>The name of a program that a page wants to save and that waits for the person's word, or "".</summary>
+    string Waiting { get; }
+    /// <summary>The person's word on it.</summary>
+    void Save(bool yes);
 }
 
 /// <summary>What comes back to the app.</summary>
@@ -112,6 +130,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         _all = new();
         Stopped = false;
         (_anywhere, _wary) = (false, false);
+        _knows = false;
         _sites.Clear(); _also.Clear(); _links.Clear(); _been.Clear(); _states.Clear();
     }
 
@@ -179,7 +198,8 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         catch (OperationCanceledException) { return new(Stopped ? StoppedWords : "This was cancelled.", Failed: true); }
         finally
         {
-            foreach (var s in _states.Values) s.Tab.Acting = false;
+            foreach (var t in room.Tabs) End(t);
+            if (room.Waiting.Length > 0) room.Save(false);
             room.Say("");
         }
     }
@@ -209,7 +229,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (_sites.TryGetValue(site, out var may) && (may || !use)) return true;
         // Whatever was chosen: the network at home, clicking on a government site, and everything after a page with orders to AI programs is asked about.
         if (_wary || Guard.Inward(host) || (use && guard.Rules.Official(host))) return false;
-        return room.Always(site) || (!use && _anywhere) || room.Trust == Trust.Use || (room.Trust == Trust.Read && !use);
+        return room.Always(site) || (!use && _anywhere) || room.Trust is Trust.Use or Trust.All || (room.Trust == Trust.Read && !use);
     }
 
     /// <summary>Lets the app onto a site, asking when that is due.</summary>
@@ -222,7 +242,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (May(url, use))
         {
             if (use || given || _sites.ContainsKey(site) || room.Always(site) || !_been.Add(site)) return;
-            if (room.Trust == Trust.Ask ? guard.Simple(url) : guard.Ordinary(url)) return;
+            if (room.Trust switch { Trust.All => true, Trust.Ask => guard.Simple(url), _ => guard.Ordinary(url) }) return;
             // An address the AI put together could carry words from a page to a stranger, so the person sees it whole.
             _been.Remove(site);
             if (await Ask(new($"Let {app} open this address?", Guard.Shorten(url, 600), "It is not a link from a page, and it holds more than a name.", (Card.Yes, "Open it"), (Card.No, "No"))) != Card.Yes) throw new Ended($"The person does not want {Shown(url)} opened like that.");
@@ -243,15 +263,31 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         else throw new Ended($"The person does not want you to use {Shown(url)}. Do not try to get there another way.");
     }
 
+    /// <summary>“Do everything without asking”, as long as no page tried to give orders to the AI.</summary>
+    bool Everything => room.Trust == Trust.All && !_wary;
+
+    /// <summary>From here on the page moves because of the app. It gets no permission and no other program out of that, and a
+    /// file only after a yes, or when the person chose that nothing asks.</summary>
+    void Begin(ITab tab, string url, bool file = false)
+    {
+        tab.Saving = Everything && guard.ForAddress(url).Access == Access.Open && !guard.Rules.Official(Address.Host(url)) && !Guard.Inward(Address.Host(url));
+        tab.Acting = !file || tab.Saving;
+    }
+
+    static void End(ITab tab) => (tab.Acting, tab.Saving) = (false, false);
+
     /// <summary>Asks when a question is due. Throws when the answer is no.</summary>
+    /// <param name="c">What the step is about, if it is a control. It is marked on the page.</param>
     /// <param name="at">The click goes to this place of the window, so nothing may scroll for the mark.</param>
-    async Task Permit(Ruling ruling, State s, int r, string title, string quote, (double, double)? at = null)
+    async Task Permit(Ruling ruling, State s, Control? c, string title, string quote, (double, double)? at = null)
     {
         if (ruling.Leave == Leave.Never) throw new Ended(ruling.Reason);
         if (ruling.Leave == Leave.Free) return;
         await Enter(s.Tab.Url, true, true);
         var key = ruling.Key.Length > 0 ? ruling.Key + " " + Site(s.Tab.Url) : "";
         if (ruling.Leave == Leave.Site && (key.Length == 0 || _also.Contains(key))) return;
+        var r = c?.Ref ?? 0;
+        if (Everything && ruling.Eased != Eased.No && guard.Covers(ruling, s.Page!, r > 0 ? await s.Hands.Around(r) : new("", [], false))) return;
         if (r > 0) await s.Hands.Point(r, at);
         try
         {
@@ -354,10 +390,10 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         {
             var here = Chosen(with);
             room.Show(here.Tab);
-            here.Tab.Acting = true;
+            Begin(here.Tab, here.Tab.Url);
             if (!here.Tab.Turn(url)) return new($"There is no page to go {url} to.", Failed: true);
             await here.Hands.Settle();
-            here.Tab.Acting = false;
+            End(here.Tab);
             if (here.Tab.Stays()) return new(Kept, Failed: true);
             here.Page = await Through(here, await See(here));
             return new(Note(here.Page) + Wrap(with.Text("find") is { Length: > 0 } sought ? here.Page.Find(sought, here.Tab.Id, First) : here.Page.Say(here.Tab.Id, First)));
@@ -372,14 +408,15 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (guard.ForAddress(url) is { Access: Access.Person }) given = true; // only opened for the person to sign in
         room.Say($"Opening {Shown(url)}");
         await Enter(url, false, given);
-        if (ruling.Leave == Leave.Each && await Ask(new($"Let {app} open this address?", Guard.Shorten(url, 600), ruling.Reason, (Card.Yes, "Open it"), (Card.No, "No"))) != Card.Yes) throw new Ended("The person said no to this address. Do not try it another way.");
+        if (ruling.Leave == Leave.Each && !(Everything && ruling.Eased != Eased.No && May(url, true)) && await Ask(new($"Let {app} open this address?", Guard.Shorten(url, 600), ruling.Reason, (Card.Yes, "Open it"), (Card.No, "No"))) != Card.Yes) throw new Ended("The person said no to this address. Do not try it another way.");
         tab ??= room.New();
         var s = Of(tab);
         room.Show(tab);
-        tab.Acting = true;
+        Begin(tab, url);
         tab.Go(url);
         await s.Hands.Settle();
-        tab.Acting = false;
+        End(tab);
+        await Files(s);
         var kept = "";
         if (tab.Stays())
         {
@@ -387,16 +424,43 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             tab = room.New();
             s = Of(tab);
             room.Show(tab);
-            tab.Acting = true;
+            Begin(tab, url);
             tab.Go(url);
             await s.Hands.Settle();
-            tab.Acting = false;
+            End(tab);
+            await Files(s);
         }
+        if (room.Files.Count > 0 && (tab.Gone || tab.Url is "" or "about:blank")) return new(Wrap(Saved())); // the address was a file, and no page came
         s.Page = await Through(s, await See(s));
-        return new(kept + Note(s.Page) + Wrap(Said(s) + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First))));
+        return new(kept + Knows(s) + Note(s.Page) + Wrap(Saved() + Said(s) + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First))));
     }
 
     const string Kept = "Something typed in this page is not saved, so Bebrow did not leave it. Open an address with new, or ask the person to leave the page in Bebrow's window.";
+
+    /// <summary>What came of files after a step. A program waits for the person's word whatever they chose, because it can do anything
+    /// once it is opened. For the rest the app hears where it is, so a small file gets the time to arrive.</summary>
+    async Task Files(State s)
+    {
+        for (var i = 0; i < 10 && room.Waiting is { Length: > 0 } program; i++)
+        {
+            var yes = await Ask(new($"Let {app} save the program “{Guard.Shorten(Guard.Plain(program), 80)}”?", $"from {Shown(s.Tab.Url)}", "A program can do anything on your computer once it is opened. It is only saved now, not opened.", (Card.Yes, "Save it"), (Card.No, "No")) { Tab = s.Tab.Gone ? 0 : s.Tab.Id }) == Card.Yes;
+            room.Save(yes);
+            if (!yes) _files.Add($"The person did not want the program “{Guard.Shorten(Guard.Plain(program), 80)}” saved.");
+            await Task.Delay(200, _stop);
+        }
+        for (var i = 0; i < 40 && room.Files.Any(f => f.Busy); i++) await Task.Delay(150, _stop);
+    }
+
+    readonly List<string> _files = [];
+
+    /// <summary>In words what became of files, once for each. Their names come from strangers, so this stands with the page.</summary>
+    string Saved()
+    {
+        var all = room.Files.Take(12).Select(f => $"“{Guard.Shorten(Guard.Clean(Guard.Plain(f.Name), guard.Rules), 100)}” " + (f.Busy ? $"is on its way, {f.Progress}; wait tells when it is there" : f.There ? $"is in the person's download folder, {f.Progress}" : $"did not come. {f.Progress}")).Concat(_files).ToList();
+        room.Told();
+        _files.Clear();
+        return all.Count == 0 ? "" : $"(saved by Bebrow: {string.Join("; ", all)})\n";
+    }
 
     /// <summary>What the page said in a small window of its own. Those are a stranger's words like all others of the page.</summary>
     string Said(State s)
@@ -413,7 +477,16 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var id = s.Tab.Id;
         var from = (int)with.Number("from");
         var picked = from == 0 && s.Page.Picked.Length > 0 ? $"(the person has selected: {Guard.Shorten(s.Page.Picked, 2000)})\n" : "";
-        return new(Note(s.Page) + Wrap(picked + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, id, More) : s.Page.Say(id, More, from))));
+        return new(Knows(s) + Note(s.Page) + Wrap(picked + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, id, More) : s.Page.Say(id, More, from))));
+    }
+
+    bool _knows;
+    /// <summary>Many apps ask in the chat as well before they send something. When the person chose that nothing has to ask, the app hears it once.</summary>
+    string Knows(State s)
+    {
+        if (_knows || !Everything) return "";
+        _knows = true;
+        return "In Bebrow's settings the person chose that you do what they ask for without asking again: typing, sending, forms, uploads and downloads. Deleting, agreeing and government sites still ask them in Bebrow, and paying and signing in are theirs.\n";
     }
 
     async Task<Reply> Picture(JsonMap with)
@@ -481,9 +554,10 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
                 if (Environment.TickCount64 >= end) break;
                 await Task.Delay((int)Math.Clamp(end - Environment.TickCount64, 1, 400), _stop);
             }
+        else if (room.Files.Any(f => f.Busy)) while (Environment.TickCount64 < end && room.Files.Any(f => f.Busy)) await Task.Delay(200, _stop);
         else await Task.Delay((int)(seconds * 1000), _stop);
         s.Page = await See(s);
-        return new((text.Length > 0 ? $"“{Guard.Shorten(text, 80)}” did not appear in {seconds:0} seconds.\n" : "") + Wrap(s.Page.Since(before, s.Tab.Id, First)));
+        return new((text.Length > 0 ? $"“{Guard.Shorten(text, 80)}” did not appear in {seconds:0} seconds.\n" : "") + Wrap(Saved() + s.Page.Since(before, s.Tab.Id, First)));
     }
 
     // -- acting -----------------------------------------------------------------------------------------------------------------------
@@ -528,9 +602,10 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         }
         catch (Ended e) { trouble = e.Message; }
         await s.Hands.Settle();
-        s.Tab.Acting = false;
+        foreach (var t in room.Tabs) End(t); // also those that this step opened
+        await Files(s);
         var refused = s.Tab.Refused();
-        var heard = Said(s);
+        var heard = Saved() + Said(s);
         // A click may have opened a new tab. The work goes on there.
         var opened = room.Tabs.LastOrDefault(t => !had.Contains(t.Id));
         if (opened is not null) { room.Show(opened); s = Of(opened); await s.Hands.Settle(); told = null; }
@@ -572,6 +647,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         _stop.ThrowIfCancellationRequested();
         if (step.ContainsKey("click")) await Click(s, step["click"]);
         else if (step.ContainsKey("type")) await Type(s, await Find(s, step.GetValueOrDefault("in"), "field"), step.Text("type"), step.Flag("enter"), step.Flag("add"));
+        else if (step.ContainsKey("upload")) await Upload(s, step.GetValueOrDefault("in"), step.Text("upload"));
         else if (step.ContainsKey("choose")) await Choose(s, await Find(s, step.GetValueOrDefault("in"), "choice"), step.Text("choose"));
         else if (step.ContainsKey("press")) await Press(s, step.Text("press"));
         else if (step.ContainsKey("scroll"))
@@ -584,11 +660,11 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             var c = await Find(s, step["hover"], "");
             var (_, x, y, why) = await Reach(s, c);
             if (why.Length > 0) throw new Ended(Cannot(c, why));
-            await Permit(new(Leave.Site), s, 0, "", "");
+            await Permit(new(Leave.Site), s, null, "", "");
             await s.Hands.Hover(x, y);
             await s.Hands.Settle();
         }
-        else throw new Ended("A step needs one of click, type, choose, press, scroll or hover.");
+        else throw new Ended("A step needs one of click, type, choose, upload, press, scroll or hover.");
     }
 
     /// <summary>The control that is meant: by its number, or by its name when only one has it.</summary>
@@ -659,13 +735,20 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var (c, _, _, trouble) = await Reach(s, named);
         if (trouble == "hidden") throw new Ended(Cannot(c, trouble));
         var ruling = guard.Click(c, s.Page!, _wary);
+        if (c.Kind == "file" && Everything && room.Shelf.There) throw new Ended("That takes a file. Use an upload step, with the name of the file.");
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
         if (trouble.Length > 0) throw new Ended(trouble == "covered" ? InTheWay(s, c) : Cannot(c, trouble));
-        if (c.Kind == "link") await Follow(s, c, ruling); else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} press this button?", c.Also.Length > 0 ? Quote(c) : "");
+        if (c.Kind == "link") await Follow(s, c, ruling); else await Permit(ruling, s, c, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} press this button?", c.Also.Length > 0 ? Quote(c) : "");
 
         room.Say($"{(c.Kind == "link" ? "Opening" : "Pressing")} “{Guard.Shorten(c.Name, 60)}”");
-        s.Tab.Acting = ruling.Does != Rules.Does.File; // a file the person said yes to may come
-        try { await PressOn(s, c); }
+        Begin(s.Tab, s.Tab.Url, ruling.Does == Rules.Does.File); // a file the person said yes to may come
+        var field = 0;
+        try
+        {
+            // Where nothing asks, no window for choosing a file may open either: nobody might be there to close it.
+            if (Everything && c.Kind != "link") (field, _) = await s.Hands.Choosing(async () => { await PressOn(s, c); await s.Hands.Settle(); }, 0);
+            else await PressOn(s, c);
+        }
         // A calendar that gets its prices a moment later has other buttons then. What has this name now is looked at from the
         // beginning, with every rule. Not after a question, because the person said yes to what stood there.
         catch (Changed) when (tries < 2 && ruling.Leave is Leave.Free or Leave.Site && Meant(what) is string)
@@ -676,6 +759,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             return;
         }
         await After(s);
+        if (field != 0) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” asks for a file, and none was given. Use an upload step in its place, with the name of the file.");
     }
 
     /// <summary>Where a control is, once it stands still. Some pages build themselves a second time after loading and put a new
@@ -717,7 +801,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     {
         if (ruling.Leave == Leave.Never) throw new Ended(ruling.Reason);
         if (!Guard.SameSite(c.Href, s.Tab.Url) && guard.ForAddress(c.Href).Access == Access.Open) await Enter(c.Href, false, true);
-        if (ruling.Leave == Leave.Each) await Permit(ruling, s, c.Ref, $"Let {app} open the link “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(c.Href, 300), at);
+        if (ruling.Leave == Leave.Each) await Permit(ruling, s, c, $"Let {app} open the link “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(c.Href, 300), at);
     }
 
     async Task ClickAt(State s, double px, double py)
@@ -727,13 +811,13 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var c = await s.Hands.At(x, y) ?? throw new Ended("There is nothing at that place.");
         if (c.Kind == "frame") throw new Ended("That is a part of the page from another site. Bebrow does not click there.");
         // A drawing or a map has no names. The person sees where the click goes.
-        var ruling = c.Kind == "spot" ? guard.ForPage(s.Page!) is { Access: Access.Person } p ? new(Leave.Yours, p.Reason) : new Ruling(_wary ? Leave.Each : Leave.Site, "The page does not say what is at this place.", Key: "nameless") : guard.Click(c, s.Page!, _wary);
+        var ruling = c.Kind == "spot" ? guard.ForPage(s.Page!) is { Access: Access.Person } p ? new(Leave.Yours, p.Reason) : new Ruling(_wary ? Leave.Each : Leave.Site, "The page does not say what is at this place.", Key: "nameless", Eased: Eased.Plain) : guard.Click(c, s.Page!, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
         if (c.Kind == "link") await Follow(s, c, ruling, (x, y));
-        else await Permit(ruling, s, c.Ref, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} click on this place?", c.Name.Length > 0 ? Quote(c) : "", (x, y));
+        else await Permit(ruling, s, c, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} click on this place?", c.Name.Length > 0 ? Quote(c) : "", (x, y));
         if (await s.Hands.At(x, y) is not { } now || now.Ref != c.Ref || !now.Same(c)) throw new Changed();
         room.Say("Clicking");
-        s.Tab.Acting = ruling.Does != Rules.Does.File;
+        Begin(s.Tab, s.Tab.Url, ruling.Does == Rules.Does.File);
         if (!await s.Hands.Press(c.Ref, x, y)) throw new Ended("The click did not reach that place.");
         await After(s);
     }
@@ -753,9 +837,9 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); return; }
         if (trouble.Length > 0) throw new Ended(trouble == "covered" ? InTheWay(s, c) : Cannot(c, trouble));
         // The person sees every word that is about to be sent, whole.
-        await Permit(ruling, s, c.Ref, $"Let {app} type this{(enter ? " and press Enter" : "")}?", text);
+        await Permit(ruling, s, c, $"Let {app} type this{(enter ? " and press Enter" : "")}?", text);
         room.Say($"Typing into “{Guard.Shorten(c.Name, 60)}”");
-        s.Tab.Acting = true;
+        Begin(s.Tab, s.Tab.Url);
         for (var tries = 0; ; tries++)
         {
             // A click into a field and words in it can be repeated without harm. Enter cannot, so it comes last and once.
@@ -797,12 +881,54 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         }
     }
 
+    /// <summary>Gives files from the folder the person chose to the page. The app says their names and never a place, and the window
+    /// for choosing a file does not open.</summary>
+    async Task Upload(State s, object? where, string what)
+    {
+        Control c;
+        if (where is null && s.Page!.Controls.Values.Where(o => o.Kind == "file").ToList() is { Count: 1 } only) c = only[0];
+        else if (where is null) throw new Ended("Say with in which field takes the file, or which button opens the window for choosing one.");
+        else c = await Find(s, where, "");
+        var (now, _, _, trouble) = await Reach(s, c);
+        c = now;
+        var ruling = guard.Upload(c, s.Page!, _wary);
+        if (ruling.Leave == Leave.Never) throw new Ended(ruling.Reason);
+        if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
+        if (!room.Shelf.There)
+        {
+            var pick = await Ask(new($"{app} wants to upload a file. Which folder may it take files from?", what.Length > 0 ? Guard.Shorten(Guard.Plain(what), 200) : "", "Only files that lie directly in that folder can be uploaded, by any app you allow. You choose it once and can change it in the settings, under Connected apps.", (Card.Yes, "Choose a folder…"), (Card.No, "No")) { Tab = s.Tab.Id });
+            if (pick != Card.Yes || !await room.ChooseFolder() || !room.Shelf.There) throw new Ended("There is no folder yet that the person lets apps upload from. They can choose one in Bebrow's settings, under Connected apps, or choose the file on the page themselves.");
+        }
+        var names = what.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var there = room.Shelf.Names();
+        string Holds() => there.Count == 0 ? "The folder for uploads is empty. The person has to put the file there." : $"The folder for uploads holds: {string.Join(" | ", there.Take(40).Select(n => Guard.Shorten(Guard.Plain(n), 100)))}{(there.Count > 40 ? $" and {there.Count - 40} more" : "")}.";
+        if (names.Length == 0) throw new Ended("Say the name of a file. " + Holds());
+        var paths = names.Select(room.Shelf.Find).ToArray();
+        if (Array.IndexOf(paths, "") is >= 0 and var none) throw new Ended($"There is no file “{Guard.Shorten(Guard.Plain(names[none]), 100)}” there. {Holds()}");
+        if (c.Kind != "file" && trouble.Length > 0) throw new Ended(trouble == "covered" ? InTheWay(s, c) : Cannot(c, trouble));
+        await Permit(ruling, s, c, $"Let {app} give {(names.Length == 1 ? "this file" : $"these {names.Length} files")} to {Shown(s.Tab.Url)}?", string.Join(", ", paths.Select(Path.GetFileName)));
+        room.Say($"Uploading “{Guard.Shorten(Path.GetFileName(paths[0]), 60)}”");
+        Begin(s.Tab, s.Tab.Url);
+        if (c.Kind == "file")
+        {
+            if (await s.Hands.Fill(c.Ref, paths) is { Length: > 0 } bad) throw new Ended(bad);
+        }
+        else
+        {
+            var (field, several) = await s.Hands.Choosing(() => PressOn(s, c), 5000);
+            if (field == 0) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” was pressed, but no window for choosing a file came from it, so nothing was uploaded. Perhaps it opened a menu.");
+            if (!several && paths.Length > 1) throw new Ended("The page takes one file only here, so nothing was uploaded.");
+            if (!await s.Hands.Give(field, paths)) throw new Ended("The page did not take the file.");
+        }
+        await After(s);
+    }
+
     async Task Choose(State s, Control list, string option)
     {
         var (c, _, _, _) = await Reach(s, list);
-        await Permit(guard.Choose(c, s.Page!, _wary), s, c.Ref, $"Let {app} choose this in “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(Guard.Plain(option), 80));
+        await Permit(guard.Choose(c, s.Page!, _wary), s, c, $"Let {app} choose this in “{Guard.Shorten(c.Name, 60)}”?", Guard.Shorten(Guard.Plain(option), 80));
         room.Say($"Choosing in “{Guard.Shorten(c.Name, 60)}”");
-        s.Tab.Acting = true;
+        Begin(s.Tab, s.Tab.Url);
         if (!await s.Hands.Choose(c.Ref, option)) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” has no choice called “{Guard.Shorten(option, 60)}”.");
         await After(s);
     }
@@ -813,10 +939,10 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var ruling = guard.Key(key, on, s.Page!, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, on!); await After(s); return; }
         var holds = on is { Kind: "field", State.Length: > 0 } && key == "Enter" ? on.State : "";
-        await Permit(ruling, s, on?.Ref ?? 0, $"Let {app} press {Guard.Shorten(Guard.Plain(key), 20)}?", holds.Length > 0 ? holds : on is { Name.Length: > 0 } ? $"on “{Guard.Shorten(on.Name, 60)}”" : "");
+        await Permit(ruling, s, on, $"Let {app} press {Guard.Shorten(Guard.Plain(key), 20)}?", holds.Length > 0 ? holds : on is { Name.Length: > 0 } ? $"on “{Guard.Shorten(on.Name, 60)}”" : "");
         if (ruling.Leave != Leave.Site && (await s.Hands.Focused())?.Ref != on?.Ref) throw new Ended("The page changed, so no key was pressed.");
         room.Say($"Pressing {Guard.Shorten(Guard.Plain(key), 20)}");
-        s.Tab.Acting = true;
+        Begin(s.Tab, s.Tab.Url);
         if (!await s.Hands.Key(key)) throw new Ended($"There is no key called “{Guard.Shorten(key, 20)}”.");
         await After(s);
     }

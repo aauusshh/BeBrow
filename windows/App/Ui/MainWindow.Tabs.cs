@@ -540,7 +540,11 @@ sealed unsafe partial class MainWindow
             t.Opener = from;
             from.ChildrenOpen++;
         }
-        from.Guest?.Adopt(t); // what a page of a connected app opens belongs to the app too
+        if (from.Guest is { } app)
+        {
+            app.Adopt(t); // what a page of a connected app opens belongs to the app too, and is held to the same
+            (t.GuestActs, t.GuestSaves, t.GuestRefused) = (from.GuestActs, from.GuestSaves, from.GuestRefused);
+        }
         t.MakeFor(w.Url, answer);
         if (background)
         {
