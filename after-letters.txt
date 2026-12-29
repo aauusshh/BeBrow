@@ -1,0 +1,12 @@
+file C:\Users\runneradmin\AppData\Local\Microsoft\Windows\Caches\{3DA71D5A-20CC-432F-A115-DFE92379E91F}.3.ver0x0000000000000017.db
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] "lastrun"="13443004157767811"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "schedule_to_flush_to_disk"="1F5511D2EBB0AB0E33D0CCF510BB728211A334C637080763B119DE15D8D1DF1E"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "dgiklkfkllikcanfonkcabmbdfmgleag"="FFBBB07EAA2521EE2A15736EBEDA96AD885E3A98A90F4CD7781A0627C8D614DA"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "mhjfbmdgcfjbbpaeojofohoefgiehjai"="3A1277814DA220828855C1FB421553CF7D4DF7399FD623EFE7A0B64B65523667"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\CloudStore\Store\Cache\DefaultAccount\$de${c6cfc403-4280-4759-8630-e9f461291b77}$$windows.data.unifiedtile.localstarttilepropertiesmap\Current] "Data"=hex:02,00,00,00,6d,56,89,1c,69,97,dd,01,00,00,00,00,43,42,01,00,0d,12,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Taskband] "FavoritesRemovedChanges"=dword:00000007
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "HRZR_PGYFRFFVBA"=hex:00,00,00,00,0e,00,00,00,24,00,00,00,fb,77,08,00,0e,00,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Oroebj.Oroebj"=hex:00,00,00,00,00,00,00,00,08,00,00,00,e4,c2,00,00,00,00,80,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "P:\\Hfref\\ehaarenqzva\\Ceótenzf bs Łhxnfm & 100% 日本語 (k)\\Oroebj\\Erzbir Oroebj pbzcyrgryl.rkr"=hex:00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Search] "InstalledWin32AppsRevision"="{C88ED334-CE06-4EE4-B0C2-B8D0F7AEDF81}"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\UFH\SHC] "71"=hex(7):43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,72,00,75,00,\

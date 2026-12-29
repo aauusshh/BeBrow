@@ -1,0 +1,24 @@
+file C:\Users\runneradmin\AppData\Local\Microsoft\TokenBroker\Cache\01c5cb21ab1d4fd56e65159d6c36cd5db1f647e1.tbres
+file C:\Users\runneradmin\AppData\Local\Microsoft\Windows\Caches\{3DA71D5A-20CC-432F-A115-DFE92379E91F}.3.ver0x0000000000000011.db
+reg [HKEY_CURRENT_USER\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\HAM\AUI\App\V1\LU] "PCT"=hex(b):90,2f,05,10,69,97,dd,01
+reg [HKEY_CURRENT_USER\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\HAM\AUI\App\V1\LU] "PTT"=hex(b):b3,46,16,10,69,97,dd,01
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] "lastrun"="13443004127853901"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "schedule_to_flush_to_disk"="174D11537A050C041E754ACBE724D35680774FD966C44A6F5BE00BF8837A2B3B"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "dgiklkfkllikcanfonkcabmbdfmgleag"="F101DF1EE0699EE02AC20C776A8447293C249B7115BEE6316816D3A8E2389DBC"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "mhjfbmdgcfjbbpaeojofohoefgiehjai"="64C1E645BDF9389A6B8DE7EC4280ABA284BAA08911EDCB9D9359F0C69CE4FC9A"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\RestartManager]
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Taskband] "FavoritesRemovedChanges"=dword:00000005
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "HRZR_PGYFRFFVBA"=hex:00,00,00,00,0e,00,00,00,21,00,00,00,a5,03,08,00,0e,00,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Oroebj.Oroebj"=hex:00,00,00,00,00,00,00,00,06,00,00,00,2d,95,00,00,00,00,80,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Zvpebfbsg.JvaqbjfGrezvany_8jrxlo3q8oojr!Ncc"=hex:00,00,00,00,00,00,00,00,05,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Search] "InstalledWin32AppsRevision"="{45985A91-7676-4C5E-835D-04B89738B025}"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\UFH\SHC] "69"=hex(7):43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,72,00,75,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla]
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox]
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Launcher]
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Launcher] "C:\\Program Files\\Mozilla Firefox\\firefox.exe|Blocklist"="C:\\Users\\runneradmin\\AppData\\Roaming\\Mozilla\\Firefox\\blocklist-AC3F455D0E724E7A"
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Launcher] "C:\\Program Files\\Mozilla Firefox\\firefox.exe|Browser"=hex(b):b1,40,93,7e,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Launcher] "C:\\Program Files\\Mozilla Firefox\\firefox.exe|Image"=dword:6b106691
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Launcher] "C:\\Program Files\\Mozilla Firefox\\firefox.exe|Launcher"=hex(b):f7,63,8f,7e,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\PreXULSkeletonUISettings]
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\PreXULSkeletonUISettings] "C:\\Program Files\\Mozilla Firefox\\firefox.exe|Progress"=dword:00000001

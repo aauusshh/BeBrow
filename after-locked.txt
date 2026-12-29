@@ -1,0 +1,51 @@
+file C:\Users\runneradmin\AppData\Local\Microsoft\Windows\Caches\{3DA71D5A-20CC-432F-A115-DFE92379E91F}.3.ver0x0000000000000015.db
+file C:\Users\runneradmin\AppData\Local\Mozilla
+file C:\Users\runneradmin\AppData\Local\Mozilla\Firefox
+file C:\Users\runneradmin\AppData\Roaming\Mozilla
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\AlternateServices.bin
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\cache2
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\cache2\doomed
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\cache2\entries
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\compatibility.ini
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\crashes
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\crashes\events
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting\glean
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting\glean\client_id.txt
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting\glean\db
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting\glean\db\data.safe.bin
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting\glean\events
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting\glean\pending_pings
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\datareporting\glean\tmp
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\minidumps
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\parent.lock
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\prefs.js
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\security_state
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\SiteSecurityServiceState.bin
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\ok1be463.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent\startupCache
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Crash Reports
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Crash Reports\crash_helper_server-release.log
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Crash Reports\events
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Pending Pings
+file C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\profiles.ini
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}] "lastrun"="13443004141697957"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default] "schedule_to_flush_to_disk"="DDB8A9DD060FB2A0B14E258A1B98640A3204ED61092E5970C5A835480199A7A6"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "dgiklkfkllikcanfonkcabmbdfmgleag"="0A4D33913504BD2A341897389C3CF31C7D866126E8A11D34EB6782EB55515EB1"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\EdgeWebView\PreferenceMACs\Default\extensions.settings] "mhjfbmdgcfjbbpaeojofohoefgiehjai"="185C8D4BCB0E53CE47B247786A3FF45B713FAAAA8D80420D9EFC9539F19EB9B4"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Taskband] "FavoritesRemovedChanges"=dword:00000006
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "HRZR_PGYFRFFVBA"=hex:00,00,00,00,0e,00,00,00,23,00,00,00,56,3f,08,00,0e,00,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Oroebj.Oroebj"=hex:00,00,00,00,00,00,00,00,07,00,00,00,f1,ab,00,00,00,00,80,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\Count] "Zvpebfbsg.JvaqbjfGrezvany_8jrxlo3q8oojr!Ncc"=hex:00,00,00,00,00,00,00,00,06,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Search] "InstalledWin32AppsRevision"="{6AD9F7C3-A5CD-47DE-8321-ED10A7541E4E}"
+reg [HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\UFH\SHC] "70"=hex(7):43,00,3a,00,5c,00,55,00,73,00,65,00,72,00,73,00,5c,00,72,00,75,00,\
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Default Browser Agent]
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Default Browser Agent] "CurrentDefault"="edge-chrome"
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Default Browser Agent] "LastPingSentAt"=hex(b):df,41,b3,11,69,97,dd,01
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Default Browser Agent] "PingCurrentIsPinned"="NotPinned"
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Default Browser Agent] "PingCurrentOSVersion"="10.0.26100.34034"
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\DllPrefetchExperiment]
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\DllPrefetchExperiment] "C:\\Program Files\\Mozilla Firefox\\firefox.exe"=dword:00000000
+reg [HKEY_CURRENT_USER\SOFTWARE\Mozilla\Firefox\Launcher] "C:\\Program Files\\Mozilla Firefox\\firefox.exe|Telemetry"=dword:00000001
