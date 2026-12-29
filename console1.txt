@@ -1,0 +1,2 @@
+Front_page_pictures                                                     60.2 s  ok
+1 tests, 0 failed
