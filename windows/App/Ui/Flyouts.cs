@@ -147,7 +147,7 @@ sealed class CostFlyout : Flyout
             }
             return y;
         };
-        foreach (var name in (string[])["Bebrow itself", "Shared by all pages", "Pages just left, and background work"]) _under.Add(Root.Add(new Row(this, null) { Left = name }));
+        foreach (var name in (string[])["BeBrow itself", "Shared by all pages", "Pages just left, and background work"]) _under.Add(Root.Add(new Row(this, null) { Left = name }));
         _total = Root.Add(new Label("In all", Font.Strong));
         _totalFigure = Root.Add(new Label("", Font.Strong) { Align = Align.Right });
         _asleep = Root.Add(new Label("", soft: true) { Wrap = true });

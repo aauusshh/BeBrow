@@ -146,7 +146,7 @@ static class BlockingTests
         var tab = await t.Open("http://docs03.test/");
         var names = await Str(tab, "Object.getOwnPropertyNames(window).filter(n=>/bebrow/i.test(n)).join()");
         Same(names, "");
-        Check(!(await Str(tab, "navigator.userAgent")).Contains("Bebrow"));
-        Check((await Str(tab, "navigator.userAgent")).Contains("Edg/"), "Bebrow does not pretend to be another browser");
+        Check(!(await Str(tab, "navigator.userAgent")).Contains("BeBrow"));
+        Check((await Str(tab, "navigator.userAgent")).Contains("Edg/"), "BeBrow does not pretend to be another browser");
     }
 }

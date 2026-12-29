@@ -1,4 +1,4 @@
-// Counts what an AI reads and writes for six tasks, once through Bebrow's connection and once through Playwright's MCP server.
+// Counts what an AI reads and writes for six tasks, once through BeBrow's connection and once through Playwright's MCP server.
 // The steps are fixed, so that both sides decide the same. Needs Node, the .NET SDK and a Chromium:
 //     cd connect/bench && npm install --ignore-scripts && CHROMIUM=/path/to/chromium node tasks.mjs
 import http from 'node:http';

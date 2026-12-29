@@ -187,7 +187,7 @@ static class LookTests
         try
         {
             ContrastTheme(true);
-            await Until(() => t.W.Look.Contrast, "Bebrow to follow", 8);
+            await Until(() => t.W.Look.Contrast, "BeBrow to follow", 8);
             await Wait(2500);
             t.ToFront();
             await Wait(500);

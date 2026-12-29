@@ -12,7 +12,7 @@ sealed class McpApp : IDisposable
     /// <summary>How long an answer may take, in seconds.</summary>
     public int Patience { get; init; } = 30;
 
-    /// <param name="door">Where to look for Bebrow. "" for the ordinary place.</param>
+    /// <param name="door">Where to look for BeBrow. "" for the ordinary place.</param>
     public McpApp(string program, string[] args, string door = "")
     {
         var start = new ProcessStartInfo(program) { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };

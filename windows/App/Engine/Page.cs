@@ -8,7 +8,7 @@ enum DialogKind { Alert, Confirm, Prompt, Leave }
 readonly record struct LoadError(COREWEBVIEW2_WEB_ERROR_STATUS Status, bool Certificate, int Http);
 readonly record struct NewWindow(string Url, bool ByPerson, bool Small);
 
-/// <summary>One live page. This is the only class that talks to WebView2 about pages; everything above it is Bebrow's own.</summary>
+/// <summary>One live page. This is the only class that talks to WebView2 about pages; everything above it is BeBrow's own.</summary>
 sealed unsafe class Page : IDisposable
 {
     ICoreWebView2Controller* _c;
@@ -47,7 +47,7 @@ sealed unsafe class Page : IDisposable
     public Action<LoadError?>? Completed;
     public Action<string, bool>? Crashed; // why, the page's own process
     public Action? Lost;
-    /// <summary>(address, what for, from a worker, the body when it is for Bebrow itself)</summary>
+    /// <summary>(address, what for, from a worker, the body when it is for BeBrow itself)</summary>
     public Func<string, COREWEBVIEW2_WEB_RESOURCE_CONTEXT, bool, string, Request>? Requested;
     public Action<DialogKind, string, string, string, Action<bool, string>>? Says;
     public Action<string, COREWEBVIEW2_PERMISSION_KIND, bool, Action<bool?>>? Asks;
@@ -83,7 +83,7 @@ sealed unsafe class Page : IDisposable
 
     // -- settings ------------------------------------------------------------------------------------------
 
-    /// <summary>What never changes: Bebrow draws its own menus, bars and questions, and pages get no way into the program.</summary>
+    /// <summary>What never changes: BeBrow draws its own menus, bars and questions, and pages get no way into the program.</summary>
     public void Prepare(uint background, bool smartScreen, bool passwords, bool addresses)
     {
         _s->put_AreDefaultScriptDialogsEnabled(0);
@@ -879,7 +879,7 @@ sealed unsafe class Page : IDisposable
         a->get_IsUserInitiated(&person);
         ICoreWebView2Deferral* d;
         a->GetDeferral(&d);
-        // Answers are kept by Bebrow until it closes, not by the engine for ever.
+        // Answers are kept by BeBrow until it closes, not by the engine for ever.
         var a3 = Com.As<ICoreWebView2PermissionRequestedEventArgs3>(a);
         if (a3 is not null) a3->put_SavesInProfile(0);
         Com.Release(a3);
@@ -952,7 +952,7 @@ sealed unsafe class Page : IDisposable
         a->get_Uri(&u);
         int person;
         a->get_IsUserInitiated(&person);
-        a->put_Handled(1); // never a window that Bebrow did not make
+        a->put_Handled(1); // never a window that BeBrow did not make
         ICoreWebView2WindowFeatures* f;
         int size = 0;
         if (a->get_WindowFeatures(&f) >= 0 && f is not null)
@@ -984,7 +984,7 @@ sealed unsafe class Page : IDisposable
             Jot($"download {from}");
             if (LeadsNowhere(from)) { a->put_Cancel(1); a->put_Handled(1); Com.Release(o); return; }
         }
-        a->put_Handled(1); // Bebrow has its own list
+        a->put_Handled(1); // BeBrow has its own list
         char* p;
         a->get_ResultFilePath(&p);
         var transfer = new Transfer(o, Com.Take(p));

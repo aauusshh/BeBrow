@@ -3,11 +3,11 @@ using System.Text;
 
 namespace Bebrow.Connecting;
 
-/// <summary>Makes “Bebrow.mcpb”, the extension that the Claude app installs from a file: a zip archive with a description of
+/// <summary>Makes “BeBrow.mcpb”, the extension that the Claude app installs from a file: a zip archive with a description of
 /// itself and the small program of connect/server.</summary>
 public static class Bundle
 {
-    public const string Name = "Bebrow.mcpb";
+    public const string Name = "BeBrow.mcpb";
     /// <summary>What goes in, as it lies in the folder connect.</summary>
     public static readonly string[] Files = ["manifest.json", "icon.png", "server/index.js", "server/tools.json"];
 

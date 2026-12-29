@@ -108,7 +108,7 @@ class PageArea(QStackedWidget):
 
 
 NO_ROOM = (
-    "Bebrow cannot save your tabs, history and settings. The disk may be full, or another program holds Bebrow's files."
+    "BeBrow cannot save your tabs, history and settings. The disk may be full, or another program holds BeBrow's files."
 )
 
 
@@ -769,7 +769,7 @@ class Window(QMainWindow, Groups, Split, Extras):
         return bool(t and not t.blank and t.url.scheme() in ("http", "https") and not is_local(t.host))
 
     def translate(self) -> None:
-        """Google fetches the page itself and shows it translated. Bebrow sends it the address and nothing else, and
+        """Google fetches the page itself and shows it translated. BeBrow sends it the address and nothing else, and
         only when asked to, so the menu says whose service it is."""
         if self.current and self.can_translate():
             code = QLocale.system().bcp47Name() or "en"
@@ -1168,7 +1168,7 @@ class Window(QMainWindow, Groups, Split, Extras):
 
         def block() -> None:
             answer(False)
-            self.area.toast.say("Blocked until you close Bebrow", "Always block", never, 8)
+            self.area.toast.say("Blocked until you close BeBrow", "Always block", never, 8)
 
         def never() -> None:
             for name in names:
@@ -1182,7 +1182,7 @@ class Window(QMainWindow, Groups, Split, Extras):
             self.infobar.ask(what, [("Block", block, False), *allow])
             return
         self.infobar.ask(
-            f"{what} Your answer lasts until you close Bebrow.",
+            f"{what} Your answer lasts until you close BeBrow.",
             [("Block", lambda: answer(False), False), ("Allow", lambda: answer(True), False)],
         )
 
@@ -1384,7 +1384,7 @@ class Window(QMainWindow, Groups, Split, Extras):
         box.setInformativeText(
             (x.about[:300] + "\n\n" if x.about else "")
             + (f"It will be able to:{able}" if able else "It asks for no special rights.")
-            + "\n\nAdd it only if you know who made it. Bebrow did not check what it does."
+            + "\n\nAdd it only if you know who made it. BeBrow did not check what it does."
         )
         yes = box.addButton("Add it", QMessageBox.ButtonRole.AcceptRole)
         box.setDefaultButton(box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole))
@@ -1933,7 +1933,7 @@ class Window(QMainWindow, Groups, Split, Extras):
         if name in ("theme", "tab_layout"):
             QTimer.singleShot(0, self, self.apply_theme)
         if name == "theme" and any(t.page for t in self.tabs):
-            when = "when you reload them" if self.app().pages_follow_theme else "after a restart of Bebrow"
+            when = "when you reload them" if self.app().pages_follow_theme else "after a restart of BeBrow"
             QTimer.singleShot(
                 0, self, lambda: self.area.toast.say(f"Sites with a dark look of their own follow {when}")
             )
@@ -2024,7 +2024,7 @@ class Window(QMainWindow, Groups, Split, Extras):
             QMessageBox.question(
                 self,
                 "Downloads are not finished",
-                f"{n} download{'s' if n > 1 else ''} will stop if you close Bebrow. Close anyway?",
+                f"{n} download{'s' if n > 1 else ''} will stop if you close BeBrow. Close anyway?",
             )
             == QMessageBox.StandardButton.Yes
         )

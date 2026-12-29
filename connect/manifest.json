@@ -1,10 +1,10 @@
 {
   "manifest_version": "0.3",
   "name": "bebrow",
-  "display_name": "Bebrow",
+  "display_name": "BeBrow",
   "version": "0.0.0",
-  "description": "Opens, reads, clicks, types, uploads and downloads in Bebrow, the web browser on this computer.",
-  "long_description": "Bebrow gives the AI a window of its own, with your sign-ins and a Stop button. It sees none of your other tabs. You choose there how much Bebrow asks you; paying, passwords and codes stay yours.\n\nBebrow has to be open, with “Let AI apps on this computer use Bebrow” switched on in its settings, under Connected apps.",
+  "description": "Opens, reads, clicks, types, uploads and downloads in BeBrow, the web browser on this computer.",
+  "long_description": "BeBrow gives the AI a window of its own, with your sign-ins and a Stop button. It sees none of your other tabs. You choose there how much BeBrow asks you; paying, passwords and codes stay yours.\n\nBeBrow has to be open, with “Let AI apps on this computer use BeBrow” switched on in its settings, under Connected apps.",
   "author": { "name": "Aayush Dhakal" },
   "icon": "icon.png",
   "server": {

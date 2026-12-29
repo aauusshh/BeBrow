@@ -7,11 +7,11 @@ using Bebrow.Kit;
 namespace Bebrow.Tests;
 
 /// <summary>
-/// The real Bebrow with the real internet, used by a connected app, for whole tasks on real websites:
+/// The real BeBrow with the real internet, used by a connected app, for whole tasks on real websites:
 ///     BebrowTests.exe --drive=folder [--real=sites.txt]
 /// Files called 1.json, 2.json … in the folder hold lists of steps: what the app asks for, and what the person answers when
-/// Bebrow asks. For each comes one with the same number and .out.json. The app is a program outside that starts the
-/// connector out of the package that the Claude app installs, and speaks as that app does. Nothing in here is part of Bebrow.
+/// BeBrow asks. For each comes one with the same number and .out.json. The app is a program outside that starts the
+/// connector out of the package that the Claude app installs, and speaks as that app does. Nothing in here is part of BeBrow.
 /// With a list of sites, each is read once and compared with what the engine shows, see Tests/Connect/RealSites.cs.
 /// </summary>
 static class Drive
@@ -129,7 +129,7 @@ static class Drive
                 {
                     var card = w.Guests.Card!;
                     // The person lets the app onto sites, and says yes to anything else only where the step tells so.
-                    var site = card.Title.Contains("use Bebrow?") || card.Title.Contains(" use ") || card.Title.Contains("click and type on") || card.Title.Contains("open this address");
+                    var site = card.Title.Contains("use BeBrow?") || card.Title.Contains(" use ") || card.Title.Contains("click and type on") || card.Title.Contains("open this address");
                     var answer = site || wanted.Any(card.Title.Contains) ? Card.Yes : Card.No;
                     asked.Add($"{card.Title} | {card.Quote} | {card.Reason} -> {answer}");
                     w.Guests.Press(answer);

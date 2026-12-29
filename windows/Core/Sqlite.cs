@@ -8,7 +8,7 @@ public sealed class SqliteException(string message, int code) : Exception(messag
     public int Code => code;
 }
 
-/// <summary>The few SQLite calls Bebrow needs. Windows ships SQLite as winsqlite3.dll, so nothing is added to the download.</summary>
+/// <summary>The few SQLite calls BeBrow needs. Windows ships SQLite as winsqlite3.dll, so nothing is added to the download.</summary>
 public sealed unsafe partial class Sqlite : IDisposable
 {
     const string Lib = "winsqlite3";

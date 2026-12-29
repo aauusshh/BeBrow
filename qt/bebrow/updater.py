@@ -1,6 +1,6 @@
 """Keeps the filter lists up to date.
 
-This is the only thing Bebrow fetches on its own.  It downloads the public list
+This is the only thing BeBrow fetches on its own.  It downloads the public list
 files from the people who maintain them, sends nothing about the person, and can
 be switched off in Settings.
 """

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Start Bebrow. The first time, this also fetches the libraries it needs.
+"""Start BeBrow. The first time, this also fetches the libraries it needs.
 
     python run.py                 start the browser
     python run.py example.org     start and open an address
     python run.py --check         only set up, do not start
     python run.py --update        fetch the newest engine, with its security fixes
-    python run.py --install       put Bebrow into the menu of programs (Linux)
-    python run.py --remove        show everything of Bebrow on this computer, and delete it if you agree
+    python run.py --install       put BeBrow into the menu of programs (Linux)
+    python run.py --remove        show everything of BeBrow on this computer, and delete it if you agree
 
 Everything is installed into a folder named .venv next to this file, not into
 your system. Deleting that folder undoes it.
@@ -52,7 +52,7 @@ def system_engine() -> bool:
         return False
     if found and found < (6, 10) and choice != "system":
         print(
-            f"Your system has Qt {found[0]}.{found[1]}. Bebrow does not use it, because its web engine is old. It would play more kinds"
+            f"Your system has Qt {found[0]}.{found[1]}. BeBrow does not use it, because its web engine is old. It would play more kinds"
             " of video: if that matters more to you, run this again with BEBROW_QT=system."
         )
         return False
@@ -62,7 +62,7 @@ def system_engine() -> bool:
 def install() -> None:
     """A menu entry and an icon for this person. "--remove" takes them away again."""
     if not sys.platform.startswith("linux"):
-        sys.exit("This is for Linux. On a Mac, drag Bebrow.app into Applications.")
+        sys.exit("This is for Linux. On a Mac, drag BeBrow.app into Applications.")
     set_up()
     share = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     icon = share / "icons/hicolor/256x256/apps/bebrow.png"
@@ -76,11 +76,11 @@ def install() -> None:
     file.write_text(entry, "utf-8")
     if tool := shutil.which("update-desktop-database"):
         subprocess.run([tool, str(file.parent)], capture_output=True, check=False)
-    print("Bebrow is in the menu of programs now.")
+    print("BeBrow is in the menu of programs now.")
 
 
 def remove(args: list[str]) -> None:
-    """With Bebrow's own window if that still works, otherwise here in the terminal."""
+    """With BeBrow's own window if that still works, otherwise here in the terminal."""
     python = str(PYTHON) if PYTHON.exists() else sys.executable
     if usable(python) and (sys.platform == "darwin" or os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         sys.exit(subprocess.run([python, "-m", "bebrow", "--remove", *args], cwd=HERE, check=False).returncode)
@@ -88,21 +88,21 @@ def remove(args: list[str]) -> None:
 
 
 def update() -> None:
-    """Bebrow never updates itself. This fetches the newest Qt that requirements.txt allows."""
+    """BeBrow never updates itself. This fetches the newest Qt that requirements.txt allows."""
     if not PYTHON.exists():
         set_up()
         return
     command = [str(PYTHON), "-m", "pip", "install", "--disable-pip-version-check", "--upgrade"]
     if subprocess.run([*command, "-r", str(HERE / "requirements.txt")], check=False).returncode:
-        sys.exit("The update did not work. Check the internet connection. Bebrow still runs as before.")
+        sys.exit("The update did not work. Check the internet connection. BeBrow still runs as before.")
 
 
 def set_up() -> str:
-    """The Python to run Bebrow with, creating its own environment when needed."""
+    """The Python to run BeBrow with, creating its own environment when needed."""
     if sys.version_info < (3, 10):  # noqa: UP036  (this file may be started with any Python)
-        sys.exit("Bebrow needs Python 3.10 or newer. Get it from https://www.python.org/downloads/")
+        sys.exit("BeBrow needs Python 3.10 or newer. Get it from https://www.python.org/downloads/")
     if WINDOWS and platform.machine() == "ARM64":
-        sys.exit("Bebrow cannot run here: Qt has no web engine for Windows on ARM processors.")
+        sys.exit("BeBrow cannot run here: Qt has no web engine for Windows on ARM processors.")
     wanted = (HERE / "requirements.txt").read_text("utf-8")
     if PYTHON.exists() and STAMP.exists() and STAMP.read_text("utf-8") == wanted:
         return str(PYTHON)

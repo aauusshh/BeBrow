@@ -1,4 +1,4 @@
-Bebrow for Windows contains work by others. These are their licences.
+BeBrow for Windows contains work by others. These are their licences.
 
 1. .NET runtime and libraries (MIT), https://github.com/dotnet/runtime
 2. Fluent UI System Icons (MIT), https://github.com/microsoft/fluentui-system-icons
@@ -286,7 +286,7 @@ Apache License
 
 autoconsent 19.6.0, (C) DuckDuckGo, https://github.com/duckduckgo/autoconsent
 Answers cookie notices, when that is switched on. The source is at the address above, under the tag of this version,
-and unchanged. Bebrow has it put into one file by shared/tools/make_answers.py, with the rules sorted by site.
+and unchanged. BeBrow has it put into one file by shared/tools/make_answers.py, with the rules sorted by site.
 
 Mozilla Public License Version 2.0
 ==================================

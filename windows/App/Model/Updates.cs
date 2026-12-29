@@ -3,26 +3,26 @@ using Bebrow.Kit;
 
 namespace Bebrow;
 
-/// <summary>Looks for a newer Bebrow, checks it, and hands it to the installer when the person says so. Where to look and which
+/// <summary>Looks for a newer BeBrow, checks it, and hands it to the installer when the person says so. Where to look and which
 /// key to trust is in update.json in the program folder. Without that file nothing is asked, and the settings say how to get
 /// a new version by hand.</summary>
 static class Updates
 {
     public const string Page = "https://github.com/aauusshh/BeBrow";
     public const string News = Page + "/blob/main/CHANGELOG.md";
-    const double Day = 20 * 3600; // a little less, so that somebody who starts Bebrow every morning gets a look every morning
+    const double Day = 20 * 3600; // a little less, so that somebody who starts BeBrow every morning gets a look every morning
 
     static Browser _b = null!;
     static string _url = "", _key = "";
     static UpdateFile? _found;
     static bool _busy, _ready, _waits;
     static JsonMap _kept = [];
-    static int _round; // counts the starts, so that an answer which comes late does not reach the next Bebrow in the same process
+    static int _round; // counts the starts, so that an answer which comes late does not reach the next BeBrow in the same process
 
     /// <summary>Where update.json is. The tests have a folder of their own.</summary>
     public static string Place { get; set; } = AppContext.BaseDirectory;
 
-    /// <summary>Has this Bebrow come to its updates yet? They start last.</summary>
+    /// <summary>Has this BeBrow come to its updates yet? They start last.</summary>
     public static bool StartedFor(Browser b) => _b == b;
 
     public static bool Possible => _url.Length > 0;
@@ -31,7 +31,7 @@ static class Updates
     public static string Status { get; private set; } = "";
     public static UpdateFile? Found => _found;
     static string Folder => Path.Combine(_b.Folder, "update");
-    static string Setup => Path.Combine(Folder, "BebrowSetup.exe");
+    static string Setup => Path.Combine(Folder, "BeBrowSetup.exe");
     static string Notes => Path.Combine(Folder, "state.json");
     static string Agent => $"Bebrow/{Browser.Version} (update)";
     static Version Now => Version.TryParse(Browser.Version, out var v) ? v : new(0, 0);
@@ -54,7 +54,7 @@ static class Updates
         get
         {
             if (_kept.Number("checked") is not (> 0 and var at)) return $"You have version {Browser.Version}.";
-            return $"You have version {Browser.Version}. Bebrow last looked for a newer one on {DateTimeOffset.FromUnixTimeSeconds((long)at).ToLocalTime():d MMM yyyy, HH:mm}.";
+            return $"You have version {Browser.Version}. BeBrow last looked for a newer one on {DateTimeOffset.FromUnixTimeSeconds((long)at).ToLocalTime():d MMM yyyy, HH:mm}.";
         }
     }
 
@@ -76,7 +76,7 @@ static class Updates
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the installer may still be closing
     }
 
-    /// <summary>What was fetched before the last time Bebrow closed: still to be installed, installed by now, or of no use.</summary>
+    /// <summary>What was fetched before the last time BeBrow closed: still to be installed, installed by now, or of no use.</summary>
     static void TakeUp(int round)
     {
         var text = _kept.Text("update");
@@ -89,7 +89,7 @@ static class Updates
             _kept.Remove("update");
             Keep();
             Later.After(5000, () => { if (round == _round && !_busy && !_ready) Drop(Setup); });
-            if (had?.Version == Now) Later.After(1500, () => { if (round == _round) _b.Front?.Toast.Say("Bebrow is up to date now", "What is new", () => _b.Front?.NewTab(News), 12); });
+            if (had?.Version == Now) Later.After(1500, () => { if (round == _round) _b.Front?.Toast.Say("BeBrow is up to date now", "What is new", () => _b.Front?.NewTab(News), 12); });
             return;
         }
         var path = Setup;
@@ -148,9 +148,9 @@ static class Updates
                     finally { Drop(beside); }
                 }
             }
-            catch (UpdateFile.NotTrusted e) { (found, refused, said) = (null, true, $"Bebrow did not take an update, because {e.Message}. Nothing was changed. The newest version is also on Bebrow's page."); }
-            catch (Net.Failed e) when (e.Away) { (found, away, said) = (null, true, "Bebrow could not reach the internet. Nothing was changed, and it will look again by itself."); }
-            catch (Net.Failed e) { (found, said) = (null, $"That did not work: {e.Message}. Nothing was changed, and Bebrow will look again by itself."); }
+            catch (UpdateFile.NotTrusted e) { (found, refused, said) = (null, true, $"BeBrow did not take an update, because {e.Message}. Nothing was changed. The newest version is also on BeBrow's page."); }
+            catch (Net.Failed e) when (e.Away) { (found, away, said) = (null, true, "BeBrow could not reach the internet. Nothing was changed, and it will look again by itself."); }
+            catch (Net.Failed e) { (found, said) = (null, $"That did not work: {e.Message}. Nothing was changed, and BeBrow will look again by itself."); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { (found, said) = (null, $"The new version could not be saved: {e.Message.TrimEnd('.')}. Nothing was changed."); }
             Later.Run(() =>
             {
@@ -181,10 +181,10 @@ static class Updates
         }
         _kept["offered"] = (double)Library.Now;
         Keep();
-        w.Info.Ask("A new Bebrow is ready. Your tabs come back after the restart.", [("What is new", () => w.NewTab(News)), ("Later", w.Info.Hide), ("Update and restart", () => Install(w))], w.Info.Hide);
+        w.Info.Ask("A new BeBrow is ready. Your tabs come back after the restart.", [("What is new", () => w.NewTab(News)), ("Later", w.Info.Hide), ("Update and restart", () => Install(w))], w.Info.Hide);
     }
 
-    /// <summary>Asks about typed text, running downloads and other profiles, closes Bebrow and starts the installer.</summary>
+    /// <summary>Asks about typed text, running downloads and other profiles, closes BeBrow and starts the installer.</summary>
     public static void Install(MainWindow w)
     {
         if (!_ready || _busy || _found is null) return;
@@ -211,7 +211,7 @@ static class Updates
             Keep();
             Drop(Setup);
             foreach (var x in _b.EachWindow) x.Info.Hide();
-            Say("The new version was changed or removed on this computer, so Bebrow did not install it. Press the button to get it again.");
+            Say("The new version was changed or removed on this computer, so BeBrow did not install it. Press the button to get it again.");
             _b.Front?.Toast.Say("The update was not installed. The file had been changed.", seconds: 8);
             return;
         }
@@ -223,7 +223,7 @@ static class Updates
         start.ArgumentList.Add("/again=" + Program.Own);
         foreach (var n in others) start.ArgumentList.Add(n.Length > 0 ? $"/again=--profile={n}" : "/again=");
         try { Process.Start(start)?.Dispose(); }
-        catch (System.ComponentModel.Win32Exception) { Say("Windows did not start the installer. You can get the new version from Bebrow's page and open it yourself."); return; }
+        catch (System.ComponentModel.Win32Exception) { Say("Windows did not start the installer. You can get the new version from BeBrow's page and open it yourself."); return; }
         _b.Quit();
     }
 }

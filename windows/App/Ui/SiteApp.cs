@@ -3,7 +3,7 @@ using Bebrow.Kit;
 
 namespace Bebrow;
 
-/// <summary>A site as a window of its own, with an entry in the Start menu, like a program. It is the same Bebrow with the
+/// <summary>A site as a window of its own, with an entry in the Start menu, like a program. It is the same BeBrow with the
 /// same cookies; only the tabs and the address field are not there.</summary>
 static class SiteApp
 {

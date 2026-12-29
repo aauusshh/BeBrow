@@ -5,7 +5,7 @@ using WebView2;
 
 namespace Bebrow.Tests;
 
-/// <summary>One Bebrow with an empty data folder, and hands to use it with.</summary>
+/// <summary>One BeBrow with an empty data folder, and hands to use it with.</summary>
 sealed class Tester
 {
     readonly List<string> _folders = [];
@@ -61,7 +61,7 @@ sealed class Tester
         ToFront();
     }
 
-    /// <summary>Closes Bebrow the ordinary way and waits for the engine to let go of its files.</summary>
+    /// <summary>Closes BeBrow the ordinary way and waits for the engine to let go of its files.</summary>
     public async Task Stop()
     {
         if (B is null || B.Quitting) return;

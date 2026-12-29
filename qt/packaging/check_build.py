@@ -1,7 +1,7 @@
 """Starts the packaged program with an empty profile, loads a page from this computer and stops it.
 Fails when the page never arrives. Needs a display (xvfb-run on a server).
 
-Another way to start Bebrow can be given instead: python packaging/check_build.py python run.py"""
+Another way to start BeBrow can be given instead: python packaging/check_build.py python run.py"""
 
 import http.server
 import os
@@ -16,7 +16,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 program = {
     "win32": root / "dist/Bebrow/Bebrow.exe",
-    "darwin": root / "dist/Bebrow.app/Contents/MacOS/Bebrow",
+    "darwin": root / "dist/BeBrow.app/Contents/MacOS/Bebrow",
 }.get(sys.platform, root / "dist/Bebrow/Bebrow")
 arrived = threading.Event()
 asked: set[str] = set()
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as data:
         process.wait(20)
     except subprocess.TimeoutExpired:
         process.kill()
-print("Bebrow started and loaded a page." if ok else "Bebrow did not load the page.")
+print("BeBrow started and loaded a page." if ok else "BeBrow did not load the page.")
 
 
 def comes(path: str, seconds: float = 45) -> bool:
@@ -60,13 +60,13 @@ def comes(path: str, seconds: float = 45) -> bool:
 
 
 if ok and sys.platform == "darwin" and os.environ.get("CI") and not sys.argv[1:]:
-    # What a click on a link in another program does: once with Bebrow closed, once with Bebrow open.
+    # What a click on a link in another program does: once with BeBrow closed, once with BeBrow open.
     # This uses the ordinary data folder, so only on a machine that is thrown away.
     for path in ("/closed", "/open"):
-        subprocess.run(["open", "-a", str(root / "dist/Bebrow.app"), address + path[1:]], check=True)
+        subprocess.run(["open", "-a", str(root / "dist/BeBrow.app"), address + path[1:]], check=True)
         ok = comes(path)
-        print(f"A link from another program, Bebrow {path[1:]}: {'opens' if ok else 'DOES NOT OPEN'}")
+        print(f"A link from another program, BeBrow {path[1:]}: {'opens' if ok else 'DOES NOT OPEN'}")
         if not ok:
             break
-    subprocess.run(["pkill", "-TERM", "-f", "Bebrow.app/Contents/MacOS/Bebrow"], check=False)
+    subprocess.run(["pkill", "-TERM", "-f", "BeBrow.app/Contents/MacOS/Bebrow"], check=False)
 sys.exit(0 if ok else 1)

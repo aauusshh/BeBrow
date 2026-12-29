@@ -3,7 +3,7 @@ using Bebrow.Connecting;
 namespace Bebrow.Tests;
 
 /// <summary>What the scenes are played on: a browser, and the person in front of it. It is a plain Chromium in Tests/Connect and
-/// Bebrow's own window in Tests/App.</summary>
+/// BeBrow's own window in Tests/App.</summary>
 abstract class Stage : IRoom
 {
     public List<Card> Cards { get; } = [];

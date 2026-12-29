@@ -1,13 +1,13 @@
 namespace Bebrow.Install;
 
 /// <summary>
-/// Everything Bebrow ever puts on a computer, in one place. The installer writes only what is named here, and the
+/// Everything BeBrow ever puts on a computer, in one place. The installer writes only what is named here, and the
 /// remover deletes only what is named here. What is not named is somebody else's and stays.
 /// </summary>
 public static class Footprint
 {
     public const string AppId = "Bebrow.Bebrow";
-    public const string Exe = "Bebrow.exe", Remover = "Remove Bebrow completely.exe", Setup = "BebrowSetup.exe";
+    public const string Exe = "Bebrow.exe", Remover = "Remove BeBrow completely.exe", Setup = "BeBrowSetup.exe";
     public const string Publisher = "Aayush Dhakal";
     /// <summary>The window by which “Bebrow.exe --mcp”, started by an AI app, is known.</summary>
     public const string Passing = "BebrowListener-Bridge";
@@ -21,15 +21,15 @@ public static class Footprint
         "*.bebrow-new", "*.bebrow-old", @"lists\*.bebrow-new", @"lists\*.bebrow-old",
     ];
 
-    /// <summary>The data folder of 0.2, %LOCALAPPDATA%\Bebrow\Data. A name that ends in \ is a folder that only Bebrow or
+    /// <summary>The data folder of 0.2, %LOCALAPPDATA%\Bebrow\Data. A name that ends in \ is a folder that only BeBrow or
     /// its engine writes to, so everything inside goes.</summary>
     public static readonly string[] Data =
     [
         "settings.json", "settings.damaged", "library.db", "library.db-wal", "library.db-shm", "library.db-journal", "library.damaged*", "import.db*", "error.txt",
         @"session\session.json", @"session\backup-*.json", @"session\running",
         @"filters\*-??????????????.list", @"filters\own-????????????????.list", @"filters\easylist.json", @"filters\easyprivacy.json", @"filters\cookies.json",
-        @"update\BebrowSetup.exe", @"update\state.json", @"update\*.tmp", @"extensions\add.txt", @"extensions\places.json", @"extensions\off.json", @"extensions\pins.json", @"extensions\sources.json", @"extensions\*.tmp", @"extensions\*\", @"engine\EBWebView\",
-        "connect.json", "connect-tools.json", "Bebrow.mcpb",
+        @"update\BeBrowSetup.exe", @"update\state.json", @"update\*.tmp", @"extensions\add.txt", @"extensions\places.json", @"extensions\off.json", @"extensions\pins.json", @"extensions\sources.json", @"extensions\*.tmp", @"extensions\*\", @"engine\EBWebView\",
+        "connect.json", "connect-tools.json", "BeBrow.mcpb",
         "*.tmp", @"session\*.tmp", @"filters\*.tmp",
     ];
 
@@ -69,7 +69,7 @@ public static class Footprint
     public const string PathKey = @"Software\Microsoft\Windows\CurrentVersion\App Paths\Bebrow.exe";
     public const string RegisteredKey = @"Software\RegisteredApplications";
 
-    /// <summary>Keys that belong to Bebrow alone. The first five are written by the installer, the others by Windows about Bebrow.</summary>
+    /// <summary>Keys that belong to BeBrow alone. The first five are written by the installer, the others by Windows about BeBrow.</summary>
     public static readonly string[] Keys =
     [
         UninstallKey, ClientKey, HtmlKey, UrlKey, PathKey,
@@ -80,10 +80,10 @@ public static class Footprint
     /// <summary>The Start menu of Windows 11 keeps a key for each program it lists, by its id or by where its file is.</summary>
     public const string Tiles = @"Software\Microsoft\Windows\CurrentVersion\Start\TileProperties\W~";
 
-    /// <summary>All keys that belong to Bebrow alone, given where its programs are.</summary>
+    /// <summary>All keys that belong to BeBrow alone, given where its programs are.</summary>
     public static IEnumerable<string> KeysOf(IReadOnlyList<string> programs) => Keys.Concat(programs.Select(p => Tiles + p));
 
-    /// <summary>Single values in keys that belong to Windows: the key, and which value names are about Bebrow.</summary>
+    /// <summary>Single values in keys that belong to Windows: the key, and which value names are about BeBrow.</summary>
     public static IEnumerable<(string Key, Func<string, bool> Mine)> Values(IReadOnlyList<string> programs)
     {
         // Windows notes the name and maker of every program that ran, the installer too, wherever that was.
@@ -121,8 +121,8 @@ public sealed record Places(string Local, string Roaming, string Desktop, string
     public string Profiles => Path.Combine(OldData, "Profiles");
     public string OldRoaming => Path.Combine(Roaming, "Bebrow");
     public string StartMenu => Path.Combine(Roaming, @"Microsoft\Windows\Start Menu\Programs");
-    public string StartLink => Path.Combine(StartMenu, "Bebrow.lnk");
-    public string RemoveLink => Path.Combine(StartMenu, "Remove Bebrow completely.lnk");
-    public string DesktopLink => Path.Combine(Desktop, "Bebrow.lnk");
+    public string StartLink => Path.Combine(StartMenu, "BeBrow.lnk");
+    public string RemoveLink => Path.Combine(StartMenu, "Remove BeBrow completely.lnk");
+    public string DesktopLink => Path.Combine(Desktop, "BeBrow.lnk");
     public string PinnedLinks => Path.Combine(Roaming, @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
 }

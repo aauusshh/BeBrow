@@ -1,6 +1,6 @@
 """Bookmarks and history of another browser on this computer, brought over when somebody asks.
 
-Bebrow reads copies, changes nothing there, and never opens the files with passwords or cookies.
+BeBrow reads copies, changes nothing there, and never opens the files with passwords or cookies.
 """
 
 from __future__ import annotations

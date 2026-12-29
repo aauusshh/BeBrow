@@ -63,10 +63,10 @@ public sealed class Guard(Rules rules)
         if (p.User.Length > 0) return (Access.Closed, "This address holds a name or password.");
         return rules.Closed(p.Host) switch
         {
-            Rules.Shut.Bank => (Access.Closed, $"{p.Host} looks like a bank or payment site. Bebrow keeps connected apps out of those."),
-            Rules.Shut.Money => (Access.Closed, $"{p.Host} is about trading, crypto or betting. Bebrow keeps connected apps out of those."),
-            Rules.Shut.Vault => (Access.Closed, $"{p.Host} is a password manager. Bebrow keeps connected apps out of those."),
-            Rules.Shut.SignIn => (Access.Person, "This is a page for signing in, and signing in is the person's. Ask them to do it in Bebrow's window, then read the page again."),
+            Rules.Shut.Bank => (Access.Closed, $"{p.Host} looks like a bank or payment site. BeBrow keeps connected apps out of those."),
+            Rules.Shut.Money => (Access.Closed, $"{p.Host} is about trading, crypto or betting. BeBrow keeps connected apps out of those."),
+            Rules.Shut.Vault => (Access.Closed, $"{p.Host} is a password manager. BeBrow keeps connected apps out of those."),
+            Rules.Shut.SignIn => (Access.Person, "This is a page for signing in, and signing in is the person's. Ask them to do it in BeBrow's window, then read the page again."),
             _ => (Access.Open, ""),
         };
     }
@@ -75,8 +75,8 @@ public sealed class Guard(Rules rules)
     public (Access Access, string Reason) ForPage(Outline o)
     {
         if (ForAddress(o.Url) is { Access: not Access.Open } a) return a;
-        if (o.Card || o.Frames.Any(rules.CardFrame)) return (Access.Closed, "This page asks for a card or bank details. Paying is the person's. Ask them to finish in Bebrow's window.");
-        if (o.Loose) return (Access.Person, "This page asks for a password or a code. Entering those is the person's. Ask them to do it in Bebrow's window.");
+        if (o.Card || o.Frames.Any(rules.CardFrame)) return (Access.Closed, "This page asks for a card or bank details. Paying is the person's. Ask them to finish in BeBrow's window.");
+        if (o.Loose) return (Access.Person, "This page asks for a password or a code. Entering those is the person's. Ask them to do it in BeBrow's window.");
         if (rules.Official(Address.Host(o.Url))) return (Access.Official, "This looks like a government site.");
         return (Access.Open, "");
     }
@@ -169,7 +169,7 @@ public sealed class Guard(Rules rules)
         if (wary) return new(Leave.Each);
         if (rules.EachTime(c.Name)) return new(Leave.Each, "Other people may notice this, or it may change something for good.", Eased: Ease(Rules.Does.Nothing, name, c.Also, c.Kind == "check"));
         if (c.Name.Length == 0) return new(Leave.Site, "The page does not say what this does.", Key: "nameless", Eased: Ease(Rules.Does.Nothing, "", c.Also));
-        if (!rules.Knows(page.Language) || Foreign(c.Name)) return new(Leave.Site, "Bebrow does not know this language well enough to tell which buttons send, buy or delete.", Key: "language");
+        if (!rules.Knows(page.Language) || Foreign(c.Name)) return new(Leave.Site, "BeBrow does not know this language well enough to tell which buttons send, buy or delete.", Key: "language");
         return new(Leave.Site);
     }
 

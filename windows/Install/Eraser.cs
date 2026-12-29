@@ -18,7 +18,7 @@ public static class Guard
         Environment.SpecialFolder.CommonStartMenu, Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.Fonts, Environment.SpecialFolder.InternetCache, Environment.SpecialFolder.Cookies, Environment.SpecialFolder.History,
     ];
 
-    /// <summary>Folders of the person and of Windows, which are never deleted and hold nothing Bebrow may delete as a whole.</summary>
+    /// <summary>Folders of the person and of Windows, which are never deleted and hold nothing BeBrow may delete as a whole.</summary>
     static readonly string[] Protected = [.. Collect()];
     static readonly string[] Windows = [.. ((Environment.SpecialFolder[])[Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData]).Select(Environment.GetFolderPath).Where(p => p.Length > 0).Select(Clean)];
 
@@ -34,7 +34,7 @@ public static class Guard
     static string Clean(string p) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
 
     /// <summary>The path in its plain form. Throws when it must not be touched.</summary>
-    /// <param name="within">The folder of Bebrow's that it has to lie in, or be.</param>
+    /// <param name="within">The folder of BeBrow's that it has to lie in, or be.</param>
     public static string Check(string path, string within)
     {
         if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(within)) throw new Refused("the path is empty");
@@ -48,7 +48,7 @@ public static class Guard
         if (Protected.Contains(full, StringComparer.OrdinalIgnoreCase)) throw new Refused("the path is one of your own or Windows' folders");
         if (Protected.Any(p => p.StartsWith(full + '\\', StringComparison.OrdinalIgnoreCase))) throw new Refused("the path has one of your own or Windows' folders inside");
         if (Windows.Any(p => full.StartsWith(p + '\\', StringComparison.OrdinalIgnoreCase))) throw new Refused("the path is inside a Windows folder");
-        if (!full.Equals(root, StringComparison.OrdinalIgnoreCase) && !full.StartsWith(root + '\\', StringComparison.OrdinalIgnoreCase)) throw new Refused("the path is outside of Bebrow's folder");
+        if (!full.Equals(root, StringComparison.OrdinalIgnoreCase) && !full.StartsWith(root + '\\', StringComparison.OrdinalIgnoreCase)) throw new Refused("the path is outside of BeBrow's folder");
         return full;
     }
 
@@ -60,7 +60,7 @@ public static class Guard
     }
 }
 
-/// <summary>A folder of Bebrow's, seen through its list of names: what goes and what stays.</summary>
+/// <summary>A folder of BeBrow's, seen through its list of names: what goes and what stays.</summary>
 public sealed class Survey
 {
     public string Root { get; }
@@ -68,7 +68,7 @@ public sealed class Survey
     public List<(string Path, long Size, bool Folder)> Mine { get; } = [];
     /// <summary>Folders on the way, deleted only once they are empty.</summary>
     public List<string> Folders { get; } = [];
-    /// <summary>What is not Bebrow's.</summary>
+    /// <summary>What is not BeBrow's.</summary>
     public List<string> Others { get; } = [];
     public long Size => Mine.Sum(m => m.Size);
     public int Files { get; private set; }
@@ -96,7 +96,7 @@ public sealed class Survey
             if (holdsSkipped) { Others.Add(path); continue; }
             if (Links.IsLink(path))
             {
-                // A link that lies where Bebrow's own things lie is removed as a link. What it leads to stays.
+                // A link that lies where BeBrow's own things lie is removed as a link. What it leads to stays.
                 if (here.Length > 0) Mine.Add((path, 0, isFolder)); else Others.Add(path);
                 continue;
             }
@@ -162,7 +162,7 @@ public sealed class Eraser
         if (s.LinksTo is not null)
         {
             if (!Guard.May(s.Root, s.Root, out var no)) { Left.Add((s.Root, no)); return; }
-            if (Try(s.Root, () => Directory.Delete(s.Root, false))) { Gone.Add(s.Root); Left.Add((s.LinksTo, "Bebrow's folder was a link to this place. The link is gone, the place was not touched")); }
+            if (Try(s.Root, () => Directory.Delete(s.Root, false))) { Gone.Add(s.Root); Left.Add((s.LinksTo, "BeBrow's folder was a link to this place. The link is gone, the place was not touched")); }
             return;
         }
         foreach (var (path, _, folder) in s.Mine)
@@ -178,7 +178,7 @@ public sealed class Eraser
             if (Guard.May(f, s.Root, out _)) Empty(f);
     }
 
-    /// <summary>Deletes a folder that is Bebrow's own with all that is in it. Links inside go as links.</summary>
+    /// <summary>Deletes a folder that is BeBrow's own with all that is in it. Links inside go as links.</summary>
     void Tree(string folder, string root)
     {
         string[] all;

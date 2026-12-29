@@ -7,7 +7,7 @@ using static Bebrow.Tests.Tester;
 
 namespace Bebrow.Tests;
 
-/// <summary>Bebrow finds a new version of itself, and takes only the right file. The key is made anew for each run and is nobody's.
+/// <summary>BeBrow finds a new version of itself, and takes only the right file. The key is made anew for each run and is nobody's.
 /// What the installer does with the file is in install.ps1.</summary>
 static class UpdateTests
 {
@@ -30,12 +30,12 @@ static class UpdateTests
         about ??= File1;
         return UpdateFile.Write(new()
         {
-            ["version"] = version, ["url"] = url.Length > 0 ? url : Site.Local + "/BebrowSetup.exe", ["size"] = (double)about.Length, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(about)), ["notes"] = "A bell that rings.\nAnd a whistle.",
+            ["version"] = version, ["url"] = url.Length > 0 ? url : Site.Local + "/BeBrowSetup.exe", ["size"] = (double)about.Length, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(about)), ["notes"] = "A bell that rings.\nAnd a whistle.",
         }, key ?? Key);
     }
 
     static Task Offer(string text) => Site.Page("/update.json", text, "text/plain");
-    static Task Setup(byte[] file, int status = 200) => Site.Page("/BebrowSetup.exe", file, "application/octet-stream", status: status);
+    static Task Setup(byte[] file, int status = 200) => Site.Page("/BeBrowSetup.exe", file, "application/octet-stream", status: status);
 
     static async Task Start(Tester t, string? url = null, Action<Settings>? set = null)
     {
@@ -64,8 +64,8 @@ static class UpdateTests
         return tab;
     }
 
-    static string Kept(Tester t) => Path.Combine(t.Folder, "update", "BebrowSetup.exe");
-    static async Task<int> Fetched() => (await Site.Asked("/BebrowSetup.exe")).Count;
+    static string Kept(Tester t) => Path.Combine(t.Folder, "update", "BeBrowSetup.exe");
+    static async Task<int> Fetched() => (await Site.Asked("/BeBrowSetup.exe")).Count;
 
     static async Task New_version_is_fetched_once_and_offered_once_a_day(Tester t)
     {
@@ -83,7 +83,7 @@ static class UpdateTests
             await Until(async () => await Str(page, "document.querySelector('#update button').textContent") == "Update and restart", "the other button", 5);
             Check((await Str(page, "document.querySelector('#update').textContent")).Contains("Version 99.0.0 is ready to install. New: A bell that rings. And a whistle."));
             Check(File.ReadAllBytes(Kept(t)).AsSpan().SequenceEqual(File1));
-            Check(t.W.Commands().Any(c => c.Text == "Update Bebrow"), "it is in the menu");
+            Check(t.W.Commands().Any(c => c.Text == "Update BeBrow"), "it is in the menu");
             await Wait(300);
             t.Shot("update-ready");
             Same(await Fetched(), 1);
@@ -91,7 +91,7 @@ static class UpdateTests
             // The next start knows it still, says so, and does not fetch it again.
             await t.Stop();
             await Start(t);
-            await t.Asked("A new Bebrow is ready");
+            await t.Asked("A new BeBrow is ready");
             Check(Updates.Ready);
             t.Shot("update-offered");
             t.Answer("Later");
@@ -123,15 +123,15 @@ static class UpdateTests
                 await Offer(text);
                 var said = await Look();
                 Check(said.Contains(says, StringComparison.Ordinal), $"{what}: {said}");
-                Check(!Updates.Ready && Updates.Found is null && !Directory.EnumerateFiles(Path.Combine(t.Folder, "update"), "Bebrow*").Any(), what);
+                Check(!Updates.Ready && Updates.Found is null && !Directory.EnumerateFiles(Path.Combine(t.Folder, "update"), "BeBrow*").Any(), what);
             }
-            const string refused = "Bebrow did not take an update, because ";
+            const string refused = "BeBrow did not take an update, because ";
             await No("another key", Signed(key: Stranger), refused + "the signature does not fit");
             var m = (JsonMap)Json.Parse(Signed())!;
             m["payload"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(Convert.FromBase64String(m.Text("payload"))).Replace("99.0.0", "99.0.1")));
             await No("a changed description", Json.Write(m), refused + "the signature does not fit");
             await No("a page instead", "<html>Sign in to the hotel's network</html>", refused + "the answer is not an update file");
-            await No("no encryption", Signed(url: "http://example.com/BebrowSetup.exe"), refused + "the update is not on a secure server");
+            await No("no encryption", Signed(url: "http://example.com/BeBrowSetup.exe"), refused + "the update is not on a secure server");
             Same(await Fetched(), 0, "nothing was fetched for any of these");
             await No("an older version", Signed("0.0.9"), $"You have the newest version, {Browser.Version}.");
             await No("the same version", Signed(Browser.Version), "You have the newest version");
@@ -179,17 +179,17 @@ static class UpdateTests
         try
         {
             await Start(t, $"http://127.0.0.1:{port}/update.json");
-            Same(await Look(), "Bebrow could not reach the internet. Nothing was changed, and it will look again by itself.");
+            Same(await Look(), "BeBrow could not reach the internet. Nothing was changed, and it will look again by itself.");
             Check(!File.Exists(Path.Combine(t.Folder, "update", "state.json")), "it looks again soon");
             Check(t.Question.Length == 0 && t.W.Toast.Text.Length == 0, "nobody is disturbed");
             await t.Stop();
             await Start(t, Site.Local + "/update.json");
             await Site.Page("/update.json", "gone", "text/plain", status: 404);
-            Same(await Look(), "That did not work: the server answered 404. Nothing was changed, and Bebrow will look again by itself.");
-            await Offer(Signed(url: $"http://127.0.0.1:{((IPEndPoint)breaks.LocalEndpoint).Port}/BebrowSetup.exe"));
+            Same(await Look(), "That did not work: the server answered 404. Nothing was changed, and BeBrow will look again by itself.");
+            await Offer(Signed(url: $"http://127.0.0.1:{((IPEndPoint)breaks.LocalEndpoint).Port}/BeBrowSetup.exe"));
             var said = await Look();
             Check(said.StartsWith("That did not work: ", StringComparison.Ordinal) && said.Contains("Nothing was changed"), said);
-            Check(!Updates.Ready && !Directory.EnumerateFiles(Path.Combine(t.Folder, "update"), "Bebrow*").Any(), "no half file stays");
+            Check(!Updates.Ready && !Directory.EnumerateFiles(Path.Combine(t.Folder, "update"), "BeBrow*").Any(), "no half file stays");
         }
         finally { Updates.Place = AppContext.BaseDirectory; }
     }
@@ -252,7 +252,7 @@ static class UpdateTests
             Updates.Place = t.NewFolder("program");
             File.WriteAllText(Path.Combine(Updates.Place, "update.json"), Json.Write(new JsonMap { ["url"] = Site.Local + "/update.json", ["key"] = Convert.ToBase64String(Key.ExportSubjectPublicKeyInfo()) }));
             await t.StartIn(folder, Calm);
-            await Until(() => t.W.Toast.Text == "Bebrow is up to date now", "the word about it", 8);
+            await Until(() => t.W.Toast.Text == "BeBrow is up to date now", "the word about it", 8);
             Check(!Updates.Ready);
             t.Shot("update-done");
             await t.Stop();
@@ -270,13 +270,13 @@ static class UpdateTests
         await Until(() => Updates.StartedFor(t.B), "the part for updates");
         Check(!Updates.Possible, "there is no update.json beside the tests");
         var page = await Settings(t, "about");
-        await Until(() => Is(page, "document.body.textContent.includes(\"Open Bebrow's page\")"), "the way to a new version by hand", 10);
+        await Until(() => Is(page, "document.body.textContent.includes(\"Open BeBrow's page\")"), "the way to a new version by hand", 10);
         await Wait(300);
         t.Shot("update-by-hand");
         page = await Settings(t, "privacy");
         await Until(() => Is(page, "document.body.textContent.includes('Refresh lists')"), "the button of the lists", 10);
         Check(!await Is(page, "[...document.querySelectorAll('button')].some(b => /update/i.test(b.textContent))"), "no button here speaks of an update");
         await Click(page, "[...document.querySelectorAll('.row a')].find(a => a.textContent === 'About')");
-        await Until(async () => t.W.Current is { Page: not null } now && await Str(now, "document.querySelector('h1')?.textContent ?? ''") == "About", "the page about Bebrow", 10);
+        await Until(async () => t.W.Current is { Page: not null } now && await Str(now, "document.querySelector('h1')?.textContent ?? ''") == "About", "the page about BeBrow", 10);
     }
 }

@@ -104,7 +104,7 @@ sealed unsafe partial class MainWindow
         };
     }
 
-    /// <summary>Keys that Bebrow wants from the page only sometimes.</summary>
+    /// <summary>Keys that BeBrow wants from the page only sometimes.</summary>
     public bool PageKey(int vk)
     {
         if (vk != 0x1B || Win.Shift || Win.Ctrl || Win.Alt) return false;
@@ -208,7 +208,7 @@ sealed unsafe partial class MainWindow
         [P.COREWEBVIEW2_PERMISSION_KIND_LOCAL_NETWORK] = "reach devices on your network", [P.COREWEBVIEW2_PERMISSION_KIND_LOOPBACK_NETWORK] = "reach other programs on this computer",
     };
 
-    static string Word(P k) => Words.GetValueOrDefault(k, "use something this version of Bebrow does not know");
+    static string Word(P k) => Words.GetValueOrDefault(k, "use something this version of BeBrow does not know");
 
     public void SiteMenu()
     {
@@ -235,7 +235,7 @@ sealed unsafe partial class MainWindow
         items.Add(Item.Separator);
         var given = Browser.GrantedTo(t.Origin, t.Private).ToList();
         foreach (var (kind, yes, always) in given)
-            items.Add(new($"{(yes ? "May" : "May not")} {Word(kind)}{(always ? "" : " until you close Bebrow")}") { Sub = () => Answers(t, kind, yes, always) });
+            items.Add(new($"{(yes ? "May" : "May not")} {Word(kind)}{(always ? "" : " until you close BeBrow")}") { Sub = () => Answers(t, kind, yes, always) });
         items.Add(new(given.Count > 0 ? "Other permissions" : "Permissions") { Sub = () => [.. Common.Where(k => given.All(g => g.Kind != k)).Select(k => new Item(char.ToUpperInvariant(Word(k)[0]) + Word(k)[1..]) { Sub = () => Answers(t, k, null, false) })] });
         Menu.Under(Address.Site, items);
     }
@@ -254,8 +254,8 @@ sealed unsafe partial class MainWindow
         }
         return
         [
-            new("Ask", () => Set(null, false)) { Checked = yes is null }, new("Allow until Bebrow closes", () => Set(true, false)) { Checked = yes == true && !always }, new("Always allow", () => Set(true, true)) { Checked = yes == true && always, Enabled = keep },
-            new("Block until Bebrow closes", () => Set(false, false)) { Checked = yes == false && !always }, new("Always block", () => Set(false, true)) { Checked = yes == false && always, Enabled = keep },
+            new("Ask", () => Set(null, false)) { Checked = yes is null }, new("Allow until BeBrow closes", () => Set(true, false)) { Checked = yes == true && !always }, new("Always allow", () => Set(true, true)) { Checked = yes == true && always, Enabled = keep },
+            new("Block until BeBrow closes", () => Set(false, false)) { Checked = yes == false && !always }, new("Always block", () => Set(false, true)) { Checked = yes == false && always, Enabled = keep },
         ];
     }
 
@@ -292,11 +292,11 @@ sealed unsafe partial class MainWindow
         void Block()
         {
             Answer(false);
-            if (keep) Toast.Say("Blocked until you close Bebrow", "Always block", () => Browser.Grant(q.Origin, q.Kind, false, true), 8);
+            if (keep) Toast.Say("Blocked until you close BeBrow", "Always block", () => Browser.Grant(q.Origin, q.Kind, false, true), 8);
         }
         var what = $"{A.ShownHost(A.Host(q.Origin))} wants to {Word(q.Kind)}.";
         if (keep) Info.Ask(what, [("Block", Block), ("Allow this time", () => Answer(true)), ("Always allow", () => Answer(true, true))], () => Answer(null));
-        else Info.Ask($"{what} Your answer lasts until you close Bebrow.", [("Block", Block), ("Allow", () => Answer(true))], () => Answer(null));
+        else Info.Ask($"{what} Your answer lasts until you close BeBrow.", [("Block", Block), ("Allow", () => Answer(true))], () => Answer(null));
     }
 
     Action? _forgetOther;
@@ -403,7 +403,7 @@ sealed unsafe partial class MainWindow
         {
             if (!t.PasswordSeen || t != Current || Info.Visible || s.On("asked_passwords")) return;
             void Set(bool on) { s["asked_passwords"] = true; s["save_passwords"] = on; Info.Hide(); }
-            Info.Ask("Bebrow can offer to save passwords. They are kept on this computer, encrypted for your Windows account, by the WebView2 Runtime.", [("Not now", () => Set(false)), ("Offer to save", () => Set(true))], () => Set(false));
+            Info.Ask("BeBrow can offer to save passwords. They are kept on this computer, encrypted for your Windows account, by the WebView2 Runtime.", [("Not now", () => Set(false)), ("Offer to save", () => Set(true))], () => Set(false));
         });
     }
 
@@ -911,10 +911,10 @@ sealed unsafe partial class MainWindow
             new(s.On("connect_on") ? "Connected apps" : "Connect an AI app…", () => OpenInternal("settings/connect")),
             new("Settings", () => OpenInternal("settings"), "Ctrl+,"),
             new("Find a command…", FindCommand, "F1") { Changing = true },
-            new("Quit Bebrow", AskQuit),
+            new("Quit BeBrow", AskQuit),
         };
         if (!Browser.Sharing.On || Private) items.RemoveAll(i => i.Text == "Other computers");
-        if (Updates.Ready) items.InsertRange(0, [new("Update Bebrow", () => Updates.Install(this)), Item.Separator]);
+        if (Updates.Ready) items.InsertRange(0, [new("Update BeBrow", () => Updates.Install(this)), Item.Separator]);
         if (Playing() is { Count: > 0 }) items.Insert(items.FindIndex(i => i.Text == "Tidy up tabs"), new("Playing sound") { Sub = Playing, Changing = true });
         return items;
     }
@@ -986,7 +986,7 @@ sealed unsafe partial class MainWindow
         else if (name == "less_motion") Strip.Update();
     }
 
-    const string NoRoom = "Bebrow cannot save your tabs, history and settings. The disk may be full, or another program holds Bebrow's files.";
+    const string NoRoom = "BeBrow cannot save your tabs, history and settings. The disk may be full, or another program holds BeBrow's files.";
 
     public void CannotSave()
     {
@@ -1001,14 +1001,14 @@ sealed unsafe partial class MainWindow
         Toast.Say("Saved");
     }
 
-    public void EngineUpdated() => Info.Ask("A newer WebView2 Runtime is installed. Restart Bebrow to use it. Your tabs come back.", [("Later", Info.Hide), ("Restart now", () => { Info.Hide(); BeforeClosing(() => Browser.Quit(true)); })], Info.Hide);
+    public void EngineUpdated() => Info.Ask("A newer WebView2 Runtime is installed. Restart BeBrow to use it. Your tabs come back.", [("Later", Info.Hide), ("Restart now", () => { Info.Hide(); BeforeClosing(() => Browser.Quit(true)); })], Info.Hide);
 
     public void EngineFailed(int hr)
     {
         var missing = Engine.Installed().Length == 0;
         if (Current is not { } t) return;
-        t.Show(new("engine", missing ? "Bebrow needs the WebView2 Runtime" : "The page engine did not start",
-            missing ? "Windows 11 has it built in. On this computer it is missing. The Bebrow installer can add it: run BebrowSetup.exe again, or get the Evergreen Runtime from Microsoft." : "Close every Bebrow window and start it again. If that does not help, restart the computer.",
+        t.Show(new("engine", missing ? "BeBrow needs the WebView2 Runtime" : "The page engine did not start",
+            missing ? "Windows 11 has it built in. On this computer it is missing. The BeBrow installer can add it: run BeBrowSetup.exe again, or get the Evergreen Runtime from Microsoft." : "Close every BeBrow window and start it again. If that does not help, restart the computer.",
             hr == 0 ? "" : $"0x{hr:X8}", t.Url));
     }
 

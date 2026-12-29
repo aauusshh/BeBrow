@@ -5,7 +5,7 @@ using static Bebrow.Tests.Tester;
 
 namespace Bebrow.Tests;
 
-/// <summary>Connected apps inside the real window: first every scene of Tests/Connect in the engine that Bebrow uses, then the way
+/// <summary>Connected apps inside the real window: first every scene of Tests/Connect in the engine that BeBrow uses, then the way
 /// from a program outside to a page, as the Claude app and others take it.</summary>
 static class ConnectTests
 {
@@ -43,7 +43,7 @@ static class ConnectTests
 
     static Guest Visitor(Tester t) => new(t.B.Connections, new Caller("Test app", "", "", "", false), "Test app");
 
-    /// <summary>The window and the tabs are Bebrow's own. Only the person is played.</summary>
+    /// <summary>The window and the tabs are BeBrow's own. Only the person is played.</summary>
     sealed class WindowStage(Tester t, Guest guest) : Stage
     {
         public override IReadOnlyList<ITab> Tabs => guest.Tabs;
@@ -109,7 +109,7 @@ static class ConnectTests
         Check(!t.B.Connections.Open && !File.Exists(Connections.File), "nothing is open before somebody wants it");
         using (var app = await Enter(Program_, "--mcp"))
         {
-            Has(Told(await Use(app, "read", [])), "Ask the person to open Bebrow");
+            Has(Told(await Use(app, "read", [])), "Ask the person to open BeBrow");
             Same(await app.End(), 0);
         }
         t.B.Settings["connect_on"] = true;
@@ -121,7 +121,7 @@ static class ConnectTests
         t.B.Settings["connect_on"] = true;
         Check(File.ReadAllText(Connections.File) != door, "a new secret each time");
         await t.Stop();
-        Check(!File.Exists(Connections.File), "closed with Bebrow");
+        Check(!File.Exists(Connections.File), "closed with BeBrow");
     }
 
     static async Task ConnectFromOutside(Tester t)
@@ -137,8 +137,8 @@ static class ConnectTests
         Same((await app.Ask("tools/list")).Map("result")!.List("tools").Count, 6);
 
         var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
-        var card = await Answer(t, "use Bebrow?", Card.Yes);
-        Check(card.Title.Contains("Bebrow") && card.Quote.Contains("BebrowTests.exe"), $"the question names the program that started ours: {card.Title} {card.Quote}");
+        var card = await Answer(t, "use BeBrow?", Card.Yes);
+        Check(card.Title.Contains("BeBrow") && card.Quote.Contains("BebrowTests.exe"), $"the question names the program that started ours: {card.Title} {card.Quote}");
         Same((await Site.Asked("shop.example")).Count, 0, "nothing is opened before the answer");
         await Answer(t, "shop.example", Card.Yes);
         Has(Told(await opened), "# Green tea", "Rs 450", "button Show reviews]");
@@ -189,7 +189,7 @@ static class ConnectTests
         using (var zip = new ZipArchive(new MemoryStream(Bundle.Make(n => Built.Bytes("connect/" + n), Browser.Version)))) zip.ExtractToDirectory(folder);
         using var app = await Enter("node", Path.Combine(folder, "server", "index.js"));
         var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
-        var card = await Answer(t, "use Bebrow?", Card.Yes);
+        var card = await Answer(t, "use BeBrow?", Card.Yes);
         Check(card.Quote.Contains("BebrowTests.exe"), $"not Node, but who started it: {card.Quote}");
         await Answer(t, "shop.example", Card.Yes);
         Has(Told(await opened), "# Green tea");
@@ -203,7 +203,7 @@ static class ConnectTests
         await t.Start(s => s["connect_on"] = true);
         using var app = await Enter(Program_, "--mcp");
         var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
-        await Answer(t, "use Bebrow?", Card.Yes);
+        await Answer(t, "use BeBrow?", Card.Yes);
         await Answer(t, "shop.example", Card.Yes);
         Has(Told(await opened), "button Send]");
         var its = t.B.Windows.First(w => w.Guest is not null);
@@ -222,7 +222,7 @@ static class ConnectTests
         Has(Told(await Use(app, "read", [])), "does not let this app");
         // And switches it all off.
         t.B.Settings["connect_on"] = false;
-        Has(Told(await Use(app, "read", [])), "Ask the person to open Bebrow");
+        Has(Told(await Use(app, "read", [])), "Ask the person to open BeBrow");
     }
 
     // -- what the person chose -----------------------------------------------------------------------------------------------------------
@@ -235,7 +235,7 @@ static class ConnectTests
         using (var app = await Enter(Program_, "--mcp"))
         {
             var opened = Use(app, "open", new() { ["url"] = "http://shop.example/tea" });
-            await Answer(t, "use Bebrow?", Card.Yes);
+            await Answer(t, "use BeBrow?", Card.Yes);
             var card = await Answer(t, "shop.example", Card.Always);
             Same(string.Join(", ", card.Buttons.Select(b => b.Text)), "Allow, Always allow on this site, Allow reading any site, No");
             Has(Told(await opened), "# Green tea");
@@ -251,7 +251,7 @@ static class ConnectTests
             Check(Asking(t) is null);
             Same(await app.End(), 0);
         }
-        // Bebrow closes and starts again.
+        // BeBrow closes and starts again.
         await t.Stop();
         await t.StartIn(folder, null);
         using var again = await Enter(Program_, "--mcp");
@@ -271,7 +271,7 @@ static class ConnectTests
         Same(await again.End(), 0);
     }
 
-    /// <summary>“Do everything without asking”, from a program outside to files on the disk, and again after Bebrow was closed.</summary>
+    /// <summary>“Do everything without asking”, from a program outside to files on the disk, and again after BeBrow was closed.</summary>
     static async Task ConnectWithoutAsking(Tester t)
     {
         JsonMap As(string name) => new() { ["Content-Disposition"] = $"attachment; filename=\"{name}\"" };
@@ -295,7 +295,7 @@ static class ConnectTests
         using (var app = await Enter(Program_, "--mcp"))
         {
             var hello = Use(app, "tabs", []);
-            await Answer(t, "use Bebrow?", Card.Yes);
+            await Answer(t, "use BeBrow?", Card.Yes);
             await hello;
             var key = t.B.Connections.Allowed.Single().Key;
             Same(t.B.Connections.Allowed.Single().Trust, Trust.Ask, "a new app asks");
@@ -319,7 +319,7 @@ static class ConnectTests
             Has(Told(await pressed), "the person's own");
             Same(await app.End(), 0);
         }
-        // Bebrow closes and starts again: the choice and the folder are still there, and nothing asks.
+        // BeBrow closes and starts again: the choice and the folder are still there, and nothing asks.
         await t.Stop();
         await t.StartIn(folder, null);
         Same(t.B.Connections.Allowed.Single().Trust, Trust.All);
@@ -381,7 +381,7 @@ static class ConnectTests
         await Loaded(mine.Current!);
         using var app = await Enter(Program_, "--mcp");
         var hello = Use(app, "tabs", []);
-        await Answer(t, "use Bebrow?", Card.Yes);
+        await Answer(t, "use BeBrow?", Card.Yes);
         await hello;
         var key = t.B.Connections.Allowed.Single().Key;
         var before = t.B.Settings.Text("connect_apps");
@@ -451,7 +451,7 @@ static class ConnectTests
         await t.Start(s => s["connect_on"] = true);
         using var app = await Enter(Program_, "--mcp");
         var hello = Use(app, "tabs", []);
-        await Answer(t, "use Bebrow?", Card.Yes);
+        await Answer(t, "use BeBrow?", Card.Yes);
         await hello;
         var key = t.B.Connections.Allowed.Single().Key;
         if (how == "always") foreach (var site in (string[])["shop.example", "moha.gov.np", "nabilbank.com", "weather.example"]) t.B.Connections.LetSite(key, site);
@@ -649,7 +649,7 @@ static class ConnectTests
         await Until(() => t.B.Windows.Count == 1, "the person's window to close");
         Check(!t.Quit && t.W.Guest == g);
         t.W.AskCloseWindow();
-        await Until(() => t.Quit, "Bebrow to end");
+        await Until(() => t.Quit, "BeBrow to end");
         await t.Stop();
         await t.StartIn(folder, Calm);
         Same(t.B.Windows.Count, 1);
@@ -683,7 +683,7 @@ static class ConnectTests
     }
 
     /// <summary>In the full screen there is no line and no Stop button, so the app brings the window out of it first. And while
-    /// the person is in the app's own window, Bebrow saves nothing on the page that is being worked with.</summary>
+    /// the person is in the app's own window, BeBrow saves nothing on the page that is being worked with.</summary>
     static async Task ConnectShowsItsLine(Tester t)
     {
         await t.Start(Site.Local + "/x");
@@ -756,7 +756,7 @@ static class ConnectTests
         await t.Start(s => s["connect_apps"] = "[{\"key\":\"signed:some maker\\\\some.exe\",\"name\":\"Some <b>app</b>\",\"maker\":\"Some Maker\",\"sites\":[\"hotels.example\",\"shop.example\"]}]", "bebrow://settings/connect");
         var tab = t.W.Current!;
         await Loaded(tab);
-        await Until(async () => (await Str(tab, "document.body.innerText")).Contains("Let AI apps on this computer use Bebrow"), "the page");
+        await Until(async () => (await Str(tab, "document.body.innerText")).Contains("Let AI apps on this computer use BeBrow"), "the page");
         Check(!(await Str(tab, "document.body.innerText")).Contains("Add to Claude"), "nothing to add as long as it is off");
         await Click(tab, "document.querySelector('.row.check input')");
         await Until(() => t.B.Connections.Open, "the switch to work");

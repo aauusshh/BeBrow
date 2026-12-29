@@ -107,7 +107,7 @@ sealed unsafe partial class MainWindow
 
     public bool CanTranslate => Current is { Internal: false, Blank: false, Problem: null } t && t.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !Bebrow.Address.IsLocal(t.Host);
 
-    /// <summary>Google fetches the page itself and shows it translated. Bebrow sends it the address and nothing else, and only when asked to, so the menu says whose service it is.</summary>
+    /// <summary>Google fetches the page itself and shows it translated. BeBrow sends it the address and nothing else, and only when asked to, so the menu says whose service it is.</summary>
     public void Translate()
     {
         if (CanTranslate) NewTab($"https://translate.google.com/translate?sl=auto&tl={Speaks}&u={Uri.EscapeDataString(Current!.Url)}", after: Current);

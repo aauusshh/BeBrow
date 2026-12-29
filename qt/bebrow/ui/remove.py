@@ -1,4 +1,4 @@
-"""The window of "Remove Bebrow completely" on Mac and Linux. The work itself is in bebrow/remove.py."""
+"""The window of "Remove BeBrow completely" on Mac and Linux. The work itself is in bebrow/remove.py."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ class Work(QThread):
 class RemoveDialog(QDialog):
     def __init__(self, removal: Removal) -> None:
         super().__init__()
-        self.setWindowTitle("Remove Bebrow completely")
+        self.setWindowTitle("Remove BeBrow completely")
         self.removal = removal
         self.items = removal.find()
         self.report: Report | None = None
@@ -76,12 +76,12 @@ class RemoveDialog(QDialog):
     # -- 1: what is there -----------------------------------------------------------------------------------------------
 
     def _nothing(self) -> None:
-        self._box.addWidget(label("Nothing of Bebrow was found on this computer", "big", True))
+        self._box.addWidget(label("Nothing of BeBrow was found on this computer", "big", True))
         self._box.addStretch()
         self._buttons(("Close", self.accept, True))
 
     def _list(self) -> None:
-        self._box.addWidget(label("Bebrow will be removed completely", "big"))
+        self._box.addWidget(label("BeBrow will be removed completely", "big"))
         self._box.addWidget(
             label("This cannot be undone. Nothing is deleted until you press the button below.", wrap=True)
         )
@@ -114,7 +114,7 @@ class RemoveDialog(QDialog):
         if self.removal.foreign:
             self._box.addWidget(
                 label(
-                    "Not Bebrow's files, so they stay: " + ", ".join(p.name for p in self.removal.foreign[:6]),
+                    "Not BeBrow's files, so they stay: " + ", ".join(p.name for p in self.removal.foreign[:6]),
                     "soft",
                     True,
                 )
@@ -139,14 +139,14 @@ class RemoveDialog(QDialog):
         finally:
             library.close()
 
-    # -- 2: closing Bebrow and removing ---------------------------------------------------------------------------------------
+    # -- 2: closing BeBrow and removing ---------------------------------------------------------------------------------------
 
     def _ask_to_close(self) -> None:
         if not self.removal.open():
             self._work()
             return
         self._fresh()
-        self._box.addWidget(label("Bebrow is open", "big"))
+        self._box.addWidget(label("BeBrow is open", "big"))
         self._box.addWidget(
             label(
                 "It has to be closed before it can be removed. Text you typed on a page and did not send is lost.",
@@ -154,11 +154,11 @@ class RemoveDialog(QDialog):
             )
         )
         self._box.addStretch()
-        self._buttons(("Cancel", self.reject, False), ("Close Bebrow and go on", self._work, True))
+        self._buttons(("Cancel", self.reject, False), ("Close BeBrow and go on", self._work, True))
 
     def _work(self) -> None:
         self._fresh()
-        self._box.addWidget(label("Removing Bebrow…", "big"))
+        self._box.addWidget(label("Removing BeBrow…", "big"))
         self._box.addStretch()
         self._thread = Work(self.removal, self.items, self)
         self._thread.done.connect(self._finished)
@@ -169,14 +169,14 @@ class RemoveDialog(QDialog):
         self._fresh()
         self.report = r
         if r is None:
-            self._box.addWidget(label("Bebrow does not close", "big"))
+            self._box.addWidget(label("BeBrow does not close", "big"))
             self._box.addWidget(
                 label("It does not answer. Nothing was removed. Close it yourself and start this again.", wrap=True)
             )
         else:
             self._box.addWidget(
                 label(
-                    "Bebrow has been removed" if not r.left else "Bebrow has been removed, apart from some files",
+                    "BeBrow has been removed" if not r.left else "BeBrow has been removed, apart from some files",
                     "big",
                     True,
                 )
@@ -193,7 +193,7 @@ class RemoveDialog(QDialog):
 
 def run(data: Path | None = None) -> int:
     qt = QApplication.instance() or QApplication([APP_NAME])
-    qt.setApplicationName(APP_NAME)
+    qt.setApplicationName("Bebrow")
     qt.setStyle("Fusion")
     p = theme.current("system")
     qt.setPalette(theme.qt_palette(p))

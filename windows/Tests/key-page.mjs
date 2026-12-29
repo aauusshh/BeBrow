@@ -47,20 +47,20 @@ await press("again");
 check(clipboard() === secret, "it can be copied again");
 await press("saved");
 const open = clipboard();
-check(/^Bebrow update key, public half: [A-Za-z0-9+/=]{120,130}$/.test(open), `then the public half: ${open}`);
+check(/^BeBrow update key, public half: [A-Za-z0-9+/=]{120,130}$/.test(open), `then the public half: ${open}`);
 check(await js("secret === '' && document.getElementById('again').disabled"), "and the page has forgotten the secret");
 check((await js("fetch('https://example.com/').then(() => 'sent', () => 'refused')")) === "refused", "the page cannot send anything");
 check(asked.every((u) => u.startsWith("file:") || u === "https://example.com/"), `it asked for nothing else: ${asked.join(", ")}`);
 await picture("key-3.png");
 edge.kill();
 
-// Both halves in use, with the tool that signs updates and the check that Bebrow makes.
+// Both halves in use, with the tool that signs updates and the check that BeBrow makes.
 const at = fs.mkdtempSync(path.join(os.tmpdir(), "key-")), file = (name) => path.join(at, name);
 fs.writeFileSync(file("setup.exe"), "a file");
 fs.writeFileSync(file("notes.md"), "**New things.**\n\nMore.");
 fs.writeFileSync(file("open.txt"), open.split(": ")[1]);
 const said = execFileSync("dotnet", ["run", "--project", path.join(root, "windows/tools/Sign"), "-c", "Release", "--", "sign", file("setup.exe"), "9.9.9", "https://example.com/setup.exe", file("notes.md"), file("open.txt"), file("update.json")], { env: { ...process.env, UPDATE_KEY: secret } }).toString();
-check(said.includes("Version 9.9.9") && said.includes("New: New things."), "the key signs an update that Bebrow takes");
+check(said.includes("Version 9.9.9") && said.includes("New: New things."), "the key signs an update that BeBrow takes");
 execFileSync("powershell", ["-NoProfile", "-Command", "Set-Clipboard x"]);
 fs.rmSync(at, { recursive: true });
 process.exit(0);

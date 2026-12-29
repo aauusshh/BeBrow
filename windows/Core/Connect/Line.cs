@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Bebrow.Connecting;
 
-/// <summary>Where a running Bebrow can be reached: a pipe with a name nobody can guess, and a secret to say first. Both are new
+/// <summary>Where a running BeBrow can be reached: a pipe with a name nobody can guess, and a secret to say first. Both are new
 /// each time, and only this Windows account can read the file they stand in.</summary>
 public sealed record Door(string Pipe, string Secret)
 {
@@ -60,7 +60,7 @@ public sealed class Lines(Stream input, Stream output) : IDisposable
     public void Dispose() { _in.Dispose(); output.Dispose(); }
 }
 
-/// <summary>Bebrow's end of one connection.</summary>
+/// <summary>BeBrow's end of one connection.</summary>
 public static class Line
 {
     /// <summary>Serves until the other side leaves.</summary>

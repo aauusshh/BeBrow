@@ -197,18 +197,18 @@ sealed partial class Scene
         // Without the choice, a file that nobody was asked about does not come.
         s.Room.Trust = Trust.Use;
         await s.Show(Html);
-        Has(await s.Do(Click("This year")), "Bebrow refused a download");
+        Has(await s.Do(Click("This year")), "BeBrow refused a download");
         var cards = s.Cards.Count;
         s.Room.Trust = Trust.All;
         await s.Show(Html);
-        Has(await s.Do(Click("This year")), "Done.", "saved by Bebrow: “report.csv” is in the person's download folder");
+        Has(await s.Do(Click("This year")), "Done.", "saved by BeBrow: “report.csv” is in the person's download folder");
         Has(await s.Do(Click("The second")), "“second.csv” is in the person's download folder");
-        Check(!(await s.Read()).Contains("saved by Bebrow"), "said twice");
+        Check(!(await s.Read()).Contains("saved by BeBrow"), "said twice");
         Has(await s.Open("http://shop.example/files/report"), "That address is a file", "“report");
         Check(!s.Last.Text.Contains("Reports"), "the page before it is not shown as the new one: " + s.Last.Text);
         Has(await s.Open("http://shop.example/scene"), "This year");
         s.Room.Trust = Trust.Use;
-        Has(await s.Open("http://shop.example/files/report"), "No page came from there: Bebrow refused a download");
+        Has(await s.Open("http://shop.example/files/report"), "No page came from there: BeBrow refused a download");
         Same(s.Cards.Count, cards);
     }
 }

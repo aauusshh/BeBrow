@@ -4,7 +4,7 @@ using Bebrow.Kit;
 
 namespace Bebrow.Install;
 
-/// <summary>Finds the processes that are Bebrow's own and asks them to close. Nothing else is ever stopped.</summary>
+/// <summary>Finds the processes that are BeBrow's own and asks them to close. Nothing else is ever stopped.</summary>
 public static unsafe class Running
 {
     static string PathOf(int pid)
@@ -20,16 +20,16 @@ public static unsafe class Running
 
     static List<Process> Named(params string[] names) => [.. names.SelectMany(Process.GetProcessesByName)];
 
-    /// <summary>Processes of the installed program, of the engine that uses Bebrow's data, and of an unpacked 0.1.</summary>
+    /// <summary>Processes of the installed program, of the engine that uses BeBrow's data, and of an unpacked 0.1.</summary>
     /// <param name="programs">Program files, with full paths.</param>
-    /// <param name="engine">The engine's folder in Bebrow's data.</param>
+    /// <param name="engine">The engine's folder in BeBrow's data.</param>
     /// <param name="old">The folder of an unpacked 0.1, if one is known.</param>
     public static List<int> Find(IReadOnlyList<string> programs, string? engine, string? old)
     {
         var got = new List<int>();
         foreach (var p in Named([.. programs.Select(Path.GetFileNameWithoutExtension).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)]))
             if (p.Id != Environment.ProcessId && programs.Contains(PathOf(p.Id), StringComparer.OrdinalIgnoreCase)) got.Add(p.Id);
-        // Whoever holds the engine's lock file runs on Bebrow's data.
+        // Whoever holds the engine's lock file runs on BeBrow's data.
         if (engine is not null && Path.Combine(engine, "EBWebView", "lockfile") is var l && File.Exists(l))
             got.AddRange(Locks.Processes(l).Select(p => p.Pid).Where(p => Path.GetFileName(PathOf(p)).Equals("msedgewebview2.exe", StringComparison.OrdinalIgnoreCase)));
         if (old is not null)
@@ -78,7 +78,7 @@ public static unsafe class Running
         }
     }
 
-    /// <summary>Is one of them open for the person to see? If not, they are only what is left of a Bebrow that is closing.</summary>
+    /// <summary>Is one of them open for the person to see? If not, they are only what is left of a BeBrow that is closing.</summary>
     public static bool Open(List<int> pids)
     {
         foreach (var h in Windows(true).Concat(Windows(false)))
@@ -109,7 +109,7 @@ public static unsafe class Running
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
     }
 
-    /// <summary>For a Bebrow that does not answer, and only after the person agreed.</summary>
+    /// <summary>For a BeBrow that does not answer, and only after the person agreed.</summary>
     public static void End(IEnumerable<int> pids)
     {
         foreach (var pid in pids)

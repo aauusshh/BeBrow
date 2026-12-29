@@ -314,12 +314,12 @@ public sealed class Manifest
 }
 
 /// <summary>Extensions that many people look for, free software all of them, and where their makers put the finished files.
-/// Bebrow gets them there, straight from the maker, when somebody presses Add. No store takes part in it.</summary>
+/// BeBrow gets them there, straight from the maker, when somebody presses Add. No store takes part in it.</summary>
 public sealed record KnownExtension(string Key, string Name, string About, string Repository, string Tag, string File)
 {
     public static readonly KnownExtension[] All =
     [
-        new("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. Bebrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.zip"),
+        new("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. BeBrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.zip"),
         new("bitwarden", "Bitwarden", "Password manager. Needs a Bitwarden account.", "bitwarden/clients", "browser-v", "oss-dist-chrome-*.zip"),
         new("keepassxc", "KeePassXC-Browser", "Passwords from the KeePassXC program on this computer.", "keepassxreboot/keepassxc-browser", "", "_chromium.zip"),
         new("darkreader", "Dark Reader", "Dark pages, with settings for each site.", "darkreader/darkreader", "v", "darkreader-chrome-mv3.zip"),

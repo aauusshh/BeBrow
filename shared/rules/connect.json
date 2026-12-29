@@ -1,5 +1,5 @@
 {
-  "about": "What an app that is connected to Bebrow may do in a page. Words are matched whole and in lower case. See windows/Core/Connect/Guard.cs for how each list is used.",
+  "about": "What an app that is connected to BeBrow may do in a page. Words are matched whole and in lower case. See windows/Core/Connect/Guard.cs for how each list is used.",
   "kinds": {
     "send": "send submit post publish tweet broadcast transmit | पठाउनुहोस् पठाउने प्रकाशित भेजें भेजो | enviar publicar mandar | envoyer publier soumettre | senden absenden abschicken veröffentlichen einreichen | invia inviare pubblica | verzenden versturen plaatsen | wyślij opublikuj | gönder yayınla | kirim kirimkan terbitkan | отправить опубликовать надіслати | إرسال نشر | 发送 提交 发布 發送 送出 送信 投稿 보내기 전송 게시",
     "buy": "buy purchase order pay payment checkout donate bid subscribe renew upgrade rent tip topup top-up recharge | किन्नुहोस् भुक्तानी खरीदें भुगतान | comprar pagar pedir donar suscribirse assinar doar | acheter payer commander s'abonner donner | kaufen bestellen bezahlen zahlungspflichtig abonnieren spenden | acquista compra paga ordina abbonati dona | kopen bestel bestellen betalen betaal | kup zapłać zamawiam zamów | satın öde sipariş | beli bayar pesan langganan | купить оплатить заказать оформить | شراء ادفع اشتر اشترك | 购买 付款 支付 下单 立即购买 訂閱 订阅 購入 注文 支払う 구매 결제 주문 구독",

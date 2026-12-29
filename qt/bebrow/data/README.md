@@ -4,7 +4,7 @@
 
 Licence: GPL-3.0-or-later or CC BY-SA 3.0-or-later, at your choice. See https://easylist.to/pages/licence.html.
 
-They were taken unmodified from the npm package `@eyeo/filterlists` 1.0.112, which eyeo publishes, because the build machine could not reach easylist.to. They are the starting point only: Bebrow replaces them with fresh copies from easylist.to, unless you switch that off.
+They were taken unmodified from the npm package `@eyeo/filterlists` 1.0.112, which eyeo publishes, because the build machine could not reach easylist.to. They are the starting point only: BeBrow replaces them with fresh copies from easylist.to, unless you switch that off.
 
 `answers/` holds what says no to cookie notices, for those who switch that on. They come from DuckDuckGo's [autoconsent](https://github.com/duckduckgo/autoconsent) 19.6.0, MPL-2.0. `shared/tools/make_answers.py` makes them from its npm package.
 

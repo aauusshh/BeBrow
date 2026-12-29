@@ -9,7 +9,7 @@ public interface ITab : IPage
     bool Shown { get; }
 }
 
-/// <summary>A question for the person, shown in Bebrow. The app outside cannot answer it.</summary>
+/// <summary>A question for the person, shown in BeBrow. The app outside cannot answer it.</summary>
 public sealed record Card(string Title, string Quote, string Reason, params (string Id, string Text)[] Buttons)
 {
     public const string Yes = "yes", Any = "any", Always = "always", No = "no";
@@ -17,7 +17,7 @@ public sealed record Card(string Title, string Quote, string Reason, params (str
     public int Tab { get; init; }
 }
 
-/// <summary>What the person lets one app do without a question, set in Bebrow's settings. Deleting, paying, accounts, banks,
+/// <summary>What the person lets one app do without a question, set in BeBrow's settings. Deleting, paying, accounts, banks,
 /// government sites, the network at home and pages with orders to AI programs are not touched by any of it: see <see cref="Guard"/>.</summary>
 public enum Trust
 {
@@ -35,7 +35,7 @@ public enum Trust
 /// <param name="Progress">How far it is, or its size, or what went wrong.</param>
 public sealed record Saved(string Name, string Progress, bool Busy, bool There);
 
-/// <summary>What Bebrow gives a connected app: a window of its own, and somebody to ask.</summary>
+/// <summary>What BeBrow gives a connected app: a window of its own, and somebody to ask.</summary>
 public interface IRoom
 {
     /// <summary>The tabs the app has. It never hears of any other, only how many there are.</summary>
@@ -61,7 +61,7 @@ public interface IRoom
     Trust Trust { get; }
     /// <summary>Whether the person said “Always allow on this site” and has not taken it back.</summary>
     bool Always(string site);
-    /// <summary>Whether Bebrow can tell this app again next time. If not, nothing is kept for it.</summary>
+    /// <summary>Whether BeBrow can tell this app again next time. If not, nothing is kept for it.</summary>
     bool Lasting { get; }
     /// <summary>Keeps the person's “Always allow on this site”.</summary>
     void Keep(string site);
@@ -83,7 +83,7 @@ public interface IRoom
 public sealed record Reply(string Text, string Picture = "", bool Failed = false);
 
 /// <summary>
-/// One connected app at work. It asks for a step, <see cref="Guard"/> says how far that may go, the person answers in Bebrow
+/// One connected app at work. It asks for a step, <see cref="Guard"/> says how far that may go, the person answers in BeBrow
 /// where a question is due, and only then a hand moves. Whatever the app is told by a page, it cannot get around this.
 /// </summary>
 public sealed class Worker(Guard guard, IRoom room, string script, string app)
@@ -137,7 +137,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     /// <summary>One site is asked about again from now on.</summary>
     public void Forget(string site) { _sites.Remove(site); _been.Remove(site); _also.RemoveWhere(k => k.EndsWith(" " + site, StringComparison.Ordinal)); }
 
-    const string StoppedWords = "The person pressed Stop in Bebrow. Do nothing more there until they tell you to go on. They also have to press “Go on” in Bebrow's window.";
+    const string StoppedWords = "The person pressed Stop in BeBrow. Do nothing more there until they tell you to go on. They also have to press “Go on” in BeBrow's window.";
 
     public async Task<Reply> Call(string tool, JsonMap with, CancellationToken cancel)
     {
@@ -168,8 +168,8 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (!work.IsCompleted)
         {
             _open = work;
-            return new(_waitsFor.Length > 0 ? $"Bebrow is asking the person: “{_waitsFor}” They have not answered yet. Tell them, then call wait."
-                : "This takes long. The page may show a message that waits for the person in Bebrow's window. Call wait to go on, or tell them.");
+            return new(_waitsFor.Length > 0 ? $"BeBrow is asking the person: “{_waitsFor}” They have not answered yet. Tell them, then call wait."
+                : "This takes long. The page may show a message that waits for the person in BeBrow's window. Call wait to go on, or tell them.");
         }
         end.Cancel();
         return await work;
@@ -180,7 +180,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         _stop = stop;
         try
         {
-            _waitsFor = $"Let {app} use Bebrow?";
+            _waitsFor = $"Let {app} use BeBrow?";
             if (await room.Admit(stop) is { Length: > 0 } no) return new(no, Failed: true);
             _waitsFor = "";
             return tool switch
@@ -346,17 +346,17 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             if (none) throw new Ended(s.Tab.Loading ? "The page has not begun to load yet. Call wait with some seconds, then read." : "This tab is empty. Use open.");
             if (!May(url, false))
             {
-                if (Guard.Inward(Address.Host(url)) && s.Page is { } from && !Guard.Inward(Address.Host(from.Url))) throw new Ended("The page led to an address on the person's own computer or network. Bebrow does not read that.");
+                if (Guard.Inward(Address.Host(url)) && s.Page is { } from && !Guard.Inward(Address.Host(from.Url))) throw new Ended("The page led to an address on the person's own computer or network. BeBrow does not read that.");
                 await Enter(url, false, true);
                 continue; // it may have moved while the question stood
             }
             _been.Add(Site(url));
-            var page = await s.Hands.Look() ?? throw new Ended("The page does not answer. It may show a message that waits for the person in Bebrow's window.");
+            var page = await s.Hands.Look() ?? throw new Ended("The page does not answer. It may show a message that waits for the person in BeBrow's window.");
             if (!May(page.Url, false)) continue;
             if (guard.ForPage(page) is (Access.Closed, var closed)) throw new Ended(closed);
             if (page.Trick.Length > 0 && !_wary)
             {
-                var answer = await Ask(new($"This page holds {(page.TrickHidden ? "hidden " : "")}text that gives orders to AI programs. Let {app} read it?", page.Trick, "If you do, Bebrow asks before every step from now on.", (Card.Yes, "Let it read, ask me each time"), (Card.No, "No")) { Tab = s.Tab.Id });
+                var answer = await Ask(new($"This page holds {(page.TrickHidden ? "hidden " : "")}text that gives orders to AI programs. Let {app} read it?", page.Trick, "If you do, BeBrow asks before every step from now on.", (Card.Yes, "Let it read, ask me each time"), (Card.No, "No")) { Tab = s.Tab.Id });
                 if (answer != Card.Yes) throw new Ended("This page holds text that tries to give orders to AI programs. The person does not want you to read it.");
                 (_wary, _anywhere) = (true, false);
             }
@@ -369,7 +369,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     /// <summary>What a page says is marked as such, and it cannot end the mark itself.</summary>
     static string Wrap(string text) => "<page>\n" + text.Replace("</page", "< /page", StringComparison.OrdinalIgnoreCase) + "</page>";
 
-    string Note(Outline page) => guard.ForPage(page) is (Access.Person, var why) ? why + "\n" : guard.Checks(page) ? "This site first checks whether a person is there. That is the person's to do, in Bebrow's window. Do not try it yourself. Tell them, or use another site.\n" : "";
+    string Note(Outline page) => guard.ForPage(page) is (Access.Person, var why) ? why + "\n" : guard.Checks(page) ? "This site first checks whether a person is there. That is the person's to do, in BeBrow's window. Do not try it yourself. Tell them, or use another site.\n" : "";
 
     /// <summary>Many sites look at the browser for a few seconds before they show the page. That passes by itself, so it is waited for. Nothing is pressed.</summary>
     async Task<Outline> Through(State s, Outline page)
@@ -425,7 +425,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         for (var i = 0; i < 40 && !tab.Gone && doc.Length > 0 && tab.Url == was && tab.Trouble.Length == 0 && !Came() && (no = tab.Refused()).Length == 0 && await s.Hands.Doc() == doc; i++) await Task.Delay(100, _stop);
         End(tab);
         await Files(s);
-        if (no.Length > 0) return new($"No page came from there: Bebrow refused {no}, because the person was not asked. Tell them what you wanted to fetch.", Failed: true);
+        if (no.Length > 0) return new($"No page came from there: BeBrow refused {no}, because the person was not asked. Tell them what you wanted to fetch.", Failed: true);
         if (Came() && (tab.Gone || tab.Url == was)) return new(Knows(s) + "That address is a file, so no page came.\n" + Wrap(Saved()));
         if (tab.Gone) throw new Ended("The tab was closed.");
         bool Came() => room.Files.Count > 0 || room.Waiting.Length > 0 || _files.Count > 0;
@@ -446,7 +446,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         return new(kept + Knows(s) + Note(s.Page) + Wrap(Saved() + Said(s) + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First))));
     }
 
-    const string Kept = "Something typed in this page is not saved, so Bebrow did not leave it. Open an address with new, or ask the person to leave the page in Bebrow's window.";
+    const string Kept = "Something typed in this page is not saved, so BeBrow did not leave it. Open an address with new, or ask the person to leave the page in BeBrow's window.";
 
     /// <summary>What came of files after a step. A program waits for the person's word whatever they chose, because it can do anything
     /// once it is opened. For the rest the app hears where it is, so a small file gets the time to arrive.</summary>
@@ -470,7 +470,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var all = room.Files.Take(12).Select(f => $"“{Guard.Shorten(Guard.Clean(Guard.Plain(f.Name), guard.Rules), 100)}” " + (f.Busy ? $"is on its way, {f.Progress}; wait tells when it is there" : f.There ? $"is in the person's download folder, {f.Progress}" : $"did not come. {f.Progress}")).Concat(_files).ToList();
         room.Told();
         _files.Clear();
-        return all.Count == 0 ? "" : $"(saved by Bebrow: {string.Join("; ", all)})\n";
+        return all.Count == 0 ? "" : $"(saved by BeBrow: {string.Join("; ", all)})\n";
     }
 
     /// <summary>What the page said in a small window of its own. Those are a stranger's words like all others of the page.</summary>
@@ -497,7 +497,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     {
         if (_knows || !Everything) return "";
         _knows = true;
-        return "In Bebrow's settings the person chose that you do what they ask for without asking again: typing, sending, forms, uploads and downloads. Deleting, agreeing and government sites still ask them in Bebrow, and paying and signing in are theirs.\n";
+        return "In BeBrow's settings the person chose that you do what they ask for without asking again: typing, sending, forms, uploads and downloads. Deleting, agreeing and government sites still ask them in BeBrow, and paying and signing in are theirs.\n";
     }
 
     async Task<Reply> Picture(JsonMap with)
@@ -519,7 +519,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     {
         if (with.Flag("take"))
         {
-            if (room.Theirs is not { } theirs) return new("The person has no web page in front in Bebrow that could be handed over.", Failed: true);
+            if (room.Theirs is not { } theirs) return new("The person has no web page in front in BeBrow that could be handed over.", Failed: true);
             if (guard.ForAddress(theirs.Url) is { Access: Access.Closed or Access.Person } shut) return new(shut.Reason, Failed: true);
             var url = theirs.Url;
             if (await Ask(new($"Let {app} use the tab you have open?", Guard.Shorten(theirs.Title, 120), $"It reads and clicks on {Shown(url)} with your sign-in. Your other tabs stay closed to it.", (Card.Yes, "Allow"), (Card.No, "No"))) != Card.Yes) throw new Ended("The person does not want to hand over their tab.");
@@ -623,7 +623,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var said = (trouble.Length > 0 ? $"{(steps.Count > 1 ? $"Did {done} of {steps.Count} steps. " : "")}{trouble}\n" : "Done.\n")
             + (_handed.Count > 0 ? $"{string.Join(", ", _handed.Select(h => $"“{h}”"))}: not done by you but left to the person, who says to go on. The page shows whether they did it.\n" : "")
             + (s.Tab.Stays() ? Kept + "\n" : "")
-            + (refused.Length > 0 ? $"Bebrow refused {refused}, because it came from this step and not from the person.\n" : "")
+            + (refused.Length > 0 ? $"BeBrow refused {refused}, because it came from this step and not from the person.\n" : "")
             + (opened is not null ? $"This opened tab {opened.Id}.\n" : "");
         try
         {
@@ -725,7 +725,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     {
         var (name, inside, frame) = s.Hands.Over;
         var buttons = inside.Select(r => s.Page!.Controls.GetValueOrDefault(r)).OfType<Control>().Select(b => (b with { Numbered = true }).Say(Site(s.Tab.Url))).ToList();
-        if (frame.Length > 0) return $"A part from {(frame == "?" ? "another site" : frame)} lies over “{Guard.Shorten(c.Name, 60)}”. Bebrow does not read parts from other sites; look shows a picture of it.{(buttons.Count > 0 ? $" Around it: {string.Join(" ", buttons)}." : "")}";
+        if (frame.Length > 0) return $"A part from {(frame == "?" ? "another site" : frame)} lies over “{Guard.Shorten(c.Name, 60)}”. BeBrow does not read parts from other sites; look shows a picture of it.{(buttons.Count > 0 ? $" Around it: {string.Join(" ", buttons)}." : "")}";
         if (name.Length == 0 && buttons.Count == 0) return Cannot(c, "covered");
         return $"Something lies over “{Guard.Shorten(c.Name, 60)}”{(name.Length > 0 ? $": “{name}”" : "")}. {(buttons.Count > 0 ? $"In it: {string.Join(" ", buttons)}. " : "")}Close it first.";
     }
@@ -819,7 +819,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (s.Picture.Scale <= 0) throw new Ended("Places count in a picture. Take one with look first.");
         double x = s.Picture.Left + px / s.Picture.Scale, y = s.Picture.Top + py / s.Picture.Scale;
         var c = await s.Hands.At(x, y) ?? throw new Ended("There is nothing at that place.");
-        if (c.Kind == "frame") throw new Ended("That is a part of the page from another site. Bebrow does not click there.");
+        if (c.Kind == "frame") throw new Ended("That is a part of the page from another site. BeBrow does not click there.");
         // A drawing or a map has no names. The person sees where the click goes.
         var ruling = c.Kind == "spot" ? guard.ForPage(s.Page!) is { Access: Access.Person } p ? new(Leave.Yours, p.Reason) : new Ruling(_wary ? Leave.Each : Leave.Site, "The page does not say what is at this place.", Key: "nameless", Eased: Eased.Plain) : guard.Click(c, s.Page!, _wary);
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
@@ -910,7 +910,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         if (!room.Shelf.There)
         {
             var pick = await Ask(new($"{app} wants to upload a file. Which folder may it take files from?", what.Length > 0 ? Guard.Shorten(Guard.Plain(what), 200) : "", "Only files that lie directly in that folder can be uploaded, by any app you allow. You choose it once and can change it in the settings, under Connected apps.", (Card.Yes, "Choose a folder…"), (Card.No, "No")) { Tab = s.Tab.Id });
-            if (pick != Card.Yes || !await room.ChooseFolder() || !room.Shelf.There) throw new Ended("There is no folder yet that the person lets apps upload from. They can choose one in Bebrow's settings, under Connected apps, or choose the file on the page themselves.");
+            if (pick != Card.Yes || !await room.ChooseFolder() || !room.Shelf.There) throw new Ended("There is no folder yet that the person lets apps upload from. They can choose one in BeBrow's settings, under Connected apps, or choose the file on the page themselves.");
         }
         var names = what.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var there = room.Shelf.Names();

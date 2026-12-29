@@ -6,7 +6,7 @@ using Bebrow.Connecting;
 
 namespace Bebrow.Tests;
 
-/// <summary>A plain Chromium, driven over its debugging port. It stands in for the engine inside Bebrow.</summary>
+/// <summary>A plain Chromium, driven over its debugging port. It stands in for the engine inside BeBrow.</summary>
 sealed class Chromium : IDisposable
 {
     readonly Process _p;
@@ -60,12 +60,12 @@ sealed class Chromium : IDisposable
                 var a = (JsonMap)Json.Parse(text)!;
                 if (a.ContainsKey("id")) { if (_waiting.TryRemove((int)a.Number("id"), out var t)) t.TrySetResult(a.Map("result") is { } ok ? Json.Write(ok) : ""); continue; }
                 var with = a.Map("params") ?? [];
-                // A page opened a window: Bebrow would show it as a tab.
+                // A page opened a window: BeBrow would show it as a tab.
                 if (a.Text("method") == "Target.targetCreated" && with.Map("targetInfo") is { } i && i.Text("type") == "page" && i.Text("openerId").Length > 0) { _ = Attach(i.Text("targetId"), i.Text("url")); continue; }
                 if (a.Text("method") == "Target.targetDestroyed") { lock (Tabs) if (Tabs.Find(x => x.Target == with.Text("targetId")) is { } dead) { dead.Gone = true; Tabs.Remove(dead); } continue; }
                 if (a.Text("method") == "Browser.downloadWillBegin")
                 {
-                    // As in Bebrow, a file that comes out of a step is let through only when it may.
+                    // As in BeBrow, a file that comes out of a step is let through only when it may.
                     bool stop;
                     lock (Tabs) stop = Tabs.Find(x => x.Frame == with.Text("frameId")) is { Acting: true, Saving: false } t && t.Refuse("a download");
                     if (stop) _ = Send("Browser.cancelDownload", new() { ["guid"] = with.Text("guid") });
@@ -183,7 +183,7 @@ sealed class ChromiumRoom(Chromium browser) : Stage
 
     public override IReadOnlyList<Saved> Files => [.. browser.Files.Values];
     public override void Told() { foreach (var (id, f) in browser.Files) if (!f.Busy) browser.Files.TryRemove(id, out _); }
-    // A plain Chromium does not let a download wait, so this part is played in Bebrow's own window only.
+    // A plain Chromium does not let a download wait, so this part is played in BeBrow's own window only.
     public override string Waiting => "";
     public override void Save(bool yes) { }
 

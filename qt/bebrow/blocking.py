@@ -154,7 +154,7 @@ class Blocker:
     # -- loading --------------------------------------------------------------
 
     def list_text(self, key: str) -> str | None:
-        """The downloaded list if there is one, otherwise the copy that shipped with Bebrow."""
+        """The downloaded list if there is one, otherwise the copy that shipped with BeBrow."""
         if self._cache:
             try:
                 return (self._cache / f"{key}.txt").read_text("utf-8")

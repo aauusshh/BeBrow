@@ -1,5 +1,5 @@
 {
-"about": "Cases that the sleep rules must answer the same way in every version of Bebrow. Times are seconds, now is 10000. idle: how long ago the tab was used. to: what each tab should become, all others stay.",
+"about": "Cases that the sleep rules must answer the same way in every version of BeBrow. Times are seconds, now is 10000. idle: how long ago the tab was used. to: what each tab should become, all others stay.",
 "config": {"freeze_after": 60, "discard_after": 600, "live_limit": 5, "limit_grace": 15, "busy_after": 20},
 "cases": [
 {"name": "nothing happens to recent tabs", "tabs": [{"id": 1, "idle": 5}, {"id": 2, "idle": 30}], "to": {}},

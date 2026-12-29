@@ -83,7 +83,7 @@ class Library:
             return self._open(path)
 
     def _write(self, *steps: tuple[str, tuple[Any, ...]] | str) -> bool:
-        if self.closed:  # a page can still report while Bebrow is quitting
+        if self.closed:  # a page can still report while BeBrow is quitting
             return False
         try:
             for step in steps:

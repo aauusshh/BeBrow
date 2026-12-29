@@ -167,7 +167,7 @@ sealed unsafe partial class MainWindow
     }
 }
 
-/// <summary>Every command of Bebrow by its name, with its shortcut beside it. For people who know what they want and not where it is.</summary>
+/// <summary>Every command of BeBrow by its name, with its shortcut beside it. For people who know what they want and not where it is.</summary>
 sealed class CommandSearch : Flyout
 {
     sealed class Row : Element

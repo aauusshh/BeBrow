@@ -3,13 +3,13 @@ using Microsoft.Win32;
 
 namespace Bebrow;
 
-/// <summary>How Windows knows Bebrow: as a program that can open web pages. The installer writes these entries and
-/// the remover takes them away; Bebrow itself only reads them.</summary>
+/// <summary>How Windows knows BeBrow: as a program that can open web pages. The installer writes these entries and
+/// the remover takes them away; BeBrow itself only reads them.</summary>
 static class Registration
 {
     public static string Program => Path.Combine(AppContext.BaseDirectory, "Bebrow.exe");
 
-    /// <summary>Bebrow was installed, so Windows can offer it as a browser.</summary>
+    /// <summary>BeBrow was installed, so Windows can offer it as a browser.</summary>
     public static bool Installed
     {
         get
@@ -34,11 +34,11 @@ static class Registration
     {
         if (!Installed)
         {
-            w.Toast.Say("Install Bebrow with BebrowSetup.exe first, then Windows can offer it as the default browser", seconds: 8);
+            w.Toast.Say("Install BeBrow with BeBrowSetup.exe first, then Windows can offer it as the default browser", seconds: 8);
             return;
         }
         Win.Open(Win.Is11 ? "ms-settings:defaultapps?registeredAppUser=Bebrow" : "ms-settings:defaultapps");
-        w.Toast.Say(Win.Is11 ? "In the Windows settings, press “Set default” beside Bebrow" : "In the Windows settings, choose Bebrow under “Web browser”", seconds: 12);
+        w.Toast.Say(Win.Is11 ? "In the Windows settings, press “Set default” beside BeBrow" : "In the Windows settings, choose BeBrow under “Web browser”", seconds: 12);
     }
 
     /// <summary>For the tests: names and programs in place of the installed ones.</summary>
@@ -58,7 +58,7 @@ static class Registration
                 using var c = k?.OpenSubKey(@"shell\open\command");
                 if (c?.GetValue(null) is not string command || k!.GetValue(null) is not string { Length: > 0 } name) continue;
                 var exe = command.StartsWith('"') ? command[1..].Split('"')[0] : command;
-                if (id.StartsWith("Bebrow", StringComparison.OrdinalIgnoreCase) || id.Contains("IEXPLORE", StringComparison.OrdinalIgnoreCase)) continue;
+                if (id.StartsWith("BeBrow", StringComparison.OrdinalIgnoreCase) || id.Contains("IEXPLORE", StringComparison.OrdinalIgnoreCase)) continue;
                 if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && Path.IsPathFullyQualified(exe) && File.Exists(exe)) found.TryAdd(name, exe);
             }
         }
@@ -75,7 +75,7 @@ static class Registration
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }
     }
 
-    public const string RemoverName = "Remove Bebrow completely.exe";
+    public const string RemoverName = "Remove BeBrow completely.exe";
     public static string? Remover => Path.Combine(AppContext.BaseDirectory, RemoverName) is var p && File.Exists(p) ? p : null;
 
     public static void OpenRemover(MainWindow w)

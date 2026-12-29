@@ -42,7 +42,7 @@ sealed class RemoveWindow : Dialog
         }
     }
 
-    public RemoveWindow(bool uninstall, Places at) : base(null, uninstall ? "Uninstall Bebrow" : "Remove Bebrow completely", Palette.OfSystem(Win.SystemIsDark))
+    public RemoveWindow(bool uninstall, Places at) : base(null, uninstall ? "Uninstall BeBrow" : "Remove BeBrow completely", Palette.OfSystem(Win.SystemIsDark))
     {
         (_uninstall, _at) = (uninstall, at);
         WidthAt100 = 620;
@@ -75,11 +75,11 @@ sealed class RemoveWindow : Dialog
     {
         Fresh();
         WidthAt100 = 500;
-        Text("Uninstall Bebrow", Font.LargeStrong, 0);
+        Text("Uninstall BeBrow", Font.LargeStrong, 0);
         Text("What should happen to your bookmarks, history, passwords, settings and open tabs?");
         var keep = true;
-        Put(new RadioButton("Keep my browsing data", true, () => keep = true) { Note = "Only the program goes. Install Bebrow again and everything is back." }, 16);
-        Put(new RadioButton("Remove everything", false, () => keep = false) { Note = "Nothing of Bebrow stays on this computer. You see the whole list first." }, 12);
+        Put(new RadioButton("Keep my browsing data", true, () => keep = true) { Note = "Only the program goes. Install BeBrow again and everything is back." }, 16);
+        Put(new RadioButton("Remove everything", false, () => keep = false) { Note = "Nothing of BeBrow stays on this computer. You see the whole list first." }, 12);
         Button("Cancel", Leave);
         Button("Next", () => { _r = new(_at, keep); List(); }, true);
         Ready();
@@ -94,7 +94,7 @@ sealed class RemoveWindow : Dialog
         _r.Look();
         Fresh();
         var nothing = _r.Count == 0;
-        Text(nothing ? "Nothing of Bebrow was found" : _r.KeepData ? "This will be removed" : "Bebrow will be removed completely", Font.LargeStrong, 0);
+        Text(nothing ? "Nothing of BeBrow was found" : _r.KeepData ? "This will be removed" : "BeBrow will be removed completely", Font.LargeStrong, 0);
         if (!nothing) Text(_r.KeepData ? "Your browsing data stays." : "This cannot be undone. Nothing is deleted until you press the button below.");
 
         var list = Put(new Scroller("What will be removed") { Roving = true, RovingDown = true }, 14, _ => S(nothing ? 60 : 300));
@@ -105,10 +105,10 @@ sealed class RemoveWindow : Dialog
         }
         if (_r.Others.Count > 0)
         {
-            list.Add(new Row { Name = "Not Bebrow's, so it stays", Under = "These lie in Bebrow's folders but were not put there by Bebrow. The folders stay with them.", Heading = true });
+            list.Add(new Row { Name = "Not BeBrow's, so it stays", Under = "These lie in BeBrow's folders but were not put there by BeBrow. The folders stay with them.", Heading = true });
             foreach (var o in _r.Others) list.Add(new Row { Name = o, Stays = true, Role = Role.ListItem, Focusable = true, Whole = o, Tip = "" });
         }
-        if (nothing) list.Add(new Row { Name = "This account has no Bebrow program folder, shortcuts, registry entries or data.", Heading = false });
+        if (nothing) list.Add(new Row { Name = "This account has no BeBrow program folder, shortcuts, registry entries or data.", Heading = false });
         list.Place = (x, y, w) =>
         {
             w -= list.Scrolls ? S(8) : 0;
@@ -145,20 +145,20 @@ sealed class RemoveWindow : Dialog
             Put(new CheckBox("Also remove this program folder of version 0.1", false, on => { if (on) Take(g); }) { Note = g }, 12);
         Put(new TextButton(_guesses.Count > 0 ? "Choose another folder of version 0.1…" : "Did you use version 0.1? Choose its folder…", () =>
         {
-            if (Shell.AskFolder(Hwnd, "The folder of Bebrow 0.1") is { } f) Take(f);
+            if (Shell.AskFolder(Hwnd, "The folder of BeBrow 0.1") is { } f) Take(f);
         }) { Plain = true }, 4);
     }
 
     /// <summary>Also for the tests, which cannot use Windows' own folder window.</summary>
     public void Take(string folder)
     {
-        if (_r.Confirm(folder) is { Length: > 0 } why) { Tell(this, "Remove Bebrow", why); return; }
+        if (_r.Confirm(folder) is { Length: > 0 } why) { Tell(this, "Remove BeBrow", why); return; }
         List();
     }
 
     void Export()
     {
-        if (Shell.AskSave(Hwnd, "Export bookmarks", Shell.DownloadsFolder, "Bebrow bookmarks.html", ("Bookmarks file", "*.html")) is { } to) ExportTo(to);
+        if (Shell.AskSave(Hwnd, "Export bookmarks", Shell.DownloadsFolder, "BeBrow bookmarks.html", ("Bookmarks file", "*.html")) is { } to) ExportTo(to);
     }
 
     public void ExportTo(string path)
@@ -182,7 +182,7 @@ sealed class RemoveWindow : Dialog
         finally { foreach (var x in (string[])["", "-wal", "-shm", "-journal"]) try { File.Delete(copy + x); } catch (IOException) { } }
     }
 
-    // -- 3: Bebrow has to be closed ----------------------------------------------------------------------------------------------
+    // -- 3: BeBrow has to be closed ----------------------------------------------------------------------------------------------
 
     void CloseBebrowFirst()
     {
@@ -191,10 +191,10 @@ sealed class RemoveWindow : Dialog
         if (!Running.Open(still)) { Closing(); return; }
         Fresh();
         WidthAt100 = 460;
-        Text("Bebrow is open", Font.LargeStrong, 0);
+        Text("BeBrow is open", Font.LargeStrong, 0);
         Text("It has to be closed before it can be removed. Text you typed on a page and did not send is lost.");
         Button("Cancel", Leave);
-        Button("Close Bebrow and go on", Closing, true);
+        Button("Close BeBrow and go on", Closing, true);
         Ready();
     }
 
@@ -202,7 +202,7 @@ sealed class RemoveWindow : Dialog
     {
         Fresh();
         WidthAt100 = 460;
-        Text("Closing Bebrow…", Font.LargeStrong, 0);
+        Text("Closing BeBrow…", Font.LargeStrong, 0);
         Text("This takes a few seconds.", soft: true);
         Ready();
         Running.AskToClose(_r.StillRunning());
@@ -214,10 +214,10 @@ sealed class RemoveWindow : Dialog
             if (++tries < 40) { Later.After(250, Look); return; }
             Fresh();
             WidthAt100 = 460;
-            Text("Bebrow does not close", Font.LargeStrong, 0);
+            Text("BeBrow does not close", Font.LargeStrong, 0);
             Text("It does not answer. You can end it, or leave everything as it is.");
             Button("Cancel", Leave);
-            Button("End Bebrow", () => { Running.End(_r.StillRunning()); tries = 30; Look(); }, false, true);
+            Button("End BeBrow", () => { Running.End(_r.StillRunning()); tries = 30; Look(); }, false, true);
             Ready();
         }
         Later.After(250, Look);
@@ -238,10 +238,10 @@ sealed class RemoveWindow : Dialog
     void Work()
     {
         _working = true;
-        _r.Look(); // things may have changed since the list was shown, but only names on Bebrow's list can go
+        _r.Look(); // things may have changed since the list was shown, but only names on BeBrow's list can go
         Fresh();
         WidthAt100 = 460;
-        Text("Removing Bebrow…", Font.LargeStrong, 0);
+        Text("Removing BeBrow…", Font.LargeStrong, 0);
         var bar = Put(new Bar { Name = "Progress" }, 16, _ => Math.Max(3, S(3)));
         var now = Text(" ", soft: true, above: 10);
         now.Wrap = false;
@@ -272,24 +272,24 @@ sealed class RemoveWindow : Dialog
         WidthAt100 = 560;
         var e = _r.Eraser;
         var all = e.Left.Count == 0;
-        Text(all ? "Bebrow has been removed" : "Bebrow was removed, but not all of it", Font.LargeStrong, 0);
+        Text(all ? "BeBrow has been removed" : "BeBrow was removed, but not all of it", Font.LargeStrong, 0);
         Text($"{e.Files:N0} files ({Address.Bytes(e.Bytes)}) and {e.Gone.Count(g => g.StartsWith("HKEY", StringComparison.Ordinal))} registry entries were deleted. This program deletes itself when you close the window.");
         if (e.Left.Count + _r.Others.Count > 0)
         {
             var list = Put(new Scroller("What is still there") { Roving = true, RovingDown = true }, 14, _ => S(Math.Min(220, 40 + 44 * (e.Left.Count + _r.Others.Count))));
             if (e.Left.Count > 0) list.Add(new Row { Name = "Could not be deleted", Heading = true });
             foreach (var (path, why) in e.Left) list.Add(new Row { Name = path, Right = why, Role = Role.ListItem, Focusable = true, Whole = $"{path}: {why}", Tip = "" });
-            if (_r.Others.Count > 0) list.Add(new Row { Name = "Not Bebrow's, so it stayed", Heading = true });
+            if (_r.Others.Count > 0) list.Add(new Row { Name = "Not BeBrow's, so it stayed", Heading = true });
             foreach (var o in _r.Others) list.Add(new Row { Name = o, Stays = true, Role = Role.ListItem, Focusable = true, Whole = o, Tip = "" });
             list.Place = (x, y, w) => { foreach (var r in list.Kids) { r.Box = Rect.At(x, y, w - (list.Scrolls ? S(8) : 0), S(((Row)r).Heading ? 36 : 26)); y += r.Box.Height; } return y; };
         }
-        if (_r.StillPinned) Text("Bebrow's icon is still on the taskbar, because Windows lets only you remove it. Right-click it and choose “Unpin from taskbar”.", above: 14);
+        if (_r.StillPinned) Text("BeBrow's icon is still on the taskbar, because Windows lets only you remove it. Right-click it and choose “Unpin from taskbar”.", above: 14);
         foreach (var n in _r.Notes) Text(n, above: 12);
         if (!_r.KeepData) Text("Windows itself keeps short notes about programs that ran on this computer. Only an administrator can clear those. They hold nothing about what you browsed.", soft: true, above: 12);
         Button("Copy report", () => Win.Copy(Hwnd, _r.Report()), left: true);
         if (!all) Button("Try again", () => { _done = false; CloseBebrowFirst(); });
         Button("Close", Leave, true);
         Ready();
-        Announce(all ? "Bebrow has been removed" : "Bebrow was removed, but not all of it");
+        Announce(all ? "BeBrow has been removed" : "BeBrow was removed, but not all of it");
     }
 }

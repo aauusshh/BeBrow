@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using Bebrow;
 
-// Signs the description of a new version, so that every Bebrow can tell it from a forgery. docs/RELEASING.md says how the key is made.
+// Signs the description of a new version, so that every BeBrow can tell it from a forgery. docs/RELEASING.md says how the key is made.
 //
-//   UPDATE_KEY=… dotnet run --project windows/tools/Sign -- sign BebrowSetup.exe 0.4.0 https://…/BebrowSetup.exe notes.md windows/update-key.txt update.json
-//   dotnet run --project windows/tools/Sign -- check update.json windows/update-key.txt BebrowSetup.exe 0.4.0
+//   UPDATE_KEY=… dotnet run --project windows/tools/Sign -- sign BeBrowSetup.exe 0.4.0 https://…/BeBrowSetup.exe notes.md windows/update-key.txt update.json
+//   dotnet run --project windows/tools/Sign -- check update.json windows/update-key.txt BeBrowSetup.exe 0.4.0
 //
 // The secret half of the key comes from the environment only. It is never written to a file and never printed.
-// Whoever has it can send an update to everyone who has Bebrow.
+// Whoever has it can send an update to everyone who has BeBrow.
 try
 {
     switch (args)
@@ -16,7 +16,7 @@ try
         {
             using var k = Secret();
             var known = File.ReadAllText(open).Trim();
-            if (Convert.ToBase64String(k.ExportSubjectPublicKeyInfo()) != known) return No($"UPDATE_KEY and {open} do not belong together. Every Bebrow would refuse this update.");
+            if (Convert.ToBase64String(k.ExportSubjectPublicKeyInfo()) != known) return No($"UPDATE_KEY and {open} do not belong together. Every BeBrow would refuse this update.");
             using var f = File.OpenRead(setup);
             var about = new JsonMap { ["version"] = version, ["url"] = url, ["size"] = (double)f.Length, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(f)), ["notes"] = Headline(notes) };
             File.WriteAllText(to, UpdateFile.Write(about, k));
@@ -28,11 +28,11 @@ try
             return No("Sign sign setup.exe version url notes.md update-key.txt update.json | Sign check update.json update-key.txt setup.exe version");
     }
 }
-catch (UpdateFile.NotTrusted e) { return No($"Bebrow would refuse this: {e.Message}"); }
+catch (UpdateFile.NotTrusted e) { return No($"BeBrow would refuse this: {e.Message}"); }
 
 static int No(string why) { Console.Error.WriteLine(why); return 1; }
 
-// Reads it the way Bebrow does.
+// Reads it the way BeBrow does.
 static int Check(string file, string open, string setup, string version)
 {
     var u = UpdateFile.Read(File.ReadAllText(file), open);

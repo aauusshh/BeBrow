@@ -124,7 +124,7 @@ sealed class Browser
         }
     }
 
-    /// <summary>What the person answered to a site's question: until Bebrow closes, or for good if they said so. An answer kept
+    /// <summary>What the person answered to a site's question: until BeBrow closes, or for good if they said so. An answer kept
     /// for good does not count in a private window.</summary>
     public bool? Granted(string origin, COREWEBVIEW2_PERMISSION_KIND kind, bool isPrivate) =>
         _granted.TryGetValue((origin, kind), out var yes) ? yes : !isPrivate && RightName(kind) is { } r ? Settings.Right(origin, r) : null;
@@ -157,7 +157,7 @@ sealed class Browser
     static readonly string[] RightKinds = ["", "microphone", "camera", "location", "notifications", "sensors", "clipboard", "downloads", "files", "", "fonts", "midi", "windows", "storage", "network", "programs"];
     public static string? RightName(COREWEBVIEW2_PERMISSION_KIND k) => (int)k is > 0 and var i && i < RightKinds.Length && RightKinds[i].Length > 0 ? RightKinds[i] : null;
 
-    /// <summary>A message from a page's script: Bebrow's own pages, or the picture buttons of lite mode.</summary>
+    /// <summary>A message from a page's script: BeBrow's own pages, or the picture buttons of lite mode.</summary>
     public void PageMessage(Tab tab, string json, string key)
     {
         if (Json.TryParse(json) is JsonMap m && m.Text("key") == key && m.Text("show") is { Length: > 0 } url) tab.ShowPicture(url);
@@ -241,7 +241,7 @@ sealed class Browser
         if (!Quitting) _save.Ask();
     }
 
-    /// <summary>Sites the person opened without encryption although they want it everywhere. Only until Bebrow closes.</summary>
+    /// <summary>Sites the person opened without encryption although they want it everywhere. Only until BeBrow closes.</summary>
     public HashSet<string> Unencrypted { get; } = [];
 
     bool _hadWindow;
@@ -262,7 +262,7 @@ sealed class Browser
 
     bool _cannotSave;
 
-    /// <summary>Writes a file of Bebrow's. A full disk must not stop anything, least of all closing the window, but the
+    /// <summary>Writes a file of BeBrow's. A full disk must not stop anything, least of all closing the window, but the
     /// person hears of it.</summary>
     void Keep(Action write)
     {
@@ -342,7 +342,7 @@ sealed class Browser
         Trace.Mark("window shown");
         ExtensionsMoved();
         Engine.Start(Settings, Extensions.Wanted);
-        if (crashed && restored > 0) Windows[0].Info.Ask($"Bebrow did not close properly last time. Your {restored} {(restored > 1 ? "tabs are" : "tab is")} back.", [("Close message", () => Windows[0].Info.Hide())]);
+        if (crashed && restored > 0) Windows[0].Info.Ask($"BeBrow did not close properly last time. Your {restored} {(restored > 1 ? "tabs are" : "tab is")} back.", [("Close message", () => Windows[0].Info.Hide())]);
         // Everything else waits until the window has been drawn.
         Kit.Later.Run(() =>
         {
@@ -409,7 +409,7 @@ sealed class Browser
     /// <summary>A second start or a link has been accepted and is not open yet. Closing now would lose it.</summary>
     public bool Expected => _wishesOpen > 0;
 
-    /// <summary>A second start of Bebrow, or a link in another program.</summary>
+    /// <summary>A second start of BeBrow, or a link in another program.</summary>
     public void FromOutside(IReadOnlyList<string> urls, bool isPrivate)
     {
         Wishes++;

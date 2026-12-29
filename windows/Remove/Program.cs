@@ -3,7 +3,7 @@ using Bebrow.Kit;
 
 namespace Bebrow.Remove;
 
-/// <summary>“Remove Bebrow completely.exe”. Works on its own: it needs neither Bebrow nor WebView2.
+/// <summary>“Remove BeBrow completely.exe”. Works on its own: it needs neither BeBrow nor WebView2.
 ///     (no arguments)              everything, after showing the list and asking
 ///     /uninstall                  as Windows calls it: first asks whether to keep the browsing data
 ///     /uninstall /quiet           no questions, and the browsing data stays. There is no quiet way to delete that.</summary>
@@ -34,7 +34,7 @@ static class Program
             if (Win.FindWindowExW(0, 0, RemoveWindow.Class, null) is not 0 and var h) Win.SetForegroundWindow(h);
             return 0;
         }
-        Surface.Crash = e => { _ = Win.MessageBoxW(0, e.Message, "Remove Bebrow", 0x10); Environment.Exit(1); };
+        Surface.Crash = e => { _ = Win.MessageBoxW(0, e.Message, "Remove BeBrow", 0x10); Environment.Exit(1); };
         Later.Start();
         var w = new RemoveWindow(Has("/uninstall"), Places.Here) { Ended = () => Win.PostQuitMessage(0) };
         w.Show();

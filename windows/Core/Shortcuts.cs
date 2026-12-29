@@ -1,6 +1,6 @@
 namespace Bebrow;
 
-/// <summary>Which keys do what: those that Bebrow comes with, from shared/keys.json, and those a person chose instead.</summary>
+/// <summary>Which keys do what: those that BeBrow comes with, from shared/keys.json, and those a person chose instead.</summary>
 public sealed class Shortcuts
 {
     public sealed record Command(string Id, string Name, string[] Usual);

@@ -1,4 +1,4 @@
-"""Bebrow and Chrome on the same Windows machine, measured from the outside in the same way.
+"""BeBrow and Chrome on the same Windows machine, measured from the outside in the same way.
 
     python bench.py start  --bebrow Bebrow.exe --out results    # cold and warm starts, 10 of each
     python bench.py memory --bebrow Bebrow.exe --out results    # memory and idle processor time with 10 and 30 tabs
@@ -185,7 +185,7 @@ def programs(args) -> list[Program]:
 
 
 def steps(p: Program, site: testsite.Server, cold: bool) -> str:
-    """Where the time of a start of Bebrow goes, as Bebrow itself notes it."""
+    """Where the time of a start of BeBrow goes, as BeBrow itself notes it."""
     if cold:
         drop_file_cache()
         time.sleep(1.5)

@@ -13,7 +13,7 @@ sealed class Wrong(string why) : Exception(why);
 /// <summary>
 /// Runs every test in this process, against the real window, the real engine and a test site on this computer:
 ///     BebrowTests.exe --server=shared\testsite.py --out=results [--only=words,words] [--part=1/2]
-/// Each test gets a Bebrow of its own with an empty data folder.
+/// Each test gets a BeBrow of its own with an empty data folder.
 /// </summary>
 static class Runner
 {
@@ -81,7 +81,7 @@ static class Runner
         return _failed;
     }
 
-    /// <summary>An ordinary Bebrow that a script can look into: for the check of real sites, see bench/sites.py.</summary>
+    /// <summary>An ordinary BeBrow that a script can look into: for the check of real sites, see bench/sites.py.</summary>
     static int Browse(string folder, string engine)
     {
         Engine.ForTests = $"--remote-debugging-port=9333 {engine}";
@@ -141,7 +141,7 @@ static class Runner
                     var test = run(t);
                     if (await Task.WhenAny(test, Task.Delay(real ? 200_000 : 75_000)) != test) throw new Wrong("took longer than 75 seconds");
                     await test;
-                    if (Program.Errors.Count > 0 && !t.ErrorsExpected) throw new Wrong("errors inside Bebrow: " + string.Join("\n", Program.Errors));
+                    if (Program.Errors.Count > 0 && !t.ErrorsExpected) throw new Wrong("errors inside BeBrow: " + string.Join("\n", Program.Errors));
                 }
                 catch (Skipped e) { said = "SKIP   " + e.Message; }
                 catch (Exception e)
@@ -150,7 +150,7 @@ static class Runner
                     _failed++;
                     try { t.Shot("fail-" + name); } catch (Exception x) { said += "\n(no picture: " + x.Message + ")"; }
                     said += "\n   last: " + string.Join("\n         ", Page.Story.TakeLast(14));
-                    if (Program.Errors.Count > 0 && e is Wrong) said += "\nerrors inside Bebrow: " + string.Join("\n", Program.Errors);
+                    if (Program.Errors.Count > 0 && e is Wrong) said += "\nerrors inside BeBrow: " + string.Join("\n", Program.Errors);
                 }
                 try { await t.End(); }
                 catch (Exception e) { if (said == "ok") { said = "FAIL   at the end: " + e; _failed++; } }

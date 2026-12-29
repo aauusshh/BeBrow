@@ -112,7 +112,7 @@ static class DayTests
         });
     }
 
-    /// <summary>All extensions that Bebrow offers with one click, straight from their makers, and what is behind their buttons.</summary>
+    /// <summary>All extensions that BeBrow offers with one click, straight from their makers, and what is behind their buttons.</summary>
     static async Task Day_extensions(Tester t)
     {
         await t.Start();
@@ -158,13 +158,13 @@ static class DayTests
             });
     }
 
-    /// <summary>The Chrome Web Store: Bebrow says that it cannot add anything, before and after its button is pressed.</summary>
+    /// <summary>The Chrome Web Store: BeBrow says that it cannot add anything, before and after its button is pressed.</summary>
     static async Task Day_store(Tester t)
     {
         await t.Start();
         await Go(t, "https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh");
         await Look(t, "store", 5000);
-        Check(t.W.Info.Visible, "the store cannot be used, and Bebrow says so");
+        Check(t.W.Info.Visible, "the store cannot be used, and BeBrow says so");
         t.W.Info.Hide();
         await Step("add", async () =>
         {
@@ -347,7 +347,7 @@ static class DayTests
         }
     }
 
-    /// <summary>Sites that asked for a proof of being human: is it Bebrow's blocking, or the engine, or the machine?</summary>
+    /// <summary>Sites that asked for a proof of being human: is it BeBrow's blocking, or the engine, or the machine?</summary>
     static async Task Day_human_checks(Tester t)
     {
         // One way per machine, because a site remembers an address that it has seen before.
@@ -375,7 +375,7 @@ static class DayTests
         }
     }
 
-    /// <summary>One site that looks wrong (BEBROW_SITE), with parts of Bebrow switched off (BEBROW_WAY): how much text is there after how long?</summary>
+    /// <summary>One site that looks wrong (BEBROW_SITE), with parts of BeBrow switched off (BEBROW_WAY): how much text is there after how long?</summary>
     static async Task Day_one_site(Tester t)
     {
         var way = Environment.GetEnvironmentVariable("BEBROW_WAY") ?? "all";
@@ -464,7 +464,7 @@ static class DayTests
         });
     }
 
-    /// <summary>Thirty real sites in one window, and what all of Bebrow takes when more or fewer of them may stay live.</summary>
+    /// <summary>Thirty real sites in one window, and what all of BeBrow takes when more or fewer of them may stay live.</summary>
     static async Task Memory_by_live_tabs(Tester t)
     {
         await t.Start(s => s["live_tabs"] = "all");
@@ -483,7 +483,7 @@ static class DayTests
             if (limit < 1000) t.B.Settings["live_tab_limit"] = (double)limit;
             await Wait(limit < 1000 ? 12000 : 1000); // sleeping, then the engine hands the memory back
             for (var i = 0; i < 2; i++) { var done = false; t.B.Manager.Measure(() => done = true); await Until(() => done, "figures", 12); await Wait(1000); }
-            Note($"{(limit < 1000 ? limit + " live at most" : "no limit")}: {t.B.Manager.AwakeCount} awake of {t.W.Tabs.Count}, all of Bebrow {t.B.Manager.Snapshot.Total / 1048576} MB, processor {t.B.Manager.Snapshot.Cpu:0}%");
+            Note($"{(limit < 1000 ? limit + " live at most" : "no limit")}: {t.B.Manager.AwakeCount} awake of {t.W.Tabs.Count}, all of BeBrow {t.B.Manager.Snapshot.Total / 1048576} MB, processor {t.B.Manager.Snapshot.Cpu:0}%");
         }
     }
 

@@ -495,7 +495,7 @@ class NewTab(QWidget):
         total, back = ctx.manager.snapshot.total, ctx.manager.given_back()
         text = "No other tabs open" if not tabs else f"{len(tabs)} {'tab' if len(tabs) == 1 else 'tabs'} open"
         text += f", {asleep} asleep" if asleep else ""
-        text += f". Bebrow uses {human_bytes(total)} in all"
+        text += f". BeBrow uses {human_bytes(total)} in all"
         text += f"; sleeping tabs gave back about {human_bytes(back)}." if back else "."
         self.cost.setText(text if total else "")
 

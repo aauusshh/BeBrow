@@ -1,4 +1,4 @@
-// One small program for the pages that Bebrow draws as pages. It asks the browser through POST /api and is told about
+// One small program for the pages that BeBrow draws as pages. It asks the browser through POST /api and is told about
 // changes through bebrowPush. Titles and addresses come from the web, so they only ever go in as text.
 "use strict";
 const main = document.querySelector("main");
@@ -82,20 +82,20 @@ function general() {
     row("Appearance", "", choice("theme", [["system", "Same as Windows"], ["light", "Light"], ["dark", "Dark"]].map(([a, b]) => [a, a === "system" && data.info.platform !== "windows" ? "Same as this computer" : b]))),
     row("Tabs", "", choice("tab_layout", [["top", "Along the top"], ["side", "Down the side"]])),
     check("bookmarks_bar", "Show bookmarks in a bar under the address", "Ctrl+Shift+B shows and hides it."),
-    row("When Bebrow starts", "", choice("startup", [["restore", "Bring back the tabs from last time"], ["new_tab", "Open a new tab"]])),
+    row("When BeBrow starts", "", choice("startup", [["restore", "Bring back the tabs from last time"], ["new_tab", "Open a new tab"]])),
     row("Search with", "", choice("search_engine", data.engines, (v) => { ownRow.hidden = v !== "custom"; })),
     ownRow,
     has("search_words") ? el("div", { className: "row stack" }, el("div", { className: "text" }, el("label", { htmlFor: "words" }, "Short words for searches"), el("small", {}, "“yt music” in the address field searches YouTube for music. One to a line: the word, then the address of the search with %s for what you type.")),
       el("textarea", { id: "words", rows: 4, spellcheck: false, value: data.values.search_words, onchange: (e) => set("search_words", e.target.value) })) : null,
     has("search_suggestions") ? check("search_suggestions", "Suggest searches while you type", "Sends what you type in the address field to the search engine you chose, before you press Enter. Not in private windows. Startpage and an address of your own are not asked.") : null,
-    data.info.canDefault ? row("Default browser", data.info.isDefault ? "Links from other programs open in Bebrow." : "Windows asks you to choose in its own settings.", data.info.isDefault ? null : button("Choose in Windows", () => ask("default"))) : null,
+    data.info.canDefault ? row("Default browser", data.info.isDefault ? "Links from other programs open in BeBrow." : "Windows asks you to choose in its own settings.", data.info.isDefault ? null : button("Choose in Windows", () => ask("default"))) : null,
     row("Another browser", "Bookmarks and history of Chrome, Edge, Firefox and others", button("Bring over…", () => ask("importBookmarks"))),
     data.info.canPin ? row("Taskbar", "", button("Pin to taskbar", () => ask("pin"))) : null,
     heading("Downloads"),
     el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Folder"), folder), button("Change…", async () => { const r = await ask("pickFolder"); if (r.folder) folder.textContent = r.folder; })),
     check("ask_download_location", "Ask where to save each file"),
     heading("Typing"),
-    check("spellcheck", "Check spelling while you type", data.info.platform === "windows" ? "Uses the languages set up in Windows. Takes effect after a restart of Bebrow." : ""),
+    check("spellcheck", "Check spelling while you type", data.info.platform === "windows" ? "Uses the languages set up in Windows. Takes effect after a restart of BeBrow." : ""),
   ];
 }
 
@@ -126,8 +126,8 @@ function reading() {
   return [
     heading("Size"),
     row("Pages", "How large pages open. Ctrl and + changes it for one site.", sizes("page_zoom", [75, 90, 100, 110, 125, 150, 175, 200, 250, 300])),
-    has("interface_size") ? row("Bebrow itself", "Tabs, buttons and menus. The text size set in Windows counts as well.", sizes("interface_size", [90, 100, 110, 125, 150, 175, 200, 250])) : null,
-    row("Smallest text on pages", "Takes effect after a restart of Bebrow.", sizes("minimum_text", [0, 10, 12, 14, 16, 18, 20, 24])),
+    has("interface_size") ? row("BeBrow itself", "Tabs, buttons and menus. The text size set in Windows counts as well.", sizes("interface_size", [90, 100, 110, 125, 150, 175, 200, 250])) : null,
+    row("Smallest text on pages", "Takes effect after a restart of BeBrow.", sizes("minimum_text", [0, 10, 12, 14, 16, 18, 20, 24])),
     heading("Text on pages"),
     row("Font", "", choice("page_font", [["", "As the site has it"], ...["Segoe UI", "Verdana", "Arial", "Georgia", "Times New Roman", "Comic Sans MS", "Consolas"].map((x) => [x, x])])),
     check("text_spacing", "More space between letters, words and lines", "In the measure the accessibility guidelines ask every site to bear."),
@@ -135,10 +135,10 @@ function reading() {
     heading("Seeing"),
     check("dark_pages", "Dark pages everywhere", "Also for sites that have no dark look of their own. The menu of the lock switches it off for a site where it goes wrong."),
     check("focus_highlight", "Show clearly where the keyboard is on a page"),
-    check("less_motion", "Less movement", "Asks sites to do without animation, stops moving pictures after one round, and Bebrow itself stays still too. Windows' own switch for this counts as well."),
+    check("less_motion", "Less movement", "Asks sites to do without animation, stops moving pictures after one round, and BeBrow itself stays still too. Windows' own switch for this counts as well."),
     has("message_time") ? row("Messages at the bottom", "", choice("message_time", [["normal", "Go away by themselves"], ["long", "Stay three times as long"], ["stay", "Stay until you close them"]])) : null,
     heading("Listening"),
-    check("captions", "Show subtitles whenever a video has them", "Bebrow cannot make subtitles for a video that comes without."),
+    check("captions", "Show subtitles whenever a video has them", "BeBrow cannot make subtitles for a video that comes without."),
     row("Voice for reading aloud", "Ctrl+Shift+U reads the page or the marked text. The voices are those of this computer; more can be added in its settings for speech.", voices),
     row("Speed", "", choice2("reading_speed", [[0.5, "Half"], [0.75, "Slow"], [1, "Normal"], [1.25, "A little faster"], [1.5, "Fast"], [2, "Twice"], [3, "Three times"]])),
     heading("With the keyboard"),
@@ -157,35 +157,35 @@ function privacy() {
     heading("Ads and trackers"),
     check("blocking", "Block ads and trackers", `${data.info.rules.toLocaleString()} rules in use.`),
     row("Cookie notices", "Saying no presses the button that refuses, or switches off all that can be, and never a yes: a notice without a choice is left alone, closed or hidden. Hiding downloads one more list, answers nothing, and a few sites stop scrolling with it.", choice("cookie_notices", [["", "Leave them"], ["no", "Say no to them"], ["hide", "Hide them"]])),
-    check("block_third_party_cookies", "Block cookies from other sites", "Stops most tracking from site to site. Some embedded log-ins need it off." + (data.info.platform === "windows" ? " Takes effect after a restart of Bebrow." : "")),
+    check("block_third_party_cookies", "Block cookies from other sites", "Stops most tracking from site to site. Some embedded log-ins need it off." + (data.info.platform === "windows" ? " Takes effect after a restart of BeBrow." : "")),
     check("auto_update_lists", "Keep the ad blocker's lists fresh", "Every four days, straight from the people who make them."),
-    el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "The ad blocker's lists"), state, el("small", {}, "This is about ads only. A new version of Bebrow itself is under ", el("a", { href: "#", onclick: open("bebrow://settings/about") }, "About"), ".")), button("Refresh lists", () => ask("updateLists"))),
+    el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "The ad blocker's lists"), state, el("small", {}, "This is about ads only. A new version of BeBrow itself is under ", el("a", { href: "#", onclick: open("bebrow://settings/about") }, "About"), ".")), button("Refresh lists", () => ask("updateLists"))),
     data.info.smartscreen ? heading("Dangerous sites and files") : null,
-    data.info.smartscreen ? check("smartscreen", "Warn with Microsoft Defender SmartScreen", "Checks pages and downloads against Microsoft's lists of known scams and malware. To do that, addresses of pages you open and details of files you download are sent to Microsoft. With this off, Bebrow gives no such warnings. Applies to pages you open from now on.") : null,
+    data.info.smartscreen ? check("smartscreen", "Warn with Microsoft Defender SmartScreen", "Checks pages and downloads against Microsoft's lists of known scams and malware. To do that, addresses of pages you open and details of files you download are sent to Microsoft. With this off, BeBrow gives no such warnings. Applies to pages you open from now on.") : null,
     has("own_rules") ? el("div", { className: "row stack" }, el("div", { className: "text" }, el("label", { htmlFor: "own" }, "Rules of your own"), el("small", {}, "One to a line, in the form EasyList uses. “Hide something on this page” in the menu adds one for you.")),
       el("textarea", { id: "own", rows: 4, spellcheck: false, value: data.values.own_rules, placeholder: "example.org##.banner", onchange: (e) => set("own_rules", e.target.value) })) : null,
     heading("Pages"),
-    has("https_only") ? check("https_only", "Open sites only with encryption", "Where a site has none, Bebrow asks first. Computers in your own network are left out.") : null,
+    has("https_only") ? check("https_only", "Open sites only with encryption", "Where a site has none, BeBrow asks first. Computers in your own network are left out.") : null,
     check("javascript", "Allow JavaScript", "Turning this off breaks many sites. You can allow it for single sites from the lock beside the address."),
-    check("sound_needs_click", "No sound before you click or type on a page", data.info.platform === "windows" ? "Takes effect after a restart of Bebrow." : "Applies to pages you open from now on."),
+    check("sound_needs_click", "No sound before you click or type on a page", data.info.platform === "windows" ? "Takes effect after a restart of BeBrow." : "Applies to pages you open from now on."),
     check("lite_mode", "Lite mode", "No autoplay, no web fonts, and large pictures load only when you click them."),
     row("Large pictures are over", "In kilobytes", number("lite_image_kb", 10, 10000)),
-    row("Hardware acceleration", "Takes effect after a restart of Bebrow.", choice("hardware_acceleration", [["auto", "Automatic"], ["on", "On"], ["off", "Off"]])),
+    row("Hardware acceleration", "Takes effect after a restart of BeBrow.", choice("hardware_acceleration", [["auto", "Automatic"], ["on", "On"], ["off", "Off"]])),
   ];
 }
 
 function passwords() {
-  if (!data.info.passwords) return [el("p", {}, "This version of Bebrow does not save passwords. The engine it uses here has no store for them, and Bebrow does not build one of its own. A password manager's own app works beside it.")];
+  if (!data.info.passwords) return [el("p", {}, "This version of BeBrow does not save passwords. The engine it uses here has no store for them, and BeBrow does not build one of its own. A password manager's own app works beside it.")];
   return [
     check("save_passwords", "Offer to save passwords", "The WebView2 Runtime keeps them on this computer, encrypted for your Windows account. Anyone who can use your Windows account can use them. Never in private windows."),
     check("save_addresses", "Offer to save addresses and other form entries", "Kept on this computer in the same way."),
-    el("p", { className: "soft" }, "The runtime has no list of saved passwords that Bebrow could show. You can delete them all under Clear browsing data."),
+    el("p", { className: "soft" }, "The runtime has no list of saved passwords that BeBrow could show. You can delete them all under Clear browsing data."),
     el("div", { className: "buttons" }, button("Delete saved passwords…", () => show("clear"))),
   ];
 }
 
 function extensions() {
-  if (!data.info.extensions) return [el("p", {}, "Extensions do not work in this version of Bebrow yet.")];
+  if (!data.info.extensions) return [el("p", {}, "Extensions do not work in this version of BeBrow yet.")];
   const list = el("div"), known = el("div");
   const act = (what, more = {}) => ask("extension", { act: what, ...more });
   const fill = async () => {
@@ -214,12 +214,12 @@ function extensions() {
     list,
     el("div", { className: "buttons" }, button("Add from a file…", () => act("file")), button("Add from a folder…", () => act("folder")), look),
     heading("Straight from their makers"), known,
-    el("p", { className: "soft" }, "An extension can see what its rights allow, often every page you visit, so add only ones you trust. Bebrow asks before each and shows what it will be able to do. Switching one off also clears what it saved. The engine has no side panels and does not tell extensions about tab groups or windows, so those that live from that do not work. The Chrome Web Store cannot install into Bebrow, because Microsoft left that out of the engine."),
+    el("p", { className: "soft" }, "An extension can see what its rights allow, often every page you visit, so add only ones you trust. BeBrow asks before each and shows what it will be able to do. Switching one off also clears what it saved. The engine has no side panels and does not tell extensions about tab groups or windows, so those that live from that do not work. The Chrome Web Store cannot install into BeBrow, because Microsoft left that out of the engine."),
   ];
 }
 
 function connect() {
-  if (data.info.platform !== "windows") return [el("p", {}, "AI apps can use Bebrow in the Windows version only.")];
+  if (data.info.platform !== "windows") return [el("p", {}, "AI apps can use BeBrow in the Windows version only.")];
   const apps = el("div"), ways = el("div", { className: "part" });
   const copy = (text, what) => { const b = button(text, async () => { await ask("copyForApp", { what }); b.textContent = "Copied"; setTimeout(() => { b.textContent = text; }, 1500); }); return b; };
   const add = (text, app) => button(text, () => ask("addToApp", { app }));
@@ -229,8 +229,8 @@ function connect() {
     apps.replaceChildren(...(s.apps.length ? [...s.apps.flatMap(allowed), 
       row("Files that apps may upload", s.folder ? `${s.gone ? "This folder is gone: " : ""}${s.folder}` : "No folder yet. An app can give a site only files that lie directly in the folder you choose here, by their names.",
         el("div", { className: "pair" }, button(s.folder ? "Change…" : "Choose a folder…", () => ask("appFolder", {})), s.folder ? button("Remove", () => ask("appFolder", { none: true })) : "")),
-      el("p", { className: "soft" }, "Whatever you choose, Bebrow asks before an app deletes something, agrees to something for you, installs, books or calls, and on government sites, addresses in your home network and pages that give orders to AI programs. Paying, passwords, codes, new accounts and banks stay closed to it. With the first three choices it also asks before the app sends, posts, uploads or downloads anything.")]
-      : [el("p", { className: "soft" }, "None yet. Bebrow asks you the first time an app wants in.")]));
+      el("p", { className: "soft" }, "Whatever you choose, BeBrow asks before an app deletes something, agrees to something for you, installs, books or calls, and on government sites, addresses in your home network and pages that give orders to AI programs. Paying, passwords, codes, new accounts and banks stay closed to it. With the first three choices it also asks before the app sends, posts, uploads or downloads anything.")]
+      : [el("p", { className: "soft" }, "None yet. BeBrow asks you the first time an app wants in.")]));
   };
   const allowed = (a) => {
     const may = el("select", { "aria-label": `What ${a.name} may do`, onchange: () => ask("trustApp", { key: a.key, trust: may.value }) },
@@ -243,17 +243,17 @@ function connect() {
   };
   pushed.connect = fill;
   ways.append(
-    heading("Add Bebrow to an app"),
-    row("Claude", "The desktop app, on every plan. It opens and asks whether to install the extension Bebrow.", el("div", { className: "pair" }, add("Add to Claude", "claude"), button("Show the file", () => ask("addToApp", { app: "claude", folder: true })))),
-    row("ChatGPT", "The desktop app, not the website. There, open Settings, MCP servers, Add server, and choose STDIO. Name it Bebrow, paste the command, and put --mcp in the field for arguments. Then restart it.", copy("Copy the command", "command")),
-    row("Cursor", "It opens and asks whether to install Bebrow.", add("Add to Cursor", "cursor")),
-    row("Visual Studio Code", "For the agent in its chat. It opens and asks whether to install Bebrow.", add("Add to VS Code", "vscode")),
+    heading("Add BeBrow to an app"),
+    row("Claude", "The desktop app, on every plan. It opens and asks whether to install the extension BeBrow.", el("div", { className: "pair" }, add("Add to Claude", "claude"), button("Show the file", () => ask("addToApp", { app: "claude", folder: true })))),
+    row("ChatGPT", "The desktop app, not the website. There, open Settings, MCP servers, Add server, and choose STDIO. Name it BeBrow, paste the command, and put --mcp in the field for arguments. Then restart it.", copy("Copy the command", "command")),
+    row("Cursor", "It opens and asks whether to install BeBrow.", add("Add to Cursor", "cursor")),
+    row("Visual Studio Code", "For the agent in its chat. It opens and asks whether to install BeBrow.", add("Add to VS Code", "vscode")),
     row("Antigravity and others", "Any app that can start an MCP server on this computer. Paste this into its list of servers.", copy("Copy the entry", "entry")),
     heading("Allowed apps"), apps);
   fill();
   return [
-    check("connect_on", "Let AI apps on this computer use Bebrow", "An app you allow gets a window of its own, where it opens pages, reads them, clicks and types with your sign-ins. It does not see your other tabs. A line above the page says what it does and has a Stop button.", () => setTimeout(fill, 50)),
-    el("p", { className: "soft" }, "At first Bebrow asks you before an app uses a site, and before it sends, posts, deletes or agrees to anything. Below you choose for each app how much it asks. Paying, passwords and new accounts stay yours. It cannot make an app safe altogether: what the app reads here goes to the company behind it, and a page can try to talk an AI into things you did not ask for. Watch it on sites that matter."),
+    check("connect_on", "Let AI apps on this computer use BeBrow", "An app you allow gets a window of its own, where it opens pages, reads them, clicks and types with your sign-ins. It does not see your other tabs. A line above the page says what it does and has a Stop button.", () => setTimeout(fill, 50)),
+    el("p", { className: "soft" }, "At first BeBrow asks you before an app uses a site, and before it sends, posts, deletes or agrees to anything. Below you choose for each app how much it asks. Paying, passwords and new accounts stay yours. It cannot make an app safe altogether: what the app reads here goes to the company behind it, and a page can try to talk an AI into things you did not ask for. Watch it on sites that matter."),
     ways,
   ];
 }
@@ -331,7 +331,7 @@ function computers() {
         el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "State"), el("small", {}, r.status)), button("Look now", () => act("look"))),
         heading("Your other computers"),
         ...(r.others.length ? r.others.map((o) => row(o.name || "A computer", `${plural(o.bookmarks, "bookmark", "bookmarks")}, ${plural(o.tabs, "open tab", "open tabs")}, last change ${new Date(o.when * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`, button("Remove", () => act("forget", { id: o.id })))) :
-          [el("p", { className: "empty" }, "None yet. Choose the same folder in Bebrow on another computer.")]),
+          [el("p", { className: "empty" }, "None yet. Choose the same folder in BeBrow on another computer.")]),
         el("p", { className: "soft" }, "Remove takes a computer you no longer use out of the list. Its bookmarks stay."),
       ] : []),
     ].filter(Boolean));
@@ -341,7 +341,7 @@ function computers() {
   return [
     el("p", {}, "The same bookmarks and pages kept for later on all your computers, their open tabs in the menu, and a way to send a page from one to the other. Without an account: you choose a folder that all of them see, such as one in OneDrive, Dropbox or Syncthing, a network drive, or a USB stick."),
     box,
-    el("p", { className: "soft" }, "Bebrow writes one file for each computer into it. The files are not encrypted, so whoever can open the folder can read your bookmarks and, if you leave that on, your open tabs. History, passwords, cookies and settings are never in it."),
+    el("p", { className: "soft" }, "BeBrow writes one file for each computer into it. The files are not encrypted, so whoever can open the folder can read your bookmarks and, if you leave that on, your open tabs. History, passwords, cookies and settings are never in it."),
   ];
 }
 
@@ -382,19 +382,19 @@ function about() {
   };
   data.update({ text: i.updateState, ready: i.updateReady, busy: i.updateBusy });
   return [
-    el("div", { className: "name" }, el("img", { src: "/logo.svg", alt: "" }), el("p", {}, "Bebrow")),
+    el("div", { className: "name" }, el("img", { src: "/logo.svg", alt: "" }), el("p", {}, "BeBrow")),
     el("p", { className: "soft" }, "Experimental software under the MIT licence. Please do not use it for banking or anything you cannot afford to have go wrong."),
-    heading("Updates of Bebrow"),
-    i.canUpdate ? el("div", { className: "row", id: "update" }, el("div", { className: "text" }, el("span", {}, "Bebrow itself"), state, el("small", {}, el("a", { href: i.news, onclick: open(i.news) }, "What is new"))), act)
-      : row("Bebrow itself", `You have version ${i.version}. This copy does not look for newer ones. Download the newest from Bebrow's page and open it over this one. Your tabs, bookmarks and settings stay.`, button("Open Bebrow's page", () => ask("open", { url: i.page }))),
-    i.canUpdate ? check("check_updates", "Look for a new version once a day", "Asks Bebrow's page on GitHub, and downloads the new version when there is one. Nothing is installed until you press “Update and restart”. GitHub sees your internet address and the version you have, and nothing else.") : null,
+    heading("Updates of BeBrow"),
+    i.canUpdate ? el("div", { className: "row", id: "update" }, el("div", { className: "text" }, el("span", {}, "BeBrow itself"), state, el("small", {}, el("a", { href: i.news, onclick: open(i.news) }, "What is new"))), act)
+      : row("BeBrow itself", `You have version ${i.version}. This copy does not look for newer ones. Download the newest from BeBrow's page and open it over this one. Your tabs, bookmarks and settings stay.`, button("Open BeBrow's page", () => ask("open", { url: i.page }))),
+    i.canUpdate ? check("check_updates", "Look for a new version once a day", "Asks BeBrow's page on GitHub, and downloads the new version when there is one. Nothing is installed until you press “Update and restart”. GitHub sees your internet address and the version you have, and nothing else.") : null,
     row("Web engine", i.engine, i.engineWaiting ? button("Restart to update", () => ask("restart")) : null),
-    ...i.lists.map(([t, v]) => row(`Ad blocker: ${t}`, v || "the version that came with Bebrow", null)),
+    ...i.lists.map(([t, v]) => row(`Ad blocker: ${t}`, v || "the version that came with BeBrow", null)),
     heading("Your data"),
     el("div", { className: "row" }, el("div", { className: "text" }, el("span", {}, "Folder"), el("small", { className: "path" }, i.folder)), button("Open", () => ask("openFolder"))),
-    el("p", { className: "soft" }, "Bebrow has no accounts and sends no usage data."),
-    i.canRemove ? heading("Remove Bebrow") : null,
-    i.canRemove ? row("Remove Bebrow completely", "Shows everything Bebrow has put on this computer, then deletes it after you confirm.", button("Open…", () => ask("remove")), true) : null,
+    el("p", { className: "soft" }, "BeBrow has no accounts and sends no usage data."),
+    i.canRemove ? heading("Remove BeBrow") : null,
+    i.canRemove ? row("Remove BeBrow completely", "Shows everything BeBrow has put on this computer, then deletes it after you confirm.", button("Open…", () => ask("remove")), true) : null,
   ].filter(Boolean);
 }
 

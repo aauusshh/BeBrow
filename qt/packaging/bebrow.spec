@@ -48,14 +48,14 @@ folder = COLLECT(exe, a.binaries, a.datas, name="Bebrow")
 if sys.platform == "darwin":
     app = BUNDLE(
         folder,
-        name="Bebrow.app",
+        name="BeBrow.app",
         icon=str(root / "packaging" / icon),
         bundle_identifier="org.bebrow.Bebrow",
         info_plist={
             "CFBundleShortVersionString": version,
             "NSHighResolutionCapable": True,
             "LSApplicationCategoryType": "public.app-category.productivity",
-            # So that macOS offers Bebrow for links and web pages, and as the default browser.
+            # So that macOS offers BeBrow for links and web pages, and as the default browser.
             "CFBundleURLTypes": [{"CFBundleURLName": "Web site", "CFBundleTypeRole": "Viewer", "CFBundleURLSchemes": ["http", "https"]}],
             "CFBundleDocumentTypes": [
                 {"CFBundleTypeName": "Web page", "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Alternate", "LSItemContentTypes": ["public.html", "public.xhtml"]}

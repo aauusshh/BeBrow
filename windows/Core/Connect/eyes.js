@@ -1,4 +1,4 @@
-// Reads a page for an app that is connected to Bebrow, and aims its clicks. Runs in a world of its own beside the page: the page cannot see it, change
+// Reads a page for an app that is connected to BeBrow, and aims its clicks. Runs in a world of its own beside the page: the page cannot see it, change
 // it or call it. It only looks. Clicks and typing are done from outside, like a mouse and a keyboard would.
 // Nothing here decides what is allowed: see Guard.cs. Text that a person cannot see is never handed on as text of the page.
 (() => {
@@ -743,7 +743,7 @@
     return true;
   }
 
-  // A frame around the button that a question is about. A page could draw one too, so the words in Bebrow's own bar count.
+  // A frame around the button that a question is about. A page could draw one too, so the words in BeBrow's own bar count.
   let mark = null;
   function point(r, x, y) { // with a place: nothing may move, because the click goes to that place
     unpoint();

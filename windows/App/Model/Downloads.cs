@@ -206,7 +206,7 @@ sealed class Downloads
 
     readonly Dictionary<Tab, Page> _kept = [];
 
-    /// <summary>Bebrow is closing.</summary>
+    /// <summary>BeBrow is closing.</summary>
     public void DropPages()
     {
         foreach (var p in _kept.Values) p.Dispose();

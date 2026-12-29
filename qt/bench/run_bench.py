@@ -1,4 +1,4 @@
-"""Compare Bebrow with Chrome or Chromium on the same machine and the same pages.
+"""Compare BeBrow with Chrome or Chromium on the same machine and the same pages.
 
     python bench/run_bench.py                         # built-in test pages, 10 and 30 tabs
     python bench/run_bench.py --urls my-sites.txt     # your own list of addresses
@@ -45,14 +45,14 @@ CHROME_PLACES = [
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
 ]  # fmt: skip
 
-# Bebrow settings per configuration. "bebrow" is exactly what a new user gets.
+# BeBrow settings per configuration. "bebrow" is exactly what a new user gets.
 CONFIGS = {
     "bebrow": {},
     "bebrow-no-sleep": {"sleep_enabled": False},
     "bebrow-plain": {"sleep_enabled": False, "blocking": False, "block_third_party_cookies": False},
     "bebrow-lite": {"lite_mode": True},
     "chrome": None,
-    # Chrome with a small add-on that keeps five tabs loaded, the same rule Bebrow has built in.
+    # Chrome with a small add-on that keeps five tabs loaded, the same rule BeBrow has built in.
     # Needs "Chrome for Testing" or Chromium: ordinary Chrome no longer loads add-ons this way.
     "chrome-limit": None,
 }
@@ -260,7 +260,7 @@ def main() -> None:
         choices=list(CONFIGS),
     )
     ap.add_argument("--chrome", default=find_chrome())
-    ap.add_argument("--bebrow", nargs="*", help="command that starts Bebrow, if not the source here")
+    ap.add_argument("--bebrow", nargs="*", help="command that starts BeBrow, if not the source here")
     ap.add_argument("--urls", type=Path, help="text file with one address per line, instead of the built-in pages")
     ap.add_argument(
         "--starts", type=int, default=7, help="how many starts to time, each with a new and with a used profile"
@@ -272,7 +272,7 @@ def main() -> None:
     args = ap.parse_args()
     if not args.chrome:
         args.configs = [c for c in args.configs if not c.startswith("chrome")]
-        print("No Chrome or Chromium found, so only Bebrow is measured. Use --chrome to point at one.")
+        print("No Chrome or Chromium found, so only BeBrow is measured. Use --chrome to point at one.")
 
     server = None if args.urls else testsite.Server().start()
     urls = args.urls.read_text().split() if args.urls else testsite.site_urls(max([1, *args.tabs]))

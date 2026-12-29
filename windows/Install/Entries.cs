@@ -2,7 +2,7 @@ using Microsoft.Win32;
 
 namespace Bebrow.Install;
 
-/// <summary>Bebrow's entries in the registry, all under HKEY_CURRENT_USER.</summary>
+/// <summary>BeBrow's entries in the registry, all under HKEY_CURRENT_USER.</summary>
 public static class Entries
 {
     static readonly RegistryKey User = Registry.CurrentUser;
@@ -19,7 +19,7 @@ public static class Entries
         var exe = Path.Combine(program, Footprint.Exe);
         var remover = Path.Combine(program, Footprint.Remover);
         Write(Footprint.UninstallKey,
-            ("DisplayName", "Bebrow"), ("DisplayVersion", version), ("Publisher", Footprint.Publisher), ("DisplayIcon", $"{exe},0"), ("InstallLocation", program),
+            ("DisplayName", "BeBrow"), ("DisplayVersion", version), ("Publisher", Footprint.Publisher), ("DisplayIcon", $"{exe},0"), ("InstallLocation", program),
             ("UninstallString", $"\"{remover}\" /uninstall"), ("QuietUninstallString", $"\"{remover}\" /uninstall /quiet /keep-data"),
             ("InstallDate", DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture)), ("EstimatedSize", (int)(bytes >> 10)), ("NoModify", 1), ("NoRepair", 1));
         var open = $"\"{exe}\" --open \"%1\"";
@@ -30,11 +30,11 @@ public static class Entries
         Write(Footprint.UrlKey, ("", "Web address"), ("URL Protocol", ""), ("AppUserModelId", Footprint.AppId));
         Write(Footprint.UrlKey + @"\DefaultIcon", ("", $"{exe},0"));
         Write(Footprint.UrlKey + @"\shell\open\command", ("", open));
-        Write(Footprint.ClientKey, ("", "Bebrow"));
+        Write(Footprint.ClientKey, ("", "BeBrow"));
         Write(Footprint.ClientKey + @"\DefaultIcon", ("", $"{exe},0"));
         Write(Footprint.ClientKey + @"\shell\open\command", ("", $"\"{exe}\""));
         var can = Footprint.ClientKey + @"\Capabilities";
-        Write(can, ("ApplicationName", "Bebrow"), ("ApplicationIcon", $"{exe},0"), ("ApplicationDescription", "A web browser that shows what each tab costs and puts unused tabs to sleep."));
+        Write(can, ("ApplicationName", "BeBrow"), ("ApplicationIcon", $"{exe},0"), ("ApplicationDescription", "A web browser that shows what each tab costs and puts unused tabs to sleep."));
         Write(can + @"\StartMenu", ("StartMenuInternet", "Bebrow"));
         Write(can + @"\FileAssociations", [.. Footprint.Extensions.Select(e => (e, (object)"BebrowHTML"))]);
         Write(can + @"\URLAssociations", ("http", "BebrowURL"), ("https", "BebrowURL"));
@@ -45,7 +45,7 @@ public static class Entries
     /// <summary>Lets Explorer and the settings notice.</summary>
     public static void Changed() => Kit.Win.SHChangeNotify(0x08000000, 0, 0, 0);
 
-    /// <summary>Where Bebrow was installed, or empty.</summary>
+    /// <summary>Where BeBrow was installed, or empty.</summary>
     public static string InstalledIn
     {
         get { using var k = User.OpenSubKey(Footprint.UninstallKey); return k?.GetValue("InstallLocation") as string ?? ""; }
@@ -76,7 +76,7 @@ public static class Entries
         {
             if (value is null)
             {
-                if (!Footprint.KeysOf(programs).Contains(key)) return "not an entry of Bebrow's";
+                if (!Footprint.KeysOf(programs).Contains(key)) return "not an entry of BeBrow's";
                 User.DeleteSubKeyTree(key, false);
                 // Windows keeps such a key inside one for the folder. That one goes too when nothing else is in it.
                 if (programs.Any(p => key == Footprint.Tiles + p))
@@ -96,7 +96,7 @@ public static class Entries
         catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException or ArgumentException) { return "Windows does not allow it"; }
     }
 
-    /// <summary>Is Bebrow the browser that links open in? Windows alone can change that.</summary>
+    /// <summary>Is BeBrow the browser that links open in? Windows alone can change that.</summary>
     public static bool IsDefault
     {
         get

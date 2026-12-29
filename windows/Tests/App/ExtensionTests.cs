@@ -3,7 +3,7 @@ using static Bebrow.Tests.Tester;
 
 namespace Bebrow.Tests;
 
-/// <summary>What extensions can do in Bebrow. The list in the documentation comes from the file that this writes.</summary>
+/// <summary>What extensions can do in BeBrow. The list in the documentation comes from the file that this writes.</summary>
 static class ExtensionTests
 {
     public static void All()

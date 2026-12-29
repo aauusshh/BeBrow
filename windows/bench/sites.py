@@ -1,9 +1,9 @@
-"""Opens real sites in Bebrow and in Chrome on the same machine and notes what each of them shows.
+"""Opens real sites in BeBrow and in Chrome on the same machine and notes what each of them shows.
 
     python sites.py --bebrow BebrowTests.exe --out results [--part 1/2]
     python sites.py --bebrow BebrowTests.exe --out results --weigh      # what each site costs to open, in data and time
 
-Bebrow is the test build, because a script cannot look into the ordinary one. Both programs are asked over the same developer
+BeBrow is the test build, because a script cannot look into the ordinary one. Both programs are asked over the same developer
 protocol: how much text there is, how many pictures are broken, what the page's own scripts complain about, and a picture.
 Nobody is signed in anywhere and nothing is typed or clicked, apart from what a page does by itself.
 """

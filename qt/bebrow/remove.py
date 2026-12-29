@@ -1,10 +1,10 @@
-"""Removes every trace of Bebrow from a Mac or a Linux computer.
+"""Removes every trace of BeBrow from a Mac or a Linux computer.
 
     python3 remove.py            shows what is there, asks, and removes it
     python3 remove.py --list     only shows it
 
-Needs nothing but Python, so it works even when Bebrow itself does not start. Bebrow's own window for this is in
-ui/remove.py. On Windows, "Remove Bebrow completely.exe" does this job.
+Needs nothing but Python, so it works even when BeBrow itself does not start. BeBrow's own window for this is in
+ui/remove.py. On Windows, "Remove BeBrow completely.exe" does this job.
 
 It deletes only what is on the lists below, after checking every path, and never follows a link to another place.
 """
@@ -23,7 +23,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# What Bebrow itself makes in its data folder. Anything else there is someone else's and stays.
+# What BeBrow itself makes in its data folder. Anything else there is someone else's and stays.
 DATA = (
     "settings.json", "settings.json.*", "library.db", "library.db-*", "library.db.*", "import.db*", "session", "filters", "profile", "cache", "extensions", "Profiles",
     "apparmor-profile", "QtWebEngine", "dictionaries", "*.damaged", ".DS_Store",
@@ -88,7 +88,7 @@ class Removal:
         self.config = Path(env.get("XDG_CONFIG_HOME") or self.home / ".config")
         self.data = data or (lib / "Application Support/Bebrow" if self.mac else share / "bebrow")
         self.program = program
-        # Things outside the two folders: the whole of each belongs to Bebrow.
+        # Things outside the two folders: the whole of each belongs to BeBrow.
         self.others: list[tuple[Path, Path, str]] = (
             [
                 (lib / "Caches/Bebrow", lib / "Caches", "Files kept by the engine"),
@@ -124,7 +124,7 @@ class Removal:
         """The path in its plain form. Raises when it must not be touched."""
         if not str(path).strip() or not path.is_absolute() or not within.is_absolute() or ".." in path.parts:
             raise Refused("the path is empty or not complete")
-        # The place it lies in may be reached through a link of the system, such as /tmp on a Mac, but not through one inside Bebrow's folder.
+        # The place it lies in may be reached through a link of the system, such as /tmp on a Mac, but not through one inside BeBrow's folder.
         plain = path.parent.resolve() / path.name
         root = within.parent.resolve() / within.name
         theirs = [
@@ -173,11 +173,11 @@ class Removal:
             if plain == p or plain == p.resolve() or plain in p.parents:
                 raise Refused("the path is one of your own or the system's folders")
         if plain != root and root not in plain.parents:
-            raise Refused("the path is outside of Bebrow's folder")
+            raise Refused("the path is outside of BeBrow's folder")
         return plain
 
     def _own(self, folder: Path, names: tuple[str, ...], group: str) -> list[Item]:
-        """The known things in one of Bebrow's folders. The rest is remembered as someone else's."""
+        """The known things in one of BeBrow's folders. The rest is remembered as someone else's."""
         got = []
         for e in sorted(folder.iterdir()):
             if any(fnmatch.fnmatchcase(e.name, n) for n in names):
@@ -223,7 +223,7 @@ class Removal:
             return []
         if self._in_repository(p):
             self.notes.append(
-                f"{p} belongs to a git repository, so it stays. Only the libraries that Bebrow put there are removed."
+                f"{p} belongs to a git repository, so it stays. Only the libraries that BeBrow put there are removed."
             )
             return [Item(p / ".venv", size_of(p / ".venv"), "The program", p)] if (p / ".venv").exists() else []
         if (p / "_internal/bebrow").is_dir():
@@ -237,7 +237,7 @@ class Removal:
     # -- closing it -------------------------------------------------------------------------------------------------------
 
     def _call(self, message: dict | None) -> bool:
-        """Is Bebrow open? With a message, tell it something."""
+        """Is BeBrow open? With a message, tell it something."""
         name = "bebrow-" + hashlib.sha256(str(self.data.resolve()).encode()).hexdigest()[:20]
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
             s.settimeout(2)
@@ -287,9 +287,9 @@ class Removal:
                         folder.rmdir()
                 except OSError:
                     pass
-        r.left += [(p, "not one of Bebrow's files") for p in self.foreign if p.exists()]
+        r.left += [(p, "not one of BeBrow's files") for p in self.foreign if p.exists()]
         if not self.mac and Path("/etc/apparmor.d/bebrow").exists():
-            r.notes.append("You once allowed Bebrow's sandbox. To take that back: sudo rm /etc/apparmor.d/bebrow")
+            r.notes.append("You once allowed BeBrow's sandbox. To take that back: sudo rm /etc/apparmor.d/bebrow")
         return r
 
     def _delete(self, path: Path, r: Report) -> None:
@@ -308,7 +308,7 @@ class Removal:
             raise OSError(0, f"{getattr(e, 'strerror', None) or e} ({p})")
 
     def _forget_as_browser(self, r: Report) -> None:
-        """Take Bebrow out of the lists of programs for links and web pages."""
+        """Take BeBrow out of the lists of programs for links and web pages."""
         for file in (self.config / "mimeapps.list", self.home / ".local/share/applications/mimeapps.list"):
             try:
                 old = file.read_text("utf-8")
@@ -325,11 +325,11 @@ class Removal:
                 new.append(line)
             if "".join(new) != old:
                 file.write_text("".join(new), "utf-8")
-                r.notes.append("Bebrow is no longer in the list of web browsers.")
+                r.notes.append("BeBrow is no longer in the list of web browsers.")
 
 
 def program_folder() -> Path | None:
-    """Where this Bebrow runs from."""
+    """Where this BeBrow runs from."""
     if getattr(sys, "frozen", False):
         exe = Path(sys.executable).resolve()
         return next((p for p in exe.parents if p.suffix == ".app"), exe.parent)
@@ -339,12 +339,12 @@ def program_folder() -> Path | None:
 
 def main(argv: list[str]) -> int:
     if os.name == "nt":
-        print('On Windows, use "Remove Bebrow completely" in the Start menu.')
+        print('On Windows, use "Remove BeBrow completely" in the Start menu.')
         return 1
     r = Removal(program=program_folder())
     items = r.find()
     if not items:
-        print("Nothing of Bebrow was found on this computer.")
+        print("Nothing of BeBrow was found on this computer.")
         return 0
     group = ""
     for i in items:
@@ -356,16 +356,16 @@ def main(argv: list[str]) -> int:
     for n in r.notes:
         print(n)
     if r.foreign:
-        print("These are not Bebrow's files and stay:", *r.foreign, sep="\n  ")
+        print("These are not BeBrow's files and stay:", *r.foreign, sep="\n  ")
     print(NOT_TOUCHED)
     if "--list" in argv:
         return 0
-    print("\nThis cannot be undone. If you want to keep your bookmarks, export them in Bebrow first.")
+    print("\nThis cannot be undone. If you want to keep your bookmarks, export them in BeBrow first.")
     if input('Type "remove" to delete all of this: ').strip().lower() != "remove":
         print("Nothing was changed.")
         return 0
     if r.open() and not r.close():
-        print("Bebrow is still open. Close it and try again. Nothing was changed.")
+        print("BeBrow is still open. Close it and try again. Nothing was changed.")
         return 1
     done = r.run(items)
     print(f"\nRemoved {len(done.gone)} things, {readable(done.size)} in all.")

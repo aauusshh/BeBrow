@@ -17,7 +17,7 @@ public sealed class Group(string title, string note)
     internal Survey? Survey;
 }
 
-/// <summary>Takes Bebrow off a computer: first it looks and lists, then, once told to, it deletes exactly that.</summary>
+/// <summary>Takes BeBrow off a computer: first it looks and lists, then, once told to, it deletes exactly that.</summary>
 public sealed class Removal
 {
     readonly Places _at;
@@ -29,7 +29,7 @@ public sealed class Removal
     /// <summary>The unpacked folder of version 0.1, once the person has confirmed it.</summary>
     public string? OldProgram { get; private set; }
     public List<Group> Groups { get; } = [];
-    /// <summary>What lies in Bebrow's folders but is not Bebrow's. It stays.</summary>
+    /// <summary>What lies in BeBrow's folders but is not BeBrow's. It stays.</summary>
     public List<string> Others { get; } = [];
     public long Size => Groups.Sum(g => g.Size);
     public int Count => Groups.Sum(g => g.Things.Count);
@@ -72,14 +72,14 @@ public sealed class Removal
         foreach (var l in Shortcuts()) links.Things.Add(new("Shortcut", l, 0));
         if (links.Things.Count > 0) Groups.Add(links);
 
-        var entries = new Group("Entries in the Windows registry", "So that Windows no longer lists Bebrow as a program or as a browser.");
+        var entries = new Group("Entries in the Windows registry", "So that Windows no longer lists BeBrow as a program or as a browser.");
         foreach (var (key, value) in Entries.Found(Programs)) entries.Things.Add(new("Registry entry", @"HKEY_CURRENT_USER\" + key + (value is null ? "" : $" → {value}"), 0));
         if (entries.Things.Count > 0) Groups.Add(entries);
 
         if (!KeepData)
         {
             const string note = "History, bookmarks, cookies, saved passwords, settings, open tabs, filter lists, cache and extensions.";
-            // Someone may have moved the whole folder and left a link. Then only the link is Bebrow's place.
+            // Someone may have moved the whole folder and left a link. Then only the link is BeBrow's place.
             if (Links.IsLink(_at.OldData)) Folder("Your browsing data", note, _at.OldData, [], downloads);
             else
             {
@@ -90,7 +90,7 @@ public sealed class Removal
             Folder("More data of version 0.1", "", _at.OldRoaming, Footprint.OldRoaming, downloads);
         }
         Temporary();
-        if (!KeepData && OldProgram is { } old) Folder("The program folder of version 0.1", "With the Python environment that Bebrow made in it.", old, Footprint.OldProgram, downloads);
+        if (!KeepData && OldProgram is { } old) Folder("The program folder of version 0.1", "With the Python environment that BeBrow made in it.", old, Footprint.OldProgram, downloads);
     }
 
     void Folder(string title, string note, string root, string[] names, string[] skip)
@@ -154,11 +154,11 @@ public sealed class Removal
         {
             if (f is null || !IsOldProgram(f)) continue;
             if (InRepository(f)) return "This folder belongs to a git repository, and those are never touched. Delete it yourself if you do not need it any more.";
-            if (!Guard.May(f, f, out var why)) return $"Bebrow does not touch this folder: {why}.";
+            if (!Guard.May(f, f, out var why)) return $"BeBrow does not touch this folder: {why}.";
             OldProgram = f;
             return "";
         }
-        return "This is not the folder of Bebrow 0.1. It holds “Start Bebrow.bat” and “run.py”.";
+        return "This is not the folder of BeBrow 0.1. It holds “Start Bebrow.bat” and “run.py”.";
     }
 
     public void Forget() => OldProgram = null;
@@ -190,7 +190,7 @@ public sealed class Removal
         }
     }
 
-    // -- closing Bebrow -----------------------------------------------------------------------------------------------------------
+    // -- closing BeBrow -----------------------------------------------------------------------------------------------------------
 
     public List<int> StillRunning() => Running.Find(Programs.Where(p => !Self(p)).ToList(), KeepData ? null : Path.Combine(_at.Data, "engine"), OldProgram);
 
@@ -225,13 +225,13 @@ public sealed class Removal
         }
         if (!KeepData && Directory.Exists(_at.OldData) && !Links.IsLink(_at.OldData) && Guard.May(_at.OldData, _at.OldData, out _)) Eraser.Empty(_at.OldData);
 
-        // Last, so that Bebrow stays in Windows' list of programs until the files are gone.
+        // Last, so that BeBrow stays in Windows' list of programs until the files are gone.
         foreach (var (key, value) in Entries.Found(programs))
             if (Entries.Remove(key, value, programs) is { Length: > 0 } why) Eraser.Left.Add((@"HKEY_CURRENT_USER\" + key + (value is null ? "" : $" → {value}"), why));
             else Eraser.Gone.Add(@"HKEY_CURRENT_USER\" + key + (value is null ? "" : $" → {value}"));
         Entries.Changed();
-        if (KeepData && Directory.Exists(_at.Data)) Notes.Add($"Your browsing data is still in {_at.Data}. Install Bebrow again and it is back.");
-        if (WasDefault) Notes.Add("Bebrow was your default browser. Windows asks for another one when you open the next link.");
+        if (KeepData && Directory.Exists(_at.Data)) Notes.Add($"Your browsing data is still in {_at.Data}. Install BeBrow again and it is back.");
+        if (WasDefault) Notes.Add("BeBrow was your default browser. Windows asks for another one when you open the next link.");
     }
 
     /// <summary>This program cannot delete its own file while it runs. Windows' own command line does that a moment later,
@@ -240,7 +240,7 @@ public sealed class Removal
     {
         var folder = Path.GetDirectoryName(_self) ?? "";
         if (Path.GetFileName(_self) != Footprint.Remover || !Guard.May(_self, folder, out _)) return;
-        // Windows' search writes its note about Bebrow's menu a little late, so that is looked at once more.
+        // Windows' search writes its note about BeBrow's menu a little late, so that is looked at once more.
         // The paths go in as variables and are only ever used in quotes, so no character in them can mean anything else.
         var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
         {
@@ -255,11 +255,11 @@ public sealed class Removal
     public string Report()
     {
         var t = new System.Text.StringBuilder();
-        t.AppendLine($"Bebrow was removed on {DateTime.Now:d MMMM yyyy, HH:mm}.").AppendLine();
+        t.AppendLine($"BeBrow was removed on {DateTime.Now:d MMMM yyyy, HH:mm}.").AppendLine();
         t.AppendLine($"Deleted: {Eraser.Files} files, {Size_(Eraser.Bytes)}, and {Eraser.Gone.Count(g => g.StartsWith("HKEY", StringComparison.Ordinal))} registry entries.");
         foreach (var g in Eraser.Gone) t.AppendLine("  " + g);
         if (Eraser.Left.Count > 0) { t.AppendLine().AppendLine("Not deleted:"); foreach (var (p, w) in Eraser.Left) t.AppendLine($"  {p}: {w}"); }
-        if (Others.Count > 0) { t.AppendLine().AppendLine("Left alone, because it is not Bebrow's:"); foreach (var o in Others) t.AppendLine("  " + o); }
+        if (Others.Count > 0) { t.AppendLine().AppendLine("Left alone, because it is not BeBrow's:"); foreach (var o in Others) t.AppendLine("  " + o); }
         if (StillPinned) t.AppendLine().AppendLine("Still on the taskbar: right-click the icon and choose “Unpin from taskbar”.");
         foreach (var n in Notes) t.AppendLine().AppendLine(n);
         return t.ToString();

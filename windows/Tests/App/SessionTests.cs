@@ -4,7 +4,7 @@ using static Bebrow.Tests.Tester;
 
 namespace Bebrow.Tests;
 
-/// <summary>Tabs that come back, and more than one Bebrow.</summary>
+/// <summary>Tabs that come back, and more than one BeBrow.</summary>
 static class SessionTests
 {
     public static void All()
@@ -180,12 +180,12 @@ static class SessionTests
         t.B.FromOutside(["http://docs09.test/"], false);
         await Until(() => t.B.Windows.Count == 1 && t.W.Tabs.Count == 2 && t.W.Current is { Loading: false, Host: "docs09.test" }, "the link", 10);
         await Wait(1000);
-        Check(!t.B.Quitting, "Bebrow closed all the same");
+        Check(!t.B.Quitting, "BeBrow closed all the same");
         t.B.FromOutside(["http://docs15.test/"], false);
         t.W.AskCloseWindow();
         await Until(() => t.W.Tabs.Count == 3, "a link just before closing", 10);
         await Wait(1000);
-        Check(!t.B.Quitting, "Bebrow closed all the same");
+        Check(!t.B.Quitting, "BeBrow closed all the same");
         t.W.AskCloseWindow();
         await Until(() => t.B.Quitting, "the end", 5);
     }

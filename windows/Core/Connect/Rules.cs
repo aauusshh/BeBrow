@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Bebrow.Connecting;
 
-/// <summary>Reads shared/rules/connect.json: the words and sites that decide what an app outside Bebrow may do in a page. They
+/// <summary>Reads shared/rules/connect.json: the words and sites that decide what an app outside BeBrow may do in a page. They
 /// are data, so anybody can read them and correct them without reading code.</summary>
 public sealed class Rules
 {

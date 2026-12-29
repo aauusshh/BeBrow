@@ -81,7 +81,7 @@ sealed unsafe partial class EngineOptions(string arguments, bool extensions) : I
     }
 
     public int SetSchemes(uint n, void** v) => 0;
-    /// <summary>Off: Bebrow blocks trackers itself, and one click has to be enough to stop that on a site.</summary>
+    /// <summary>Off: BeBrow blocks trackers itself, and one click has to be enough to stop that on a site.</summary>
     public void GetTrackingPrevention(int* v) => *v = 0;
     public void PutTrackingPrevention(int v) { }
     public void GetExtensions(int* v) => *v = extensions ? 1 : 0;

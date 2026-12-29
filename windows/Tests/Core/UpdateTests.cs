@@ -11,7 +11,7 @@ public class UpdateTests
     static readonly string Open = Convert.ToBase64String(Key.ExportSubjectPublicKeyInfo());
     static readonly string Hash = new('a', 64);
 
-    static JsonMap About(string version = "0.3.0", string url = "https://example.com/BebrowSetup.exe", double size = 10, string? hash = null) =>
+    static JsonMap About(string version = "0.3.0", string url = "https://example.com/BeBrowSetup.exe", double size = 10, string? hash = null) =>
         new() { ["version"] = version, ["url"] = url, ["size"] = size, ["sha256"] = hash ?? Hash, ["notes"] = "" };
 
     static string Said(string text, string? key = null) => Assert.Throws<UpdateFile.NotTrusted>(() => UpdateFile.Read(text, key ?? Open)).Message;

@@ -1,6 +1,6 @@
-// Runs in every document and frame before the page's own scripts. It answers Bebrow's questions: would closing or
+// Runs in every document and frame before the page's own scripts. It answers BeBrow's questions: would closing or
 // sleeping lose something, which names does the page use, and it puts style rules in.
-// It leaves nothing on the page's window. Bebrow asks through an event whose name (KEY) is new at every start.
+// It leaves nothing on the page's window. BeBrow asks through an event whose name (KEY) is new at every start.
 (() => {
   const doc = document, on = addEventListener.bind(window), parse = JSON.stringify, Sheet = CSSStyleSheet;
   const touched = new Map(); // field -> what it held before the person typed
@@ -108,7 +108,7 @@
       return all;
     },
     style(name, css) { style(name, css); return true; },
-    /** Puts the video that matters most into a small window over everything else, or back. Needs a click, so Bebrow calls it as one. */
+    /** Puts the video that matters most into a small window over everything else, or back. Needs a click, so BeBrow calls it as one. */
     small() {
       if (doc.pictureInPictureElement) { doc.exitPictureInPicture(); return "back"; }
       const size = (v) => { const r = v.getBoundingClientRect(); return r.width * r.height * (v.paused ? 1 : 1000); };

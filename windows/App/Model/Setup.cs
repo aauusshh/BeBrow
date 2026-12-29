@@ -3,7 +3,7 @@ using Bebrow.Kit;
 
 namespace Bebrow;
 
-/// <summary>Makes Bebrow known to an AI app. Bebrow never writes into the settings of another program: the app is opened with what
+/// <summary>Makes BeBrow known to an AI app. BeBrow never writes into the settings of another program: the app is opened with what
 /// it needs, and it asks the person itself.</summary>
 static class Setup
 {

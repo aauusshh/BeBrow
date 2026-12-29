@@ -1,5 +1,5 @@
 name: Idea
-description: Something Bebrow could do
+description: Something BeBrow could do
 labels: [idea]
 body:
   - type: textarea

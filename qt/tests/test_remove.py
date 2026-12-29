@@ -1,4 +1,4 @@
-"""Removing Bebrow from a Mac or a Linux computer: everything of Bebrow, and nothing else."""
+"""Removing BeBrow from a Mac or a Linux computer: everything of BeBrow, and nothing else."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def tree(folder: Path) -> set[str]:
 
 @pytest.fixture(params=["linux", "darwin"])
 def home(request, tmp_path, monkeypatch):
-    """A home folder with the usual things in it, and a Bebrow that has been used."""
+    """A home folder with the usual things in it, and a BeBrow that has been used."""
     h = tmp_path / "home ü x"
     monkeypatch.setattr("tempfile.tempdir", str(tmp_path / "temp"))
     (tmp_path / "temp").mkdir()
@@ -50,7 +50,7 @@ def home(request, tmp_path, monkeypatch):
     ):
         put(r.data / f, "bebrow" * 50)
     for path, _within, _group in r.others:
-        if not (path.exists() and path.samefile(r.data)):  # a Mac makes no difference between Bebrow and bebrow
+        if not (path.exists() and path.samefile(r.data)):  # a Mac makes no difference between BeBrow and bebrow
             put(path if path.suffix else path / "x")
     put(tmp_path / "temp/bebrow-error.txt")
     r.before = before
@@ -64,7 +64,7 @@ def program(folder: Path) -> Path:
 
 
 def test_everything_goes_and_nothing_else(home):
-    home.program = program(home.home / "Bebrow program")
+    home.program = program(home.home / "BeBrow program")
     items = home.find()
     assert {i.group for i in items} >= {"Your data", "The program", "Temporary files"}
     assert sum(i.size for i in items) > 1000
@@ -166,7 +166,7 @@ def test_by_itself_without_qt(home, tmp_path):
 
     assert "Nothing was changed" in go("no\n") and data.exists()
     assert "Removed" in go("remove\n") and not data.exists()
-    assert "Nothing of Bebrow was found" in go("")
+    assert "Nothing of BeBrow was found" in go("")
 
 
 def test_window(home):

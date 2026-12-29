@@ -22,8 +22,8 @@ def run() -> int:
             file = Path(tempfile.gettempdir()) / "bebrow-error.txt"
             file.write_text(text, encoding="utf-8")
             line = text.strip().splitlines()[-1]
-            message = f"Bebrow could not start.\n\n{line}\n\nThe details are in {file}"
-            ctypes.windll.user32.MessageBoxW(None, message, "Bebrow", 0x10)
+            message = f"BeBrow could not start.\n\n{line}\n\nThe details are in {file}"
+            ctypes.windll.user32.MessageBoxW(None, message, "BeBrow", 0x10)
         return 1
 
 

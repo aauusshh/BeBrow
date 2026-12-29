@@ -8,7 +8,7 @@ namespace Bebrow.Install;
 /// <summary>What the person chose.</summary>
 public sealed record Wishes(string Folder, bool Desktop, bool Start);
 
-/// <summary>Puts Bebrow on a computer, for one Windows account and without administrator rights.</summary>
+/// <summary>Puts BeBrow on a computer, for one Windows account and without administrator rights.</summary>
 public sealed class Installer(Stream payload, string version, Places at)
 {
     public sealed class Failed(string why) : Exception(why);
@@ -23,11 +23,11 @@ public sealed class Installer(Stream payload, string version, Places at)
     public static string Check(string folder)
     {
         if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\\", StringComparison.Ordinal)) return "Choose a folder on this computer.";
-        if (!Guard.May(folder, folder, out var why)) return $"Bebrow cannot be put there: {why}.";
+        if (!Guard.May(folder, folder, out var why)) return $"BeBrow cannot be put there: {why}.";
         return "";
     }
 
-    /// <summary>A folder people pick is where Bebrow's own folder goes, unless it already is that.</summary>
+    /// <summary>A folder people pick is where BeBrow's own folder goes, unless it already is that.</summary>
     public static string Own(string picked) => Path.GetFileName(Path.TrimEndingDirectorySeparator(picked)).Equals("Bebrow", StringComparison.OrdinalIgnoreCase) ? picked : Path.Combine(picked, "Bebrow");
 
     public void Install(Wishes w)
@@ -35,13 +35,13 @@ public sealed class Installer(Stream payload, string version, Places at)
         if (Check(w.Folder) is { Length: > 0 } no) throw new Failed(no);
         Now?.Invoke("Copying files…", 0.05);
         var bytes = Files_(w.Folder);
-        Now?.Invoke("Adding Bebrow to Windows…", 0.6);
+        Now?.Invoke("Adding BeBrow to Windows…", 0.6);
         var exe = Path.Combine(w.Folder, Footprint.Exe);
         const string about = "A web browser that shows what each tab costs";
         if (w.Start)
         {
             Links.Make(at.StartLink, exe, about, "", Footprint.AppId);
-            Links.Make(at.RemoveLink, Path.Combine(w.Folder, Footprint.Remover), "Shows everything Bebrow has put on this computer and removes it");
+            Links.Make(at.RemoveLink, Path.Combine(w.Folder, Footprint.Remover), "Shows everything BeBrow has put on this computer and removes it");
         }
         if (w.Desktop) Links.Make(at.DesktopLink, exe, about, "", Footprint.AppId);
         foreach (var l in (string[])[at.StartLink, at.RemoveLink, at.DesktopLink]) Links.Spell(l);
@@ -49,12 +49,12 @@ public sealed class Installer(Stream payload, string version, Places at)
     }
 
     /// <summary>Copies the program. The new files are written beside the old ones first and then change places, so a full disk or
-    /// a power cut leaves a Bebrow that works.</summary>
+    /// a power cut leaves a BeBrow that works.</summary>
     long Files_(string folder)
     {
         using var zip = new ZipArchive(payload, ZipArchiveMode.Read, true);
         var parts = zip.Entries.Where(e => e.Name.Length > 0 && (e.FullName.StartsWith("all/", StringComparison.Ordinal) || e.FullName.StartsWith(Kind + "/", StringComparison.Ordinal))).ToList();
-        if (!parts.Any(p => p.Name == Footprint.Exe)) throw new Failed("This installer holds no Bebrow for this kind of computer.");
+        if (!parts.Any(p => p.Name == Footprint.Exe)) throw new Failed("This installer holds no BeBrow for this kind of computer.");
         var done = new List<(string Real, string Old)>();
         var fresh = new List<string>();
         long total = 0;
@@ -89,7 +89,7 @@ public sealed class Installer(Stream payload, string version, Places at)
                 try { File.Delete(real); if (old.Length > 0) File.Move(old, real); }
                 catch (Exception y) when (y is IOException or UnauthorizedAccessException) { }
             foreach (var real in fresh) Drop(real + ".bebrow-new");
-            throw x is Failed ? x : new Failed(x is UnauthorizedAccessException ? "Windows does not let Bebrow write to this folder." : x is InvalidDataException ? "The installer is damaged. Please download it again." : x.Message);
+            throw x is Failed ? x : new Failed(x is UnauthorizedAccessException ? "Windows does not let BeBrow write to this folder." : x is InvalidDataException ? "The installer is damaged. Please download it again." : x.Message);
         }
         foreach (var (_, old) in done) if (old.Length > 0) Drop(old);
         return total;
@@ -164,9 +164,9 @@ public sealed class Installer(Stream payload, string version, Places at)
             using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, "/silent /install") { UseShellExecute = false })!;
             p.WaitForExit();
             Mark($"Microsoft's installer ended with {p.ExitCode}");
-            if (Runtime.Length == 0) throw new Failed($"The WebView2 Runtime could not be installed (Microsoft's installer said {p.ExitCode}). Install it from developer.microsoft.com/microsoft-edge/webview2, then start Bebrow.");
+            if (Runtime.Length == 0) throw new Failed($"The WebView2 Runtime could not be installed (Microsoft's installer said {p.ExitCode}). Install it from developer.microsoft.com/microsoft-edge/webview2, then start BeBrow.");
         }
-        catch (Net.Failed e) { throw new Failed($"The WebView2 Runtime could not be fetched: {e.Message}. Bebrow needs it to show pages. Connect to the internet and run this installer again."); }
+        catch (Net.Failed e) { throw new Failed($"The WebView2 Runtime could not be fetched: {e.Message}. BeBrow needs it to show pages. Connect to the internet and run this installer again."); }
         finally
         {
             try { Directory.Delete(folder, true); }

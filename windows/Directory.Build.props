@@ -8,7 +8,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>1.0.0</Version>
-    <Product>Bebrow</Product>
+    <Product>BeBrow</Product>
     <Company>Aayush Dhakal</Company>
     <Copyright>MIT licence</Copyright>
     <Deterministic>true</Deterministic>

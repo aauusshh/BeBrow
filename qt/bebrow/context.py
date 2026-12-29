@@ -91,9 +91,9 @@ class Context(QObject):
         self.manager = TabManager(self)
         self.downloads = Downloads(self)
         self.blocked_total = 0
-        self.may_notify: set[str] = set()  # hosts allowed to show notifications, until Bebrow closes
+        self.may_notify: set[str] = set()  # hosts allowed to show notifications, until BeBrow closes
         self.user_agent = ""
-        # Sites opened without encryption although it is wanted everywhere. Only until Bebrow closes.
+        # Sites opened without encryption although it is wanted everywhere. Only until BeBrow closes.
         self.unencrypted: set[str] = set()
         self.had_window = False  # there was an ordinary window, so what is saved of the tabs can be written anew
         self._private: QWebEngineProfile | None = None

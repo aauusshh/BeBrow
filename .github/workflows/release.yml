@@ -17,13 +17,13 @@ jobs:
       - shell: pwsh
         run: |
           windows/tools/build.ps1 -Out build -Version ("${{ github.ref_name }}".TrimStart('v'))
-          (Get-FileHash build/BebrowSetup.exe).Hash.ToLower() + '  BebrowSetup.exe' | Set-Content build/BebrowSetup.exe.sha256
+          (Get-FileHash build/BeBrowSetup.exe).Hash.ToLower() + '  BeBrowSetup.exe' | Set-Content build/BeBrowSetup.exe.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
-            build/BebrowSetup.exe
-            build/BebrowSetup.exe.sha256
+            build/BeBrowSetup.exe
+            build/BeBrowSetup.exe.sha256
           retention-days: 3
   mac:
     strategy:
@@ -42,9 +42,9 @@ jobs:
           if [ "${{ matrix.name }}" = arm64 ] && [ "${{ github.event.repository.private }}" = false ]; then python -m pytest -q -o faulthandler_timeout=90 -o faulthandler_exit_on_timeout=true; fi
           python -m PyInstaller --noconfirm packaging/bebrow.spec
           python packaging/check_build.py
-          cd dist && ditto -c -k --keepParent Bebrow.app "../../Bebrow-mac-${{ matrix.name }}.zip"
+          cd dist && ditto -c -k --keepParent BeBrow.app "../../BeBrow-mac-${{ matrix.name }}.zip"
       - uses: actions/upload-artifact@v4
-        with: { name: "mac-${{ matrix.name }}", path: "Bebrow-mac-*.zip", retention-days: 3 }
+        with: { name: "mac-${{ matrix.name }}", path: "BeBrow-mac-*.zip", retention-days: 3 }
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -54,9 +54,9 @@ jobs:
           sudo apt-get -qq update && sudo apt-get -qq install -y xvfb libegl1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxkbcommon-x11-0 libnss3 libxkbfile1
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           cp -r qt /tmp/qt && cp -r shared /tmp/shared && cd /tmp/qt && python3 -m venv v && v/bin/pip -q install -r requirements.txt pytest && xvfb-run -a v/bin/python -m pytest -q -o faulthandler_timeout=90 -o faulthandler_exit_on_timeout=true
-      - run: qt/packaging/linux/pack.sh Bebrow-linux.tar.gz
+      - run: qt/packaging/linux/pack.sh BeBrow-linux.tar.gz
       - uses: actions/upload-artifact@v4
-        with: { name: linux, path: Bebrow-linux.tar.gz, retention-days: 3 }
+        with: { name: linux, path: BeBrow-linux.tar.gz, retention-days: 3 }
   draft:
     needs: [windows, mac, linux]
     runs-on: ubuntu-latest
@@ -70,6 +70,6 @@ jobs:
           if gh release view "$TAG" > /dev/null 2>&1; then gh release upload "$TAG" $(find files -type f) --clobber
           else
             notes="docs/notes/${TAG#v}.md"; [ -f "$notes" ] || notes=CHANGELOG.md
-            gh release create "$TAG" --draft --title "Bebrow ${TAG#v}" --notes-file "$notes" $(find files -type f)
+            gh release create "$TAG" --draft --title "BeBrow ${TAG#v}" --notes-file "$notes" $(find files -type f)
           fi
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ github.ref_name }}" }

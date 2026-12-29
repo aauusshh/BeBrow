@@ -441,7 +441,7 @@ public sealed unsafe class FilterList : IDisposable
                             (d[0] == '~' ? exclude : include).Add(Hash.Short(d.TrimStart('~')));
                         break;
                     case "document" or "doc":
-                        if ((flags & Is.Exception) == 0) return null; // blocking whole pages is not what Bebrow does
+                        if ((flags & Is.Exception) == 0) return null; // blocking whole pages is not what BeBrow does
                         flags |= Is.WholePage;
                         break;
                     case "generichide" or "ghide": flags |= Is.NoGenericHiding; break;

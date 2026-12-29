@@ -2,18 +2,18 @@
 
 ## The limits of version 0.1, and where they are now
 
-**Fixed**, **partly fixed** and **impossible** are about Windows, where Bebrow was rebuilt. The last column is about Mac and Linux, which keep the Qt engine. "Test" means one that runs on a real Windows machine and is named in `windows/Tests`.
+**Fixed**, **partly fixed** and **impossible** are about Windows, where BeBrow was rebuilt. The last column is about Mac and Linux, which keep the Qt engine. "Test" means one that runs on a real Windows machine and is named in `windows/Tests`.
 
 | Limit of 0.1 | Windows | Proof | Mac and Linux |
 |---|---|---|---|
-| The engine was a generation behind | **Fixed.** Windows updates the WebView2 Runtime by itself, and Bebrow offers a restart | The offer: test `Newer_engine_is_offered`. That Microsoft's updater runs is Microsoft's word | Not fixed. As new as the Qt you have |
-| Bebrow did not update itself | **Fixed on Windows.** It looks for a newer version once a day, checks its signature and installs it with one press. Whoever has 0.4.0 or older downloads one more version by hand | Tests of both ways on Windows, of tabs, bookmarks, history and settings afterwards, and of wrong keys, changed files, older versions, broken downloads and no internet | `python run.py --update` for the engine |
+| The engine was a generation behind | **Fixed.** Windows updates the WebView2 Runtime by itself, and BeBrow offers a restart | The offer: test `Newer_engine_is_offered`. That Microsoft's updater runs is Microsoft's word | Not fixed. As new as the Qt you have |
+| BeBrow did not update itself | **Fixed on Windows.** It looks for a newer version once a day, checks its signature and installs it with one press. Whoever has 0.4.0 or older downloads one more version by hand | Tests of both ways on Windows, of tabs, bookmarks, history and settings afterwards, and of wrong keys, changed files, older versions, broken downloads and no internet | `python run.py --update` for the engine |
 | No warning about dangerous sites | **Fixed** with SmartScreen, which tells Microsoft what you open. One switch turns it off | Test `Protection_against_dangerous_sites_follows_the_switch`. It checks the switch, not Microsoft's list | Impossible without a service that is told the addresses. None is built in |
 | No H.264, no AAC | **Fixed** | An H.264 film with AAC sound played on a real page, see [Do films play?](RESULTS.md#do-films-play) | Linux: fixed where the distribution's own Qt is used. Mac: not fixed |
-| No Netflix, Spotify and the like | **Fixed.** Netflix and Spotify work, and so does signing in to Google | Tried by hand on 28 December 2026, on one PC with one account each. A public Widevine test film also played on GitHub's machine, with its keys | Impossible: the module may not be passed on, and Bebrow does not copy it from other browsers |
+| No Netflix, Spotify and the like | **Fixed.** Netflix and Spotify work, and so does signing in to Google | Tried by hand on 28 December 2026, on one PC with one account each. A public Widevine test film also played on GitHub's machine, with its keys | Impossible: the module may not be passed on, and BeBrow does not copy it from other browsers |
 | No saved passwords | **Fixed** with the store of WebView2, off until you agree | Tests of the switch and of clearing. Saving on a real site was not tried | None |
 | No extensions | **Fixed** for most. From their makers, from a file or a folder, not from the Chrome Web Store. [What works](../README.md#extensions) | Tests with an extension that tries 21 abilities, 18 work | Fixed in 0.3, from a file or folder, with tests |
-| No spell check | **Fixed** | Test `Spelling_is_checked` | Fixed. American English comes with Bebrow, other languages from the system on Linux |
+| No spell check | **Fixed** | Test `Spelling_is_checked` | Fixed. American English comes with BeBrow, other languages from the system on Linux |
 | Tab key and screen readers did not reach the tabs | **Fixed** | Tests `Keyboard_reaches_everything_in_the_window`, `Screen_readers_see_the_tabs`. The second asks Windows the way a screen reader does. Nobody has tried it with one | Fixed, with tests |
 | Tested against made-up pages only | **Fixed** | 40 real sites beside Chrome | Not tested with real sites |
 | Never run on real Windows | **Fixed** | All tests run on real Windows machines | The tests ran on a real Mac and on Fedora, Debian and Ubuntu |
@@ -34,7 +34,7 @@ Researched on 27 December 2026, before version 0.1. It covers Chrome, Edge, Fire
 
 **Links marked † are Reddit threads.** The tool used for reading pages does not open Reddit, so for those only the title and the excerpt shown by a search engine were read, not the whole thread. All other links were opened and read, unless marked ‡, which were also seen only as a search result.
 
-**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where Bebrow 0.4 stands and why.
+**Fixable** says what a browser built on somebody else's engine can do about it. **Now** says where BeBrow 0.4 stands and why.
 
 ## The ranking
 
@@ -71,7 +71,7 @@ Raised about every browser on the list, in both 2025 and 2026.
 - "Too slow" is the second most common reason to switch (26%) in [a survey of 925 US adults](https://investor.opera.com/news-releases/news-release-details/gen-z-wants-browser-fits-their-life-85-would-switch-try-or) paid for by Opera, October 2026.
 - The other side: [some people argue the reputation is out of date](https://www.reddit.com/r/browsers/comments/1u880ze/why_do_people_keep_saying_that_chrome_uses_so/)†.
 
-**Now: partly solved.** Only as many tabs as you choose hold a page at a time, a new tab is part of the window and not a web page, and blocked ads never start their own processes. In our benchmark this uses clearly less than Chrome, and the numbers are in [docs/RESULTS.md](RESULTS.md). It is only partly solved because the page you are looking at costs what the engine makes it cost, and Bebrow uses the same kind of engine as Chrome.
+**Now: partly solved.** Only as many tabs as you choose hold a page at a time, a new tab is part of the window and not a web page, and blocked ads never start their own processes. In our benchmark this uses clearly less than Chrome, and the numbers are in [docs/RESULTS.md](RESULTS.md). It is only partly solved because the page you are looking at costs what the engine makes it cost, and BeBrow uses the same kind of engine as Chrome.
 
 ### 2. Ads and trackers, and weaker blockers
 
@@ -108,7 +108,7 @@ This was not on the list we started from. It is the main complaint about the cur
 - [Ars Technica readers on automatic discarding](https://arstechnica.com/civis/threads/chrome-110-will-automatically-discard-background-tabs-here%E2%80%99s-how-to-stop-it.1490133/), 147 replies
 - ["Edge keeps sleeping my tabs although I've told it not to"](https://www.reddit.com/r/edge/comments/uev363/edge_keeps_sleeping_my_tabs_although_ive_told_it/)†
 
-**Now: partly solved.** Before a tab sleeps, Bebrow asks the page and every frame in it whether there is text you typed and did not send. Closing such a tab asks first. Pinned tabs, sound, calls, downloads, pages you gave files to, sites you allowed to notify you and the results of sent forms are protected too. You can keep a whole site awake, and the tab says why it is awake. It returns to the place you had scrolled to. What it cannot see is work a page keeps only in its own memory, such as a half-finished game. That is lost, as in every browser that does this.
+**Now: partly solved.** Before a tab sleeps, BeBrow asks the page and every frame in it whether there is text you typed and did not send. Closing such a tab asks first. Pinned tabs, sound, calls, downloads, pages you gave files to, sites you allowed to notify you and the results of sent forms are protected too. You can keep a whole site awake, and the tab says why it is awake. It returns to the place you had scrolled to. What it cannot see is work a page keeps only in its own memory, such as a half-finished game. That is lost, as in every browser that does this.
 
 ### 6. Clutter, promotions and news feeds
 
@@ -136,13 +136,13 @@ People mostly do not complain that restore is missing. They complain that it fai
 - Better privacy is the top reason to switch (27%) in [the survey above](https://investor.opera.com/news-releases/news-release-details/gen-z-wants-browser-fits-their-life-85-would-switch-try-or).
 - [Chrome kept third-party cookies](https://www.cookiebot.com/en/google-third-party-cookies/)‡ after years of saying it would drop them; ["The privacy nightmare of browser fingerprinting"](https://news.ycombinator.com/item?id=46016249) on Hacker News
 
-**Now: partly solved.** Known trackers and cookies from other sites are blocked, sites are told not to sell or share your data, and Bebrow itself reports nothing to anyone. It does nothing against fingerprinting. A rare browser is easier to recognise than a common one, so on that point you are worse off than with Chrome.
+**Now: partly solved.** Known trackers and cookies from other sites are blocked, sites are told not to sell or share your data, and BeBrow itself reports nothing to anyone. It does nothing against fingerprinting. A rare browser is easier to recognise than a common one, so on that point you are worse off than with Chrome.
 
 ### 10. Battery drain
 
 - [A writer who switched from Chrome to Edge](https://www.makeuseof.com/switching-from-chrome-to-edge-fixed-battery-drain/) saw 15 to 20% longer battery life, and credits stricter sleeping and a memory cap. ["Google chrome draining a lot of battery"](https://learn.microsoft.com/en-us/answers/questions/3895923/google-chrome-draining-a-lot-of-battery)
 
-**Now: partly solved, not measured.** On battery, Bebrow pauses tabs after 30 seconds and keeps at most three live. The machine it was built on has no battery, so we make no claim about hours gained.
+**Now: partly solved, not measured.** On battery, BeBrow pauses tabs after 30 seconds and keeps at most three live. The machine it was built on has no battery, so we make no claim about hours gained.
 
 ### 11. No way to see what one tab costs
 
@@ -162,13 +162,13 @@ Also not on our starting list, and raised often.
 
 - ["Could devs please stop changing UI every year"](https://www.reddit.com/r/firefox/comments/1tki33z/could_devs_please_stop_changing_ui_every_year_or/)†, ["So you guys took our feedback"](https://www.reddit.com/r/firefox/comments/1y4jxda/so_you_guys_took_our_feedback_and_decided_to_act/)† (170 comments, about Firefox's new look), ["needless UI updates just for the sake of it"](https://www.reddit.com/r/chrome/comments/1bogneq/why_do_tech_companies_keep_doing_this_chrome/)†
 
-**Now: partly solved.** Bebrow asks before it installs a new version, so the window does not change overnight. The engine under it is updated by Windows without asking, because that is where the security fixes are.
+**Now: partly solved.** BeBrow asks before it installs a new version, so the window does not change overnight. The engine under it is updated by Windows without asking, because that is where the security fixes are.
 
 ### 14. Sites that do not work, video that does not play
 
 - ["What site doesn't support Firefox?"](https://www.reddit.com/r/firefox/comments/1i8owcb/what_do_you_do_when_a_site_youre_on_doesnt/)†
 
-**Now: mostly solved on Windows.** Bebrow uses the engine Windows keeps up to date, which plays H.264, AAC and video protected with Widevine. Of 40 popular sites opened beside Chrome, all but a few looked the same, and [the results](RESULTS.md#real-sites) name those few. On Linux the distribution's own Qt plays H.264 and AAC. On a Mac those videos do not play. Protected video plays on neither.
+**Now: mostly solved on Windows.** BeBrow uses the engine Windows keeps up to date, which plays H.264, AAC and video protected with Widevine. Of 40 popular sites opened beside Chrome, all but a few looked the same, and [the results](RESULTS.md#real-sites) name those few. On Linux the distribution's own Qt plays H.264 and AAC. On a Mac those videos do not play. Protected video plays on neither.
 
 ### 15. Browsers that get abandoned
 

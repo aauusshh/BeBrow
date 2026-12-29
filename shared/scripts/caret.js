@@ -1,5 +1,5 @@
 // A text cursor on any page: the arrow keys walk through the text, with Shift they select it, Enter follows a link.
-// It ends when Bebrow sends the event KEY-caret.
+// It ends when BeBrow sends the event KEY-caret.
 (() => {
   const s = getSelection();
   const bar = document.createElement("div");

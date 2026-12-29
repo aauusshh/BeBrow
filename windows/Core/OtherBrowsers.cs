@@ -47,7 +47,7 @@ public static class OtherBrowsers
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
     }
 
-    /// <param name="room">A folder of Bebrow's own for the copies, which are deleted again.</param>
+    /// <param name="room">A folder of BeBrow's own for the copies, which are deleted again.</param>
     /// <returns>Null in place of what could not be read.</returns>
     public static (List<Entry>? Bookmarks, List<Entry>? History) Read(OtherBrowser from, string room, double now, bool bookmarks, bool history)
     {

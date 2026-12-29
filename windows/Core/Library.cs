@@ -11,7 +11,7 @@ public sealed class Library : IDisposable
 
     public static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
 
-    /// <summary>The file could not be opened, for example on a full disk. What is noted now is gone when Bebrow closes.</summary>
+    /// <summary>The file could not be opened, for example on a full disk. What is noted now is gone when BeBrow closes.</summary>
     public bool OnlyInMemory { get; }
 
     /// <param name="failed">Hears of changes that could not be written. Without it, such an error is thrown.</param>
@@ -43,7 +43,7 @@ public sealed class Library : IDisposable
 
     bool Write(Action change)
     {
-        if (_closed) return false; // a page can still report while Bebrow is quitting
+        if (_closed) return false; // a page can still report while BeBrow is quitting
         try { change(); return true; }
         catch (SqliteException e) when (_failed is not null) { _failed(e); return false; }
     }

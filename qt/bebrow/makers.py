@@ -1,4 +1,4 @@
-"""Extensions that many people look for, free software all of them, and where their makers put the finished files. Bebrow
+"""Extensions that many people look for, free software all of them, and where their makers put the finished files. BeBrow
 gets them there, straight from the maker, when somebody presses Add. No store takes part in it."""
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ class Maker:
 
 
 MAKERS = (
-    Maker("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. Bebrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.zip"),
+    Maker("ubol", "uBlock Origin Lite", "Blocks ads and trackers, with its own lists. BeBrow blocks many already.", "uBlockOrigin/uBOL-home", "", ".chromium.zip"),
     Maker("bitwarden", "Bitwarden", "Password manager. Needs a Bitwarden account.", "bitwarden/clients", "browser-v", "oss-dist-chrome-*.zip"),
     Maker("keepassxc", "KeePassXC-Browser", "Passwords from the KeePassXC program on this computer.", "keepassxreboot/keepassxc-browser", "", "_chromium.zip"),
     Maker("darkreader", "Dark Reader", "Dark pages, with settings for each site.", "darkreader/darkreader", "v", "darkreader-chrome-mv3.zip"),

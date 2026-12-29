@@ -7,20 +7,20 @@ The front page has a download button, and it must always lead to the newest vers
 1. Raise `<Version>` in `windows/Directory.Build.props` and `__version__` in `qt/bebrow/__init__.py`. Write what changed into `CHANGELOG.md`, and what people need to know into `docs/notes/<version>.md`.
 2. Run the tests. The installer has tests of its own, `windows/Tests/install.ps1`. Give it the last version with `-Before`, so that it is installed over that one.
 3. Push `main`. The workflow **Windows** builds the installer, runs all Windows tests, installs the new version over a lower one and a higher one over it, and then puts the installer, the extension for the Claude app and the package for Linux on the branch `download`, where the buttons point. When a test fails, or the version was not raised, the old files stay.
-4. The same run then signs the version and [offers it](#updates-that-bebrow-installs-by-itself) to everybody who has Bebrow for Windows. If you chose to approve each one, it waits for you: GitHub sends you a mail, or open **Actions**, the newest run of **Windows**, **Review deployments**, tick **updates**, **Approve and deploy**.
+4. The same run then signs the version and [offers it](#updates-that-bebrow-installs-by-itself) to everybody who has BeBrow for Windows. If you chose to approve each one, it waits for you: GitHub sends you a mail, or open **Actions**, the newest run of **Windows**, **Review deployments**, tick **updates**, **Approve and deploy**.
 5. Press the button on the front page and compare the checksum of the file.
 
-By hand it goes like this: build `BebrowSetup.exe` with `windows/tools/build.ps1` on Windows, `Bebrow.mcpb` with `dotnet run --project windows/tools/Bundle -- connect <version> Bebrow.mcpb` and `Bebrow-linux.tar.gz` with `qt/packaging/linux/pack.sh Bebrow-linux.tar.gz`, then run `tools/publish.sh BebrowSetup.exe Bebrow.mcpb Bebrow-linux.tar.gz`.
+By hand it goes like this: build `BeBrowSetup.exe` with `windows/tools/build.ps1` on Windows, `BeBrow.mcpb` with `dotnet run --project windows/tools/Bundle -- connect <version> BeBrow.mcpb` and `BeBrow-linux.tar.gz` with `qt/packaging/linux/pack.sh BeBrow-linux.tar.gz`, then run `tools/publish.sh BeBrowSetup.exe BeBrow.mcpb BeBrow-linux.tar.gz`.
 
-The name people see is Bebrow, without a number. The number stands in **Settings > About**, in the changelog and in the signed description of an update, because Bebrow needs it to tell which version is newer.
+The name people see is BeBrow, without a number. The number stands in **Settings > About**, in the changelog and in the signed description of an update, because BeBrow needs it to tell which version is newer.
 
 The links are `https://github.com/aauusshh/BeBrow/raw/download/<file>`. The branch has one commit that each version replaces, so the project does not grow by every old installer.
 
 The Mac packages are about 200 MB each, and GitHub takes 100 MB for one file in a branch. They need a release.
 
-## Updates that Bebrow installs by itself
+## Updates that BeBrow installs by itself
 
-Bebrow for Windows looks at the branch `update` once a day. There lies `update.json`: the number of the newest version, its address, its size and its checksum, with a signature. Bebrow has the public half of the key and takes only what the secret half has signed. It fetches the installer, compares size and checksum, and says that a new version is ready. Nothing is installed until the person presses **Update and restart**. An older version, a changed file or another key is refused.
+BeBrow for Windows looks at the branch `update` once a day. There lies `update.json`: the number of the newest version, its address, its size and its checksum, with a signature. BeBrow has the public half of the key and takes only what the secret half has signed. It fetches the installer, compares size and checksum, and says that a new version is ready. Nothing is installed until the person presses **Update and restart**. An older version, a changed file or another key is refused.
 
 No release is needed for that. The branch has two commits, which each version replaces.
 
@@ -37,7 +37,7 @@ The secret half of the key is made on the owner's own computer and goes to GitHu
 5. Open the file [tools/update-key.html](../tools/update-key.html) on your computer with a double-click. It works in Edge, without internet. Press **Make the key and copy the secret**. Click into the box **Value** on GitHub, press `Ctrl+V`, then **Add secret**.
 6. Back on the page, press **GitHub has it, copy the public half**. That line belongs into `windows/update-key.txt`, without the words before it. Commit it together with the next version.
 
-Without `windows/update-key.txt` the installer still works. Bebrow then asks nobody, and **Settings > About** says how to get a new version by hand. Versions up to 0.4.0 do not have the key, so whoever has one of them downloads one more version by hand.
+Without `windows/update-key.txt` the installer still works. BeBrow then asks nobody, and **Settings > About** says how to get a new version by hand. Versions up to 0.4.0 do not have the key, so whoever has one of them downloads one more version by hand.
 
 ### What it protects from, and what not
 
@@ -74,7 +74,7 @@ Standard machines are [free for public repositories](https://docs.github.com/en/
 
 ## Signing the installer
 
-Windows shows a warning for programs that are not signed by a publisher it knows. Bebrow's installer is not signed.
+Windows shows a warning for programs that are not signed by a publisher it knows. BeBrow's installer is not signed.
 
 - **Free:** [SignPath Foundation](https://signpath.org/terms) signs open-source programs. The conditions, read on 27 December 2026: an open-source licence for all parts, a public repository with an active owner, a release that exists already, two-step sign-in at GitHub and SignPath, a page called "Code signing policy" on the project's home page, and a yes by hand for each release. The publisher that Windows shows is then "SignPath Foundation". They decide case by case and want a project that some people know already.
 - **Paid:** a certificate in your own name. Not needed to start with.

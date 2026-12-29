@@ -1,6 +1,6 @@
 """Handing memory back to the system.
 
-When a tab sleeps, its pictures and page data are freed inside Bebrow's own process too. The C library
+When a tab sleeps, its pictures and page data are freed inside BeBrow's own process too. The C library
 on Linux likes to keep such memory for later, so without this the system would see little of it."""
 
 from __future__ import annotations

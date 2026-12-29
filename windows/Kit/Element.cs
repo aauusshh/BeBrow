@@ -219,7 +219,7 @@ public class Label : Element
     }
 }
 
-/// <summary>Bebrow's sign. It says nothing that the title beside it does not say, so it has no name for screen readers.</summary>
+/// <summary>BeBrow's sign. It says nothing that the title beside it does not say, so it has no name for screen readers.</summary>
 public class Logo : Element
 {
     public const int Size = 48;

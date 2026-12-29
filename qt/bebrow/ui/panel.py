@@ -92,7 +92,7 @@ class CostList(QWidget):
             )
         if snap.core.memory:
             rows.append(
-                (None, "Bebrow itself", f"Window, network and filter lists, CPU {snap.core.cpu:.0f}%", snap.core)
+                (None, "BeBrow itself", f"Window, network and filter lists, CPU {snap.core.cpu:.0f}%", snap.core)
             )
         self._rows = rows
         self.setFixedHeight(max(1, len(rows)) * ROW)
@@ -334,7 +334,7 @@ class DownloadRow(QFrame):
             answer = QMessageBox.warning(
                 self._window,
                 "This file can run programs",
-                f"{self._d.name} can change this computer when opened. Bebrow does not scan downloads for "
+                f"{self._d.name} can change this computer when opened. BeBrow does not scan downloads for "
                 "malware. Open it only if you trust where it came from.",
                 QMessageBox.StandardButton.Open | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,

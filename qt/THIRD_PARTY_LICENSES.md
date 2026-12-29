@@ -1,6 +1,6 @@
-# Licences of the work Bebrow builds on
+# Licences of the work BeBrow builds on
 
-Bebrow's own code is under the MIT licence, see [LICENSE](LICENSE). The parts below keep their own licences. The full texts are in [licenses/](licenses).
+BeBrow's own code is under the MIT licence, see [LICENSE](LICENSE). The parts below keep their own licences. The full texts are in [licenses/](licenses).
 
 | Part | What it does here | Licence | Where it comes from |
 |---|---|---|---|
@@ -19,9 +19,9 @@ Bebrow's own code is under the MIT licence, see [LICENSE](LICENSE). The parts be
 
 ## Notes
 
-**Qt and PySide6 (LGPL).** Bebrow uses them unchanged, as separate library files. In the packaged builds they stay separate files in the program folder, so you can replace them with your own build of the same version. You may modify Qt and PySide6 for your own use and reverse-engineer Bebrow to debug such changes.
+**Qt and PySide6 (LGPL).** BeBrow uses them unchanged, as separate library files. In the packaged builds they stay separate files in the program folder, so you can replace them with your own build of the same version. You may modify Qt and PySide6 for your own use and reverse-engineer BeBrow to debug such changes.
 
-**Filter lists.** They are data that Bebrow reads, not part of its code. The bundled copies are unmodified apart from compression. If you pass the lists on in changed form, one of their two licences applies to your version.
+**Filter lists.** They are data that BeBrow reads, not part of its code. The bundled copies are unmodified apart from compression. If you pass the lists on in changed form, one of their two licences applies to your version.
 
 **Filter engine (MPL).** The package on PyPI is used unchanged. Its source is at the two addresses in the table. Which engine version it contains is written in its `Cargo.toml`.
 

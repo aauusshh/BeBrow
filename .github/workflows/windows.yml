@@ -1,4 +1,4 @@
-# Builds Bebrow for Windows and tests it on a real one: the rules, the browser with its engine, and installing, updating and
+# Builds BeBrow for Windows and tests it on a real one: the rules, the browser with its engine, and installing, updating and
 # removing. When all of that passed on main and the version is a new one, its files go where the download buttons point.
 name: Windows
 on:
@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
       - run: dotnet publish windows/Tests/App -c Release -r win-x64 -o build/tests --nologo -v q
       - uses: actions/upload-artifact@v4
-        with: { name: installer, path: build/BebrowSetup.exe, retention-days: 7 }
+        with: { name: installer, path: build/BeBrowSetup.exe, retention-days: 7 }
       - uses: actions/upload-artifact@v4
         with:
           name: tests
@@ -71,7 +71,7 @@ jobs:
       - run: windows/tools/build.ps1 -Out build -Arch x64 -Version ${{ matrix.version }} -NoUpdates
         shell: pwsh
       - uses: actions/upload-artifact@v4
-        with: { name: "setup-${{ matrix.name }}", path: build/BebrowSetup.exe, retention-days: 1 }
+        with: { name: "setup-${{ matrix.name }}", path: build/BeBrowSetup.exe, retention-days: 1 }
   install:
     needs: [build, others]
     runs-on: windows-latest
@@ -85,7 +85,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: setup-after, path: after }
       - shell: pwsh
-        run: windows/Tests/install.ps1 -Setup BebrowSetup.exe -Before before/BebrowSetup.exe -NewSetup after/BebrowSetup.exe -Out results
+        run: windows/Tests/install.ps1 -Setup BeBrowSetup.exe -Before before/BeBrowSetup.exe -NewSetup after/BeBrowSetup.exe -Out results
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: install, path: results, retention-days: 7 }
@@ -104,18 +104,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: installer, path: files }
       - run: |
-          qt/packaging/linux/pack.sh files/Bebrow-linux.tar.gz
+          qt/packaging/linux/pack.sh files/BeBrow-linux.tar.gz
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          dotnet run --project windows/tools/Bundle -c Release -- connect "$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)" files/Bebrow.mcpb
-          tools/publish.sh files/BebrowSetup.exe files/Bebrow.mcpb files/Bebrow-linux.tar.gz
+          dotnet run --project windows/tools/Bundle -c Release -- connect "$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)" files/BeBrow.mcpb
+          tools/publish.sh files/BeBrowSetup.exe files/BeBrow.mcpb files/BeBrow-linux.tar.gz
       # Is there a key, and is this version not offered as an update yet?
       - id: look
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)
           now=$(git fetch -q --depth 1 origin update 2> /dev/null && git show FETCH_HEAD:VERSION 2> /dev/null || true)
           if [ -f windows/update-key.txt ] && [ "$now" != "$version" ]; then echo update=yes >> "$GITHUB_OUTPUT"; fi
-  # Offers the version to everybody who has Bebrow. The key is kept in the environment "updates". When a reviewer is set there, this
+  # Offers the version to everybody who has BeBrow. The key is kept in the environment "updates". When a reviewer is set there, this
   # waits for that person's yes, and nobody can read the key before. docs/RELEASING.md has the settings.
   update:
     needs: publish
@@ -134,5 +134,5 @@ jobs:
       - run: |
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          tools/publish-update.sh files/BebrowSetup.exe
+          tools/publish-update.sh files/BeBrowSetup.exe
         env: { UPDATE_KEY: "${{ secrets.UPDATE_KEY }}" }

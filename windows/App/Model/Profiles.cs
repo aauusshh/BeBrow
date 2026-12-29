@@ -4,7 +4,7 @@ using Bebrow.Kit;
 namespace Bebrow;
 
 /// <summary>Several people, or work and home, each with tabs, cookies, history, bookmarks and settings of their own. A profile is
-/// a data folder of its own, used by a Bebrow of its own, so nothing can get from one to the other.</summary>
+/// a data folder of its own, used by a BeBrow of its own, so nothing can get from one to the other.</summary>
 static class Profiles
 {
     static string Folder => Path.Combine(Files.OldData, "Profiles");

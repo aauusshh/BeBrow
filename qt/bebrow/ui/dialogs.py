@@ -225,7 +225,7 @@ class SettingsDialog(QDialog):
         )
         f.addRow("Tabs", self._choice("tab_layout", [("top", "Along the top"), ("side", "Down the side")]))
         f.addRow(
-            "When Bebrow starts",
+            "When BeBrow starts",
             self._choice("startup", [("restore", "Bring back the tabs from last time"), ("new_tab", "Open a new tab")]),
         )
         engine = self._choice("search_engine", [(k, v[0]) for k, v in SEARCH_ENGINES.items()])
@@ -335,7 +335,7 @@ class SettingsDialog(QDialog):
         self._check(lay, "less_motion", "Less movement", "Stops animation on pages. Moving pictures play once.")
         self._check(
             lay, "captions", "Show subtitles whenever a video has them",
-            "Bebrow cannot make subtitles for a video that comes without. Applies to pages you open from now on.",
+            "BeBrow cannot make subtitles for a video that comes without. Applies to pages you open from now on.",
         )  # fmt: skip
         f2 = self._form(lay)
         f2.addRow(
@@ -453,7 +453,7 @@ class SettingsDialog(QDialog):
         self._note(
             lay,
             "Many makers put a finished file on their own page, often on GitHub. The stores of Chrome and Firefox cannot install into "
-            "this version of Bebrow. An extension can see what its rights allow, often every page you visit, so add only ones you "
+            "this version of BeBrow. An extension can see what its rights allow, often every page you visit, so add only ones you "
             "trust. They do not run in private windows. What lies behind an extension's button opens in a tab.",
         )
 
@@ -478,7 +478,7 @@ class SettingsDialog(QDialog):
         )
         self._check(
             lay, "https_only", "Open sites only with encryption",
-            "Where a site has none, Bebrow asks first. Computers in your own network are left out.",
+            "Where a site has none, BeBrow asks first. Computers in your own network are left out.",
         )  # fmt: skip
         lay.addWidget(label("Rules of your own"))
         own = QPlainTextEdit(self._s["own_rules"])
@@ -514,7 +514,7 @@ class SettingsDialog(QDialog):
         f.addRow("Large picture means over", self._number("lite_image_kb", 10, 10000, " KB"))
         self._check(
             lay, "auto_update_lists", "Keep the ad blocker's lists fresh",
-            "Every four days, straight from the list makers. This is the only thing Bebrow downloads on its own.",
+            "Every four days, straight from the list makers. This is the only thing BeBrow downloads on its own.",
         )  # fmt: skip
         row = QHBoxLayout()
         update = QPushButton("Refresh lists")
@@ -524,7 +524,7 @@ class SettingsDialog(QDialog):
             + (
                 datetime.fromtimestamp(when).strftime("%d %b %Y, %H:%M")
                 if when
-                else "using the lists that came with Bebrow"
+                else "using the lists that came with BeBrow"
             ),
             "soft",
             True,
@@ -646,7 +646,7 @@ class SettingsDialog(QDialog):
             rows.addWidget(state)
             rows.addWidget(label("Your other computers"))
             if not every.others:
-                self._note(rows, "None yet. Choose the same folder in Bebrow on another computer.")
+                self._note(rows, "None yet. Choose the same folder in BeBrow on another computer.")
             for o in every.others:
                 part = QWidget()
                 line = QHBoxLayout(part)
@@ -672,7 +672,7 @@ class SettingsDialog(QDialog):
         fill()
         self._note(
             lay,
-            "Bebrow writes one file for each computer into it. The files are not encrypted, so whoever can open the folder can "
+            "BeBrow writes one file for each computer into it. The files are not encrypted, so whoever can open the folder can "
             "read your bookmarks and, if you leave that on, your open tabs. History, passwords, cookies and settings are never in it.",
         )
 
@@ -748,11 +748,11 @@ class SettingsDialog(QDialog):
         lay.addWidget(n)
         self._note(
             lay,
-            "Bebrow has no accounts and sends no usage data. Its own code is under the MIT licence. Qt and PySide6 are used under the LGPL.",
+            "BeBrow has no accounts and sends no usage data. Its own code is under the MIT licence. Qt and PySide6 are used under the LGPL.",
         )
         self._note(
             lay,
-            "Bebrow does not update itself. Newer versions carry fixes for the engine: "
+            "BeBrow does not update itself. Newer versions carry fixes for the engine: "
             + ("download the latest build." if getattr(sys, "frozen", False) else "run python run.py --update."),
         )
         f = self._form(lay)
@@ -762,10 +762,10 @@ class SettingsDialog(QDialog):
         )
         self._note(lay, "Takes effect after a restart.")
         lay.addSpacing(8)
-        gone = QPushButton("Remove Bebrow completely…")
+        gone = QPushButton("Remove BeBrow completely…")
         gone.clicked.connect(start_remover)
         lay.addWidget(gone, 0, Qt.AlignmentFlag.AlignLeft)
-        self._note(lay, "Shows everything Bebrow keeps on this computer, and deletes it if you agree.")
+        self._note(lay, "Shows everything BeBrow keeps on this computer, and deletes it if you agree.")
 
 
 def start_remover() -> None:
@@ -875,7 +875,7 @@ class BringOverDialog(QDialog):
                     lambda _on: self.go.setEnabled(self.bookmarks.isChecked() or self.history.isChecked())
                 )
             about = (
-                "Nothing changes there. Passwords and cookies stay where they are, and Bebrow does not look at them."
+                "Nothing changes there. Passwords and cookies stay where they are, and BeBrow does not look at them."
             )
             buttons.addButton("Cancel", QDialogButtonBox.ButtonRole.RejectRole)
             self.go = buttons.addButton("Bring over", QDialogButtonBox.ButtonRole.AcceptRole)
@@ -883,7 +883,7 @@ class BringOverDialog(QDialog):
             self.go.setDefault(True)
         else:
             box.addWidget(label("No other browser found", "strong"))
-            about = "Bebrow looks for Chrome, Edge, Firefox, Brave, Opera, Vivaldi and Chromium. Bookmarks also come from a file that any browser can export."
+            about = "BeBrow looks for Chrome, Edge, Firefox, Brave, Opera, Vivaldi and Chromium. Bookmarks also come from a file that any browser can export."
             buttons.addButton("Close", QDialogButtonBox.ButtonRole.RejectRole)
         note = label(about, "soft", True)
         note.setMinimumWidth(400)

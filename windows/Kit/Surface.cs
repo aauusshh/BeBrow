@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Bebrow.Kit;
 
-/// <summary>A window drawn by Bebrow: it paints a tree of elements and passes them the mouse and the keyboard.</summary>
+/// <summary>A window drawn by BeBrow: it paints a tree of elements and passes them the mouse and the keyboard.</summary>
 public abstract unsafe class Surface
 {
     static readonly Dictionary<nint, Surface> All = [];
@@ -84,7 +84,7 @@ public abstract unsafe class Surface
     /// <summary>What to do with an error nobody caught. A window must not vanish silently.</summary>
     public static Action<Exception> Crash { get; set; } = e => Environment.FailFast(e.ToString());
 
-    /// <summary>How much larger than usual everything in Bebrow's own windows is, on top of what Windows says.</summary>
+    /// <summary>How much larger than usual everything in BeBrow's own windows is, on top of what Windows says.</summary>
     public static double Enlarged { get; set; } = 1;
 
     int DpiFor(uint screen) => (int)Math.Round(screen * Win.TextSize * Enlarged);

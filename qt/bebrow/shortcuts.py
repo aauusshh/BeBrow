@@ -1,4 +1,4 @@
-"""Which keys do what: those that Bebrow comes with, from shared/rules/keys.json, and those a person chose instead.
+"""Which keys do what: those that BeBrow comes with, from shared/rules/keys.json, and those a person chose instead.
 
 The version for Windows has the same rules. On a Mac, Ctrl stands for Cmd, as Qt has it.
 """
@@ -106,7 +106,7 @@ class Shortcuts:
         return ""
 
 
-# The shortcuts of the Bebrow that runs here, for tips.
+# The shortcuts of the BeBrow that runs here, for tips.
 current: Shortcuts | None = None
 
 

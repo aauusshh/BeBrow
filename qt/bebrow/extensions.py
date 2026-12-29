@@ -1,7 +1,7 @@
 """Extensions: getting them out of a file or folder, switching them, and what lies behind their buttons.
 
 The engine runs extensions of the third generation (Manifest V3) from a folder, but forgets them at the end. So each one
-lies unpacked in a folder of its own that Bebrow keeps, and is handed to the engine again at every start.
+lies unpacked in a folder of its own that BeBrow keeps, and is handed to the engine again at every start.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ LARGEST = 300 << 20
 RIGHTS = {
     "tabs": "see the addresses and titles of your tabs", "history": "read and change your history", "bookmarks": "read and change your bookmarks",
     "cookies": "read and change cookies, which hold your log-ins", "downloads": "start and manage downloads", "clipboardRead": "read what you copied",
-    "management": "manage other extensions", "nativeMessaging": "talk to other programs on this computer", "proxy": "change how Bebrow reaches the internet",
+    "management": "manage other extensions", "nativeMessaging": "talk to other programs on this computer", "proxy": "change how BeBrow reaches the internet",
     "webRequest": "see what pages load", "declarativeNetRequest": "block and change what pages load", "geolocation": "see where you are",
     "notifications": "show notifications", "debugger": "control pages completely", "privacy": "change privacy settings",
 }  # fmt: skip

@@ -1,7 +1,7 @@
 namespace Bebrow.Connecting;
 
 /// <summary>
-/// “Bebrow.exe --mcp”: what an AI app starts to reach the running Bebrow. It speaks the Model Context Protocol, in its version
+/// “Bebrow.exe --mcp”: what an AI app starts to reach the running BeBrow. It speaks the Model Context Protocol, in its version
 /// with a greeting and in the one without, and hands each step on through the pipe. It decides nothing. The extension for the
 /// Claude app does the same in connect/server/index.js, because that app brings Node and starts such extensions by itself.
 /// </summary>
@@ -10,7 +10,7 @@ public sealed class Bridge
     const string Meta = "io.modelcontextprotocol/";
     static readonly string[] Old = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
     const string Newest = "2026-07-28";
-    public const string Closed = "Bebrow is not open, or connected apps are switched off there. Ask the person to open Bebrow and to switch on “Let AI apps on this computer use Bebrow” in its settings, under Connected apps.";
+    public const string Closed = "BeBrow is not open, or connected apps are switched off there. Ask the person to open BeBrow and to switch on “Let AI apps on this computer use BeBrow” in its settings, under Connected apps.";
 
     readonly Lines _app;
     readonly JsonMap _own, _me;
@@ -22,11 +22,11 @@ public sealed class Bridge
     Task<Lines>? _line;
 
     /// <param name="tools">connect/server/tools.json.</param>
-    /// <param name="open">Goes to the running Bebrow. Throws an IOException when there is none.</param>
+    /// <param name="open">Goes to the running BeBrow. Throws an IOException when there is none.</param>
     public Bridge(Stream input, Stream output, string tools, string version, Func<Task<(Stream Pipe, string Secret)>> open)
     {
         (_app, _own, _open) = (new(input, output), (JsonMap)Json.Parse(tools)!, open);
-        _me = new() { ["name"] = "bebrow", ["title"] = "Bebrow", ["version"] = version };
+        _me = new() { ["name"] = "bebrow", ["title"] = "BeBrow", ["version"] = version };
     }
 
     public async Task Run()
@@ -84,7 +84,7 @@ public sealed class Bridge
         catch (Exception e) when (e is IOException or ObjectDisposedException) { }
     }
 
-    // -- Bebrow ---------------------------------------------------------------------------------------------------------------
+    // -- BeBrow ---------------------------------------------------------------------------------------------------------------
 
     async Task<JsonMap> Call(string asked, string tool, JsonMap input)
     {
@@ -94,7 +94,7 @@ public sealed class Bridge
         lock (_waiting) id = ++_next;
         try
         {
-            // Opened with the first step, not with the app: an app that only starts leaves Bebrow in peace.
+            // Opened with the first step, not with the app: an app that only starts leaves BeBrow in peace.
             Task<Lines> line;
             lock (_waiting) line = _line ??= Connect();
             var to = await line;
@@ -120,7 +120,7 @@ public sealed class Bridge
     {
         Stream? pipe = null;
         var secret = "";
-        // Bebrow may be starting just now, or a new version is being put in, so it gets a few seconds.
+        // BeBrow may be starting just now, or a new version is being put in, so it gets a few seconds.
         for (var until = Environment.TickCount64 + 4000; pipe is null; )
             try { (pipe, secret) = await _open(); }
             catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException && Environment.TickCount64 < until) { await Task.Delay(250); }
@@ -143,7 +143,7 @@ public sealed class Bridge
             lock (_waiting)
             {
                 _line = null;
-                foreach (var w in _waiting.Values) w.TrySetResult(new("Bebrow was closed, or the connection was ended there.", Failed: true));
+                foreach (var w in _waiting.Values) w.TrySetResult(new("BeBrow was closed, or the connection was ended there.", Failed: true));
             }
         });
         return line;

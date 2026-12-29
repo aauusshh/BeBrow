@@ -36,7 +36,7 @@ public static unsafe partial class Win
         }
     }
 
-    /// <summary>Settings > Accessibility > Text size, from 1 to 2.25. Bebrow's window grows with it as a whole, up to one and a
+    /// <summary>Settings > Accessibility > Text size, from 1 to 2.25. BeBrow's window grows with it as a whole, up to one and a
     /// half times, so that nothing is cut off.</summary>
     public static double TextSize
     {

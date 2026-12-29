@@ -1,4 +1,4 @@
-/* The pages Bebrow draws as pages: settings, history, bookmarks and downloads. Plain on purpose. */
+/* The pages BeBrow draws as pages: settings, history, bookmarks and downloads. Plain on purpose. */
 [hidden] { display: none !important; }
 * { box-sizing: border-box; }
 html { background: var(--page); color: var(--ink); font: 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; accent-color: var(--accent); }

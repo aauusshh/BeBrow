@@ -1,4 +1,4 @@
-"""Makes the two files that let Bebrow say no to cookie notices, from a release of DuckDuckGo's autoconsent.
+"""Makes the two files that let BeBrow say no to cookie notices, from a release of DuckDuckGo's autoconsent.
 
 python make_answers.py <the unpacked package> <esbuild>
 
@@ -194,7 +194,7 @@ def presses(steps: list[dict]) -> list[str]:
 
 
 def says_yes(rule: dict) -> bool:
-    """Some rules press "OK" where a notice offers nothing else, or have no other way. Bebrow promised a no and never a yes."""
+    """Some rules press "OK" where a notice offers nothing else, or have no other way. BeBrow promised a no and never a yes."""
     return any(YES.search(x) and not LESS.search(x) for x in presses(rule["optOut"]))
 
 

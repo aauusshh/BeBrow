@@ -3,7 +3,7 @@ using static Bebrow.Tests.Tester;
 
 namespace Bebrow.Tests;
 
-/// <summary>Settings, history, bookmarks and downloads: the pages that Bebrow draws as pages.</summary>
+/// <summary>Settings, history, bookmarks and downloads: the pages that BeBrow draws as pages.</summary>
 static class PageTests
 {
     public static void All()

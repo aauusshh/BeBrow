@@ -34,7 +34,7 @@ FORBIDDEN = (
 
 
 def engine_flags(extra: str, software: bool) -> str:
-    """The Chromium switches Bebrow runs with. ``extra`` comes from the environment, for testing."""
+    """The Chromium switches BeBrow runs with. ``extra`` comes from the environment, for testing."""
     flags = [
         # Keep every site in its own process, embedded frames included, as other
         # Chromium browsers do. Qt leaves this off on some systems to save memory.
@@ -249,7 +249,7 @@ class BrowserApp:
                 return
             try:
                 message = json.loads(bytes(sock.readLine().data()))
-                if message.get("quit") is True:  # from "Remove Bebrow completely", which saves nothing itself
+                if message.get("quit") is True:  # from "Remove BeBrow completely", which saves nothing itself
                     self.quit()
                     return
                 urls = [str(u) for u in message.get("urls", [])][:50]
@@ -315,7 +315,7 @@ class BrowserApp:
         if crashed and restored:
             w = ctx.windows[0]
             w.infobar.ask(
-                f"Bebrow did not close properly last time. Your {restored} tab{'s are' if restored > 1 else ' is'} back.",
+                f"BeBrow did not close properly last time. Your {restored} tab{'s are' if restored > 1 else ' is'} back.",
                 [("Close message", w.infobar.hide, False)],
             )
         ctx.manager.nudge()
@@ -393,7 +393,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     ap.add_argument("--profile", default="", help="use the profile with this name, with data of its own")
     ap.add_argument("--app", default="", metavar="ADDRESS", help="open this site in a window of its own")
-    ap.add_argument("--remove", action="store_true", help="remove Bebrow and everything it keeps from this computer")
+    ap.add_argument("--remove", action="store_true", help="remove BeBrow and everything it keeps from this computer")
     ap.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
     return ap.parse_args(argv)
 
@@ -403,8 +403,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(name)s: %(message)s")
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         print(
-            "Bebrow does not run as root. The part of the engine that isolates web pages from your computer "
-            "does not work for root, and Bebrow will not run without it. Start it as a normal user.",
+            "BeBrow does not run as root. The part of the engine that isolates web pages from your computer "
+            "does not work for root, and BeBrow will not run without it. Start it as a normal user.",
             file=sys.stderr,
         )
         return 2
@@ -449,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
             before = 1.0
         os.environ["QT_SCALE_FACTOR"] = str(round(before * size / 100, 3))
     qt = _application()
-    qt.setApplicationName(APP_NAME)
+    qt.setApplicationName("Bebrow")  # this names folders of the engine, so it keeps its first spelling
     qt.setApplicationVersion(__version__)
     qt.setDesktopFileName("bebrow")
     qt.setStyle("Fusion")
@@ -516,7 +516,7 @@ def _Links(app: BrowserApp, given: Sequence[str] = ()) -> Any:
             return True
 
         def ask_pages(self) -> None:
-            """The answer has to be there at once, or the Mac says that Bebrow stopped the log-out. So wait for the pages here."""
+            """The answer has to be there at once, or the Mac says that BeBrow stopped the log-out. So wait for the pages here."""
             live = [t for t in app.context.tabs() if t.page and t.level is Level.LIVE and not t.problem]
             left, loop = [len(live)], QEventLoop()
 
@@ -538,7 +538,7 @@ def _Links(app: BrowserApp, given: Sequence[str] = ()) -> Any:
 
 
 def _explain(text: str) -> int:
-    """Say why Bebrow does not start, in the terminal and, where there is a screen, in a window."""
+    """Say why BeBrow does not start, in the terminal and, where there is a screen, in a window."""
     print(text, file=sys.stderr)
     if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
         from PySide6.QtCore import Qt

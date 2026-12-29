@@ -4,7 +4,7 @@ using Bebrow.Connecting;
 
 namespace Bebrow.Tests;
 
-/// <summary>A Bebrow that can be reached the way the real one can, but with a plain pipe.</summary>
+/// <summary>A BeBrow that can be reached the way the real one can, but with a plain pipe.</summary>
 sealed class Gate : IDisposable
 {
     readonly CancellationTokenSource _end = new();
@@ -74,7 +74,7 @@ partial class Scene
         var dll = Path.Combine(AppContext.BaseDirectory, "ConnectScenes.dll");
         foreach (var (program, args) in ((string, string[])[])[("node", [Path.Combine(Program.Root, "connect/server/index.js")]), Path.GetFileNameWithoutExtension(me) == "dotnet" ? (me, [dll, "--bridge"]) : (me, ["--bridge"])])
         {
-            // Bebrow is closed: the app still starts, and is told what to do.
+            // BeBrow is closed: the app still starts, and is told what to do.
             using (var app = new McpApp(program, args, Path.Combine(folder, "nothing.json")))
             {
                 var hi = (await app.Ask("initialize", new() { ["protocolVersion"] = "2025-06-18", ["capabilities"] = new JsonMap(), ["clientInfo"] = new JsonMap { ["name"] = "claude-ai", ["version"] = "0.1" } })).Map("result")!;
@@ -83,18 +83,18 @@ partial class Scene
                 await app.Tell(new() { ["method"] = "notifications/initialized" });
                 Same((await app.Ask("tools/list")).Map("result")!.List("tools").Count, 6);
                 var closed = (await app.Ask("tools/call", new() { ["name"] = "read", ["arguments"] = new JsonMap() })).Map("result")!;
-                Check(closed.Flag("isError") && ((JsonMap)closed.List("content")[0]!).Text("text").Contains("Ask the person to open Bebrow"));
+                Check(closed.Flag("isError") && ((JsonMap)closed.List("content")[0]!).Text("text").Contains("Ask the person to open BeBrow"));
                 Same(await app.End(), 0);
             }
-            // Bebrow ended without tidying up: its door is written down, and nobody is behind it. The program lives on and says so.
+            // BeBrow ended without tidying up: its door is written down, and nobody is behind it. The program lives on and says so.
             File.WriteAllText(Path.Combine(folder, "left.json"), Door.New(Path.Combine(folder, "nobody-")).Write());
             using (var app = new McpApp(program, args, Path.Combine(folder, "left.json")))
             {
                 await app.Ask("initialize", new() { ["protocolVersion"] = "2025-06-18" });
-                for (var i = 0; i < 2; i++) Has(Json.Write(await app.Ask("tools/call", new() { ["name"] = "read", ["arguments"] = new JsonMap() })), "Ask the person to open Bebrow");
+                for (var i = 0; i < 2; i++) Has(Json.Write(await app.Ask("tools/call", new() { ["name"] = "read", ["arguments"] = new JsonMap() })), "Ask the person to open BeBrow");
                 Same(await app.End(), 0);
             }
-            // Bebrow was updated and the extension was not: Bebrow's list counts. A damaged one does not.
+            // BeBrow was updated and the extension was not: BeBrow's list counts. A damaged one does not.
             if (program == "node")
                 foreach (var (text, name) in new[] { ("{\"instructions\":\"Newer words\",\"tools\":[{\"name\":\"newer\",\"inputSchema\":{\"type\":\"object\"}}]}", "newer"), ("{\"instructions\":\"Newer words\",\"tools\":[{\"name\"", "open"), ("{\"tools\":[]}", "open") })
                 {
@@ -106,7 +106,7 @@ partial class Scene
                     Same(await app.End(), 0);
                     File.Delete(Path.Combine(folder, "connect-tools.json"));
                 }
-            // Bebrow is starting, or has just closed and opens again: the step waits a little, and the connection stays the same.
+            // BeBrow is starting, or has just closed and opens again: the step waits a little, and the connection stays the same.
             using (var app = new McpApp(program, args, Path.Combine(folder, "connect.json")))
             {
                 await app.Ask("initialize", new() { ["protocolVersion"] = "2025-06-18", ["clientInfo"] = new JsonMap { ["name"] = "early", ["version"] = "1" } });

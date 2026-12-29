@@ -11,7 +11,7 @@ readonly record struct EngineProcess(int Pid, bool Renders, List<uint> Pages, Li
     public bool Main { get; init; }
 }
 
-/// <summary>The WebView2 Runtime, as shared by all tabs. It keeps its files in one folder of Bebrow's own.</summary>
+/// <summary>The WebView2 Runtime, as shared by all tabs. It keeps its files in one folder of BeBrow's own.</summary>
 sealed unsafe partial class Engine(string folder)
 {
     // Linked into the program, so there is no loader file to go missing.
@@ -50,7 +50,7 @@ sealed unsafe partial class Engine(string folder)
     public string Version { get; private set; } = "";
     public bool Ready => _env is not null;
     public bool Extensions { get; private set; }
-    /// <summary>A newer runtime is installed. It is used after a restart of Bebrow.</summary>
+    /// <summary>A newer runtime is installed. It is used after a restart of BeBrow.</summary>
     public Action? NewVersion;
     /// <summary>The runtime could not start. The number is Windows' reason.</summary>
     public Action<int>? Failed;
@@ -63,7 +63,7 @@ sealed unsafe partial class Engine(string folder)
     }
 
     /// <summary>
-    /// The switches Bebrow gives the engine. Nothing here takes a protection away, and nothing may:
+    /// The switches BeBrow gives the engine. Nothing here takes a protection away, and nothing may:
     /// see the test Switches_never_weaken_the_engine.
     /// </summary>
     public static string Arguments(Settings s)
@@ -73,14 +73,14 @@ sealed unsafe partial class Engine(string folder)
         a.Add(ForTests);
 #endif
         if (s.On("block_third_party_cookies")) a.Add("--test-third-party-cookie-phaseout");
-        // Bebrow holds sound back itself. Without this switch the engine would do so too, whatever the setting says.
+        // BeBrow holds sound back itself. Without this switch the engine would do so too, whatever the setting says.
         if (!s.On("sound_needs_click")) a.Add("--autoplay-policy=no-user-gesture-required");
         if (s.Text("hardware_acceleration") == "off") a.Add("--disable-gpu");
         return string.Join(' ', a);
     }
 
     /// <summary>Choices that WebView2 has no call for, such as spell checking on or off. The engine reads them from its own settings
-    /// file, which lies in Bebrow's folder, so it is written there before the start, and only when it has changed.</summary>
+    /// file, which lies in BeBrow's folder, so it is written there before the start, and only when it has changed.</summary>
     void Prefer(Settings s)
     {
         var file = Path.Combine(folder, "EBWebView", "Default", "Preferences");
@@ -196,7 +196,7 @@ sealed unsafe partial class Engine(string folder)
     public ICoreWebView2WebResourceResponse* Refusal()
     {
         ICoreWebView2WebResourceResponse* r;
-        fixed (char* why = "Blocked by Bebrow", none = "") return _env->CreateWebResourceResponse(null, 403, why, none, &r) < 0 ? null : r;
+        fixed (char* why = "Blocked by BeBrow", none = "") return _env->CreateWebResourceResponse(null, 403, why, none, &r) < 0 ? null : r;
     }
 
     public ICoreWebView2WebResourceResponse* Answer(ReadOnlySpan<byte> body, int status, string headers)

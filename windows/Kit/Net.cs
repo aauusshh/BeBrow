@@ -4,7 +4,7 @@ using System.Text;
 namespace Bebrow.Kit;
 
 /// <summary>Fetching a file through Windows' own HTTP client, which uses the proxy and certificates of the computer.
-/// Bebrow asks for three things by itself: filter lists, its own update file, and picture sizes in lite mode.</summary>
+/// BeBrow asks for three things by itself: filter lists, its own update file, and picture sizes in lite mode.</summary>
 public static unsafe partial class Net
 {
     const string W = "winhttp";

@@ -1,4 +1,4 @@
-// Compiles the filter lists that are shipped with Bebrow into the form it looks things up in.
+// Compiles the filter lists that are shipped with BeBrow into the form it looks things up in.
 //     dotnet run -- <folder with name.txt.gz> <folder for the results>
 using System.IO.Compression;
 using Bebrow;

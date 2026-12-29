@@ -66,7 +66,7 @@ static class Program
         return failed > 0 ? 1 : 0;
     }
 
-    /// <summary>Plays a running Bebrow for any AI app, with a person who always gives the same answer.</summary>
+    /// <summary>Plays a running BeBrow for any AI app, with a person who always gives the same answer.</summary>
     static async Task<int> Serve(string folder, string browser, int port, string person)
     {
         Directory.CreateDirectory(folder);

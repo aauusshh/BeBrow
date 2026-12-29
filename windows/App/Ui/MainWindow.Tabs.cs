@@ -443,7 +443,7 @@ sealed unsafe partial class MainWindow
         }
     }
 
-    /// <summary>The page has the keyboard now, so nothing in Bebrow's own part shows it.</summary>
+    /// <summary>The page has the keyboard now, so nothing in BeBrow's own part shows it.</summary>
     public void PageGotFocus(Tab t)
     {
         if (t == Beside) OtherHalf(t);
@@ -596,7 +596,7 @@ sealed unsafe partial class MainWindow
     {
         var n = Browser.Downloads.Active.Count();
         if (n == 0) { go(); return; }
-        Dialog.Ask(this, "Downloads are not finished", $"{n} {(n > 1 ? "downloads" : "download")} will stop if you close Bebrow.", "", [("Keep open", null), ("Close anyway", go)]);
+        Dialog.Ask(this, "Downloads are not finished", $"{n} {(n > 1 ? "downloads" : "download")} will stop if you close BeBrow.", "", [("Keep open", null), ("Close anyway", go)]);
     }
 
     /// <summary>Asks the live pages about typed text, then carries on closing or lets the person decide.</summary>
@@ -610,7 +610,7 @@ sealed unsafe partial class MainWindow
             t.CheckUnsaved(_ =>
             {
                 if (--left > 0) return;
-                if (Browser.Wishes != wishes) return; // somebody opened a link meanwhile, so Bebrow is still wanted
+                if (Browser.Wishes != wishes) return; // somebody opened a link meanwhile, so BeBrow is still wanted
                 var unsent = live.Where(x => x is { Form: true, Page: not null, Level: Level.Live }).ToList();
                 if (unsent.Count == 0) { go(); return; }
                 GoToTab(unsent[0]);

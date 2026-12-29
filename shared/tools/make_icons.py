@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collects the icons Bebrow uses from Microsoft's Fluent UI System Icons (MIT) into icons.json.
+"""Collects the icons BeBrow uses from Microsoft's Fluent UI System Icons (MIT) into icons.json.
 
 usage: make_icons.py path/to/@fluentui/svg-icons/icons
 

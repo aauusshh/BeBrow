@@ -1,5 +1,5 @@
 @echo off
-rem Double-click this file to start Bebrow on Windows.
+rem Double-click this file to start BeBrow on Windows.
 cd /d "%~dp0"
 
 rem Try each Python for real: Windows has a "python" that only opens the Store.
@@ -10,8 +10,8 @@ set "PY=python"
 %PY% -c "import sys" >nul 2>nul
 if not errorlevel 1 goto run
 
-echo Bebrow needs Python 3.10 or newer: https://www.python.org/downloads/
-echo During the installation, tick "Add python.exe to PATH". Then start Bebrow again.
+echo BeBrow needs Python 3.10 or newer: https://www.python.org/downloads/
+echo During the installation, tick "Add python.exe to PATH". Then start BeBrow again.
 pause
 exit /b 1
 

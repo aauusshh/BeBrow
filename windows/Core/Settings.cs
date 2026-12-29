@@ -91,7 +91,7 @@ public sealed class Settings
         ["share_name"] = new(""),
         ["share_tabs"] = new(true),
         ["welcomed"] = new(false),
-        // AI apps on this computer that may use Bebrow, and which ones the person said yes to
+        // AI apps on this computer that may use BeBrow, and which ones the person said yes to
         ["connect_on"] = new(false),
         ["connect_apps"] = new(""),
         ["connect_folder"] = new(""),

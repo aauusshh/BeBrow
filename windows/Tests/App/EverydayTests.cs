@@ -240,7 +240,7 @@ static class EverydayTests
         Check(!t.Quit && tab.Page is not null);
         await Js(tab, "t.value='';1");
         t.W.AskCloseWindow();
-        await Until(() => t.Quit, "Bebrow to close", 5);
+        await Until(() => t.Quit, "BeBrow to close", 5);
     }
 
     static async Task Figures_appear_right_after_the_start(Tester t)
@@ -543,7 +543,7 @@ static class EverydayTests
 
     [System.Runtime.InteropServices.DllImport("user32")] static extern int GetGuiResources(nint process, int kind);
 
-    /// <summary>Hours of use in half a minute: what is opened and closed again must leave nothing in Bebrow's own process.</summary>
+    /// <summary>Hours of use in half a minute: what is opened and closed again must leave nothing in BeBrow's own process.</summary>
     static async Task Nothing_piles_up(Tester t)
     {
         await t.Start(s => s["live_tab_limit"] = 3.0);
@@ -598,7 +598,7 @@ static class EverydayTests
             for (var i = 0; i < 400 && Environment.TickCount64 - began < 40_000; i++)
             {
                 steps = i + 1;
-                if (t.B.Windows.Count == 0 || t.B.Quitting) throw new Wrong("Bebrow closed");
+                if (t.B.Windows.Count == 0 || t.B.Quitting) throw new Wrong("BeBrow closed");
                 var w = t.B.Front ?? t.W;
                 var tabs = w.Tabs;
                 var some = tabs.Count > 0 ? tabs[dice.Next(tabs.Count)] : null;
@@ -846,7 +846,7 @@ static class EverydayTests
         await t.Start();
         // The machine has Chrome and Edge.
         var found = Registration.Others();
-        Check(found.Any(b => b.Name.Contains("Chrome")) && found.Any(b => b.Name.Contains("Edge")) && !found.Any(b => b.Name.Contains("Bebrow")), string.Join(", ", found.Select(b => b.Name)));
+        Check(found.Any(b => b.Name.Contains("Chrome")) && found.Any(b => b.Name.Contains("Edge")) && !found.Any(b => b.Name.Contains("BeBrow")), string.Join(", ", found.Select(b => b.Name)));
         // What a browser would be given: a script stands in for one and writes it down.
         var note = Path.Combine(t.NewFolder("other"), "given.txt");
         var stand = Path.Combine(Path.GetDirectoryName(note)!, "stand in.cmd");

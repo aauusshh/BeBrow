@@ -353,7 +353,7 @@ class Sharing(QObject):
             try:
                 self._found.emit(folder, found)
             except RuntimeError:
-                pass  # Bebrow has closed meanwhile
+                pass  # BeBrow has closed meanwhile
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -381,7 +381,7 @@ class Sharing(QObject):
             self.look()
             return
         if found is None:
-            self._say("The folder is not there at the moment. Bebrow looks again in a minute.")
+            self._say("The folder is not there at the moment. BeBrow looks again in a minute.")
         else:
             self._merge(found)
         if self._again:
@@ -435,7 +435,7 @@ class Sharing(QObject):
 
     def _ask_about_many(self, gone: int) -> None:
         """A damaged file or a copy from long ago looks like many bookmarks removed at once. That must not go to all unasked."""
-        self._say(f"{gone} bookmarks are gone on this computer. Bebrow asks before it removes them on the others.")
+        self._say(f"{gone} bookmarks are gone on this computer. BeBrow asks before it removes them on the others.")
         w = next((w for w in self._ctx.windows if w.kept), None)
         if self._asked or not w:
             return
@@ -509,7 +509,7 @@ class Sharing(QObject):
     def _written(self, ok: bool) -> None:
         if not ok:
             self._told = ""
-            self._say("The folder cannot be written to. Bebrow tries again in a minute.")
+            self._say("The folder cannot be written to. BeBrow tries again in a minute.")
 
     def _note(self) -> bool:
         state = {
@@ -526,7 +526,7 @@ class Sharing(QObject):
             return False
 
     def end(self) -> None:
-        """Bebrow closes: the last changes and the tabs as they are now."""
+        """BeBrow closes: the last changes and the tabs as they are now."""
         self._timer.stop()
         self._soon.stop()
         lib = self._ctx.library

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Bebrow
+Name=BeBrow
 Comment=The browser that shows and limits what each tab costs you
 Exec=/opt/Bebrow/Bebrow %U
 Icon=/opt/Bebrow/bebrow.png

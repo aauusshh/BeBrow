@@ -163,7 +163,7 @@ public sealed class Blocker
     }
 }
 
-/// <summary>The list files on disk. The program folder holds the compiled lists Bebrow ships with. Newer ones that were
+/// <summary>The list files on disk. The program folder holds the compiled lists BeBrow ships with. Newer ones that were
 /// downloaded lie in the data folder and win.</summary>
 public sealed class FilterFiles(string shipped, string downloaded)
 {

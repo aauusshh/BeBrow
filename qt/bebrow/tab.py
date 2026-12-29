@@ -80,13 +80,13 @@ class WebPage(QWebEnginePage):
         self._tab = tab
 
     def javaScriptConsoleMessage(self, _level: Any, message: str, _line: int, _source: str) -> None:
-        # Pages log a lot; Bebrow keeps none of it. The one message it listens for is its own.
+        # Pages log a lot; BeBrow keeps none of it. The one message it listens for is its own.
         if message.startswith(LITE_TOKEN):
             self._tab.context.lite.allow(message[len(LITE_TOKEN) :], self._tab)
         elif message.startswith(SAID_TOKEN):
             self._tab.script_said(message[len(SAID_TOKEN) :])
 
-    # Messages of the page. Bebrow shows them itself, so they say who is talking and can be silenced.
+    # Messages of the page. BeBrow shows them itself, so they say who is talking and can be silenced.
 
     def javaScriptAlert(self, origin: QUrl, text: str) -> None:
         self._tab.page_says("alert", origin, text)
@@ -269,7 +269,7 @@ class Tab(QObject):
         page.proxyAuthenticationRequired.connect(lambda url, auth, proxy: self.context.sign_in(self, url, auth, proxy))
         page.registerProtocolHandlerRequested.connect(lambda r: r.reject())
         s = page.settings()
-        s.setAttribute(Attr.ErrorPageEnabled, False)  # Bebrow shows its own notice
+        s.setAttribute(Attr.ErrorPageEnabled, False)  # BeBrow shows its own notice
         s.setAttribute(Attr.FullScreenSupportEnabled, True)
         s.setAttribute(Attr.PluginsEnabled, True)  # only used for the built-in PDF viewer
         s.setAttribute(Attr.ScreenCaptureEnabled, True)  # still asks every time
@@ -849,7 +849,7 @@ class Tab(QObject):
                 Problem(
                     "certificate",
                     "The connection to this site is not safe",
-                    f"{error.url().host()} could not prove that it is the real site, so Bebrow did not open it. "
+                    f"{error.url().host()} could not prove that it is the real site, so BeBrow did not open it. "
                     "Someone may be intercepting the connection, the site's certificate may be out of date, "
                     "or this computer's clock may be wrong.",
                     error.description(),

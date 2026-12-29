@@ -93,14 +93,14 @@ public class ShareTests
             foreach (var u in remove) here[i].Remove(u);
             files[i].When = now;
             try { Files.WriteJson(Path.Combine(t.Folder, Share.FileName(files[i].Name, files[i].Id)), files[i].ToJson()); }
-            catch (IOException) { } // held by a reader for long: told at the next look, as in Bebrow itself
+            catch (IOException) { } // held by a reader for long: told at the next look, as in BeBrow itself
         }
         using var stop = new CancellationTokenSource();
         var copier = Task.Run(() =>
         {
             var r = new Random(5);
             for (var n = 0; !stop.IsCancellationRequested; n++)
-                foreach (var f in Directory.EnumerateFiles(t.Folder, "Bebrow on PC*).json").ToList())
+                foreach (var f in Directory.EnumerateFiles(t.Folder, "BeBrow on PC*).json").ToList())
                 {
                     if (Files.ReadJson(f) is not JsonMap m) continue;
                     var text = Json.Write(m);

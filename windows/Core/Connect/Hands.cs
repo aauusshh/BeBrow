@@ -26,7 +26,7 @@ public interface IPage
     Task<string> Next(string method, CancellationToken stop);
     /// <summary>What was refused since the last call, in words, or "".</summary>
     string Refused();
-    /// <summary>The page would lose something typed in it, so Bebrow did not leave it for the app. Asked once.</summary>
+    /// <summary>The page would lose something typed in it, so BeBrow did not leave it for the app. Asked once.</summary>
     bool Stays();
     /// <summary>What the page said in a small window of its own while the app acted, and nobody had to answer. Asked once.</summary>
     string Heard();
@@ -270,7 +270,7 @@ public sealed class Hands(IPage page, string script, Rules rules)
     public async Task<string> Fill(int r, string[] paths)
     {
         if (await Ask($"eyes.takes({r})") is not string takes) return "The field is gone.";
-        if (takes == "folder") return "That field takes a whole folder, and Bebrow gives single files only.";
+        if (takes == "folder") return "That field takes a whole folder, and BeBrow gives single files only.";
         if (takes == "one" && paths.Length > 1) return "That field takes one file only.";
         // The files go to the element itself, so it is asked for as it is and not as a value.
         var a = Json.TryParse(await page.Command("Runtime.evaluate", new() { ["expression"] = $"eyes.element({r})", ["contextId"] = _world })) as JsonMap;

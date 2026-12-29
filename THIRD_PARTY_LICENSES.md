@@ -1,6 +1,6 @@
-# Licences of the work Bebrow builds on
+# Licences of the work BeBrow builds on
 
-Bebrow's own code is under the MIT licence, see [LICENSE](LICENSE). The parts below keep their own licences.
+BeBrow's own code is under the MIT licence, see [LICENSE](LICENSE). The parts below keep their own licences.
 
 **Windows version.** [windows/licences.txt](windows/licences.txt) has the full texts and comes with the program.
 

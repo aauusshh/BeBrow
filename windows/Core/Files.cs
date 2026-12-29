@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Bebrow;
 
-/// <summary>Where Bebrow keeps its files, and safe ways to write them.</summary>
+/// <summary>Where BeBrow keeps its files, and safe ways to write them.</summary>
 public static class Files
 {
     public static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

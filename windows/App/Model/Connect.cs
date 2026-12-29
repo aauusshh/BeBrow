@@ -4,7 +4,7 @@ using Bebrow.Kit;
 
 namespace Bebrow;
 
-/// <summary>AI apps on this computer that use Bebrow, such as the Claude app. Nothing listens until somebody has switched it on
+/// <summary>AI apps on this computer that use BeBrow, such as the Claude app. Nothing listens until somebody has switched it on
 /// in the settings, and each program is asked about once.</summary>
 sealed class Connections(Browser b)
 {
@@ -13,7 +13,7 @@ sealed class Connections(Browser b)
     public static Guard Guard => _guard ??= new(new(Built.Text("connect.json")));
     public static string Script => Built.Text("eyes.js");
 
-    /// <summary>Always at the same place, whatever folder Bebrow's data is in, because that is where the apps look.</summary>
+    /// <summary>Always at the same place, whatever folder BeBrow's data is in, because that is where the apps look.</summary>
     public static string File => Path.Combine(Files.Data, "connect.json");
 
     CancellationTokenSource? _open;
@@ -43,7 +43,7 @@ sealed class Connections(Browser b)
         Task.Run(() => Listen(_door, stop));
         Task.Run(async () =>
         {
-            // Another Bebrow, with a data folder of its own, may have put its door there and taken it away again.
+            // Another BeBrow, with a data folder of its own, may have put its door there and taken it away again.
             while (true)
             {
                 try { await Task.Delay(10_000, stop); }
@@ -58,7 +58,7 @@ sealed class Connections(Browser b)
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(File)!);
-            // The extension in an app is not updated with Bebrow. It takes its list of tools from here.
+            // The extension in an app is not updated with BeBrow. It takes its list of tools from here.
             var tools = Path.Combine(Path.GetDirectoryName(File)!, "connect-tools.json");
             if (Built.Text("connect/server/tools.json") is var now && !(System.IO.File.Exists(tools) && System.IO.File.ReadAllText(tools) == now)) System.IO.File.WriteAllText(tools, now);
             System.IO.File.WriteAllText(File, door.Write());
@@ -113,7 +113,7 @@ sealed class Connections(Browser b)
 
     public void Told() => b.Pages.Push("connect", State());
 
-    /// <summary>The other side: from a program that an app started to the Bebrow that is running.</summary>
+    /// <summary>The other side: from a program that an app started to the BeBrow that is running.</summary>
     public static async Task<(Stream, string)> Enter()
     {
         if (Door.Read(await System.IO.File.ReadAllTextAsync(File)) is not { } door) throw new IOException("no door");
@@ -145,7 +145,7 @@ sealed class Connections(Browser b)
     /// <summary>What the person set for a program. Null when they have not let it in, or took that back.</summary>
     public Allowed? Of(string key) => key.Length == 0 ? null : Allowed.Find(a => a.Key == key);
 
-    // These are called from Bebrow's own settings page and from a button of its own question. Nothing an app sends and
+    // These are called from BeBrow's own settings page and from a button of its own question. Nothing an app sends and
     // nothing a page does leads here.
     public void Let(string key, string trust) => Keep(Allowed.Select(a => a.Key == key ? a with { Trust = Level(trust) } : a));
     /// <summary>The folder whose files apps may upload. The same for all of them, "" when there is none.</summary>
@@ -195,7 +195,7 @@ sealed record Allowed(string Key, string Name, string Maker, Trust Trust, string
     }
 }
 
-/// <summary>One connected app: its window in Bebrow, its tabs, and the question that waits for the person.</summary>
+/// <summary>One connected app: its window in BeBrow, its tabs, and the question that waits for the person.</summary>
 sealed class Guest : IRoom
 {
     readonly Connections _all;
@@ -233,9 +233,9 @@ sealed class Guest : IRoom
         var done = new TaskCompletionSource<Reply>(TaskCreationOptions.RunContinuationsAsynchronously);
         Later.Run(() => OnWindow.In(async () =>
         {
-            try { done.TrySetResult(_gone ? new("Bebrow ended this connection.", Failed: true) : await _worker.Call(tool, with, stop)); }
+            try { done.TrySetResult(_gone ? new("BeBrow ended this connection.", Failed: true) : await _worker.Call(tool, with, stop)); }
             catch (OperationCanceledException) { done.TrySetCanceled(CancellationToken.None); }
-            catch (Exception e) { Program.Log(e); done.TrySetResult(new("Something went wrong inside Bebrow. Try again.", Failed: true)); }
+            catch (Exception e) { Program.Log(e); done.TrySetResult(new("Something went wrong inside BeBrow. Try again.", Failed: true)); }
         }));
         return done.Task;
     }
@@ -396,10 +396,10 @@ sealed class Guest : IRoom
     {
         if (_admitted) return "";
         if (Who.Lasting && _all.Allowed.Any(a => a.Key == Who.Key)) { _admitted = true; _all.Told(); return ""; }
-        if (Clock.Now - _refused < 600) return "The person does not let this app use Bebrow. They can change their mind in Bebrow's settings, under Connected apps.";
-        var answer = await Ask(new($"Let {Name} use Bebrow?", Who.About, "It gets a window of its own, where it reads pages and clicks with your sign-ins. It cannot see your other tabs. You can stop it at any time.", (Card.Yes, "Allow"), (Card.No, "Not now")), stop);
+        if (Clock.Now - _refused < 600) return "The person does not let this app use BeBrow. They can change their mind in BeBrow's settings, under Connected apps.";
+        var answer = await Ask(new($"Let {Name} use BeBrow?", Who.About, "It gets a window of its own, where it reads pages and clicks with your sign-ins. It cannot see your other tabs. You can stop it at any time.", (Card.Yes, "Allow"), (Card.No, "Not now")), stop);
         stop.ThrowIfCancellationRequested();
-        if (answer != Card.Yes) { _refused = Clock.Now; return "The person does not want this app to use Bebrow now."; }
+        if (answer != Card.Yes) { _refused = Clock.Now; return "The person does not want this app to use BeBrow now."; }
         _admitted = true;
         if (Who.Lasting) _all.Allow(Who); else _all.Told();
         return "";

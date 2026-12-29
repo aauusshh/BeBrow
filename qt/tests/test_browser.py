@@ -1295,7 +1295,7 @@ def drag(mark, x: int) -> None:
 
 
 def test_everything_in_the_main_menu(browser):
-    """The menu can be opened, and each thing in it that changes only Bebrow's look does so."""
+    """The menu can be opened, and each thing in it that changes only BeBrow's look does so."""
     browser.start()
     browser.open("http://docs03.test/")
     w, s = browser.window, browser.context.settings
@@ -1650,7 +1650,7 @@ def test_misspelled_word_gets_suggestions(browser):
 
     from bebrow import spelling
 
-    assert spelling.found, "American English comes with Bebrow"
+    assert spelling.found, "American English comes with BeBrow"
     page(
         "/spell",
         "<title>s</title><textarea id=t lang=en-US spellcheck=true style='width:300px;height:100px'></textarea>",

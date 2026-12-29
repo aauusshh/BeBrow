@@ -1,5 +1,5 @@
 name: Memory or processor use
-description: Bebrow or a tab costs more than it should
+description: BeBrow or a tab costs more than it should
 labels: [cost]
 body:
   - type: textarea

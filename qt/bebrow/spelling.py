@@ -1,8 +1,8 @@
 """Spell checking. Qt WebEngine reads dictionaries in Chromium's own format (.bdic).
 
 Linux distributions that build Qt WebEngine put them in one of the folders below. Where there are only ordinary Hunspell
-dictionaries and Qt's tool to convert them, Bebrow converts the ones it needs. Without either, as on a Mac, there is the
-American English one that comes with Bebrow.
+dictionaries and Qt's tool to convert them, BeBrow converts the ones it needs. Without either, as on a Mac, there is the
+American English one that comes with BeBrow.
 """
 
 from __future__ import annotations

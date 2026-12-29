@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- Makes the key for Bebrow's updates on the computer where this page is open. docs/RELEASING.md says when that is needed.
+<!-- Makes the key for BeBrow's updates on the computer where this page is open. docs/RELEASING.md says when that is needed.
      The line below keeps the page from loading or sending anything, so it also works without internet. -->
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width">
-<title>The key for Bebrow's updates</title>
+<title>The key for BeBrow's updates</title>
 <style>
   :root { color-scheme: light dark; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
   body { max-width: 620px; margin: 48px auto; padding: 0 20px; }
@@ -23,8 +23,8 @@
   .said { font-weight: 600; min-height: 1.5em; }
   textarea { width: 100%; box-sizing: border-box; font: 13px/1.5 Consolas, monospace; padding: 8px; margin-top: 8px; resize: none; }
 </style>
-<h1>The key for Bebrow's updates</h1>
-<p>Bebrow installs a new version by itself only when it is signed with your key. This page makes that key, here on your computer. It sends nothing anywhere.</p>
+<h1>The key for BeBrow's updates</h1>
+<p>BeBrow installs a new version by itself only when it is signed with your key. This page makes that key, here on your computer. It sends nothing anywhere.</p>
 <ol>
   <li id="one">
     <p><b>Make the key.</b> Its secret half goes to your clipboard. It is not shown.</p>
@@ -33,7 +33,7 @@
   </li>
   <li id="two" class="later">
     <p><b>Paste it on GitHub</b>, into the box <b>Value</b> (Ctrl + V), under the name <b>UPDATE_KEY</b>. Then press <b>Add secret</b> there.</p>
-    <p>Paste it nowhere else, not into a chat or a mail either. Whoever has it can send an update to everybody who uses Bebrow.</p>
+    <p>Paste it nowhere else, not into a chat or a mail either. Whoever has it can send an update to everybody who uses BeBrow.</p>
     <button id="again" class="quiet" disabled>Copy the secret again</button>
   </li>
   <li id="three" class="later">
@@ -75,13 +75,13 @@ $("make").onclick = async () => {
 $("again").onclick = async () => { $("made").textContent = await copy(secret) ? "Copied again." : "The clipboard did not take it. Please open this page in Microsoft Edge and start again."; };
 $("saved").onclick = async () => {
   secret = "";
-  const text = "Bebrow update key, public half: " + open;
+  const text = "BeBrow update key, public half: " + open;
   const ok = await copy(text);
   $("open").hidden = $("end").hidden = false;
   $("open").value = text;
   $("open").onfocus = () => $("open").select();
   $("end").scrollIntoView({ block: "end" });
-  $("done").textContent = ok ? "Copied. Send this line to the chat where your Bebrow is made." : "Copy this line, and send it to the chat where your Bebrow is made.";
+  $("done").textContent = ok ? "Copied. Send this line to the chat where your BeBrow is made." : "Copy this line, and send it to the chat where your BeBrow is made.";
   $("again").disabled = $("saved").disabled = true;
 };
 // Closing the page in between would lose the public half.

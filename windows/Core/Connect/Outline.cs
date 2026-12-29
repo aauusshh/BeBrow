@@ -43,7 +43,7 @@ public sealed record Control(int Ref, string Kind, string Name)
     /// <summary>Another control on the page has the same name but does something else, or the name is long: then it goes by its number.</summary>
     public bool Numbered { get; init; } = true;
 
-    /// <summary>The brackets belong to Bebrow. A page's own words cannot close them.</summary>
+    /// <summary>The brackets belong to BeBrow. A page's own words cannot close them.</summary>
     static string Quoted(string s) => Guard.Plain(s).Replace('[', '(').Replace(']', ')');
 
     public static Control From(JsonMap m) => new((int)m.Number("r"), m.Text("k"), Quoted(m.Text("n")))

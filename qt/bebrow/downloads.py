@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 State = QWebEngineDownloadRequest.DownloadState
 
-# Opening one of these runs it. Bebrow has no malware check, so it asks first.
+# Opening one of these runs it. BeBrow has no malware check, so it asks first.
 RUNS_CODE = set(
     ".exe .msi .bat .cmd .com .scr .ps1 .vbs .js .jse .wsf .hta .lnk .reg .jar .app .dmg .pkg .command .sh .run "
     ".deb .rpm .appimage .desktop .py .pyw .dll .cpl .msix .appx .iso .img .docm .xlsm .pptm .msc .pif .url .vhd .vhdx "

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Bebrow.Kit;
 
 /// <summary>A field to type in. The typing is done by Windows' own edit control, so every keyboard, input method and
-/// screen reader works with it; Bebrow draws the frame around it.</summary>
+/// screen reader works with it; BeBrow draws the frame around it.</summary>
 public unsafe class TextBox : Element
 {
     static readonly Dictionary<nint, TextBox> Fields = [];

@@ -2,7 +2,7 @@ using Bebrow.Kit;
 
 namespace Bebrow;
 
-/// <summary>One extension, as Bebrow keeps it.</summary>
+/// <summary>One extension, as BeBrow keeps it.</summary>
 sealed record Extension(string Id, string Name, bool On, string Folder, Manifest? About, bool Pinned)
 {
     public string Page(string path) => $"chrome-extension://{Id}/{path}";
@@ -26,7 +26,7 @@ sealed record Extension(string Id, string Name, bool On, string Folder, Manifest
 }
 
 /// <summary>Extensions: getting them, switching them, and what lies behind their buttons. WebView2 runs extensions but has
-/// nothing to add or use them with, so all of that is here. Each one lies in a folder of its own that Bebrow keeps.</summary>
+/// nothing to add or use them with, so all of that is here. Each one lies in a folder of its own that BeBrow keeps.</summary>
 sealed class Extensions(Browser b)
 {
     const string Store = "chromewebstore.google.com";
@@ -58,7 +58,7 @@ sealed class Extensions(Browser b)
     }
 
     // Extensions that are switched off: id and name. WebView2 158 answers that it switched one off and leaves it running, so
-    // Bebrow takes it out of the engine and puts it back from its own copy.
+    // BeBrow takes it out of the engine and puts it back from its own copy.
     string OffFile => Path.Combine(Folder, "off.json");
     JsonMap Off => Files.ReadJson(OffFile) as JsonMap ?? [];
 
@@ -188,7 +188,7 @@ sealed class Extensions(Browser b)
         d.Text(rights.Count > 0 ? "It will be able to:" : "It asks for no special rights.", above: 14);
         foreach (var r in rights.Take(8)) d.Text("•  " + char.ToUpperInvariant(r[0]) + r[1..], above: 4);
         if (rights.Count > 8) d.Text($"•  and {rights.Count - 8} more", above: 4);
-        d.Text(source is not null ? "It comes straight from its maker's page on GitHub. Bebrow did not check what it does." : "Add it only if you know who made it. Bebrow did not check what it does.", above: 14, soft: true);
+        d.Text(source is not null ? "It comes straight from its maker's page on GitHub. BeBrow did not check what it does." : "Add it only if you know who made it. BeBrow did not check what it does.", above: 14, soft: true);
         var said = false;
         d.Closed = () => { if (!said) Later.Run(() => { Drop(at); b.Pages.Push("extensions"); }); };
         d.Button("Cancel", d.Close);
@@ -223,7 +223,7 @@ sealed class Extensions(Browser b)
         {
             // The engine has to be started with extensions switched on; the folder is added at that start.
             File.AppendAllLines(Path.Combine(Folder, "add.txt"), [to]);
-            w.Info.Ask($"{name} starts working when Bebrow starts next time.", [("Later", w.Info.Hide), ("Restart now", () => b.Quit(true))], w.Info.Hide);
+            w.Info.Ask($"{name} starts working when BeBrow starts next time.", [("Later", w.Info.Hide), ("Restart now", () => b.Quit(true))], w.Info.Hide);
             return;
         }
         Load(to, m, said => w.Toast.Say(said.Length == 0 ? $"{name} was added. Its button is in the toolbar." : said, seconds: 8));
@@ -325,7 +325,7 @@ sealed class Extensions(Browser b)
         if (t.Host != Store || _told || t != t.Window.Current || t.Window.Info.Visible) return;
         _told = true;
         var w = t.Window;
-        w.Info.Ask("This store cannot add anything to Bebrow. The engine has no way for it. The settings have other ways.", [("OK", w.Info.Hide), ("Open the settings", () => { w.Info.Hide(); w.OpenInternal("settings/extensions"); })], w.Info.Hide);
+        w.Info.Ask("This store cannot add anything to BeBrow. The engine has no way for it. The settings have other ways.", [("OK", w.Info.Hide), ("Open the settings", () => { w.Info.Hide(); w.OpenInternal("settings/extensions"); })], w.Info.Hide);
     }
 
     bool _told;
@@ -334,7 +334,7 @@ sealed class Extensions(Browser b)
     public bool FromStore(Tab t, string url)
     {
         if (!Address.Host(url).EndsWith(".invalid", StringComparison.Ordinal)) return false;
-        t.Window.Toast.Say("The Chrome Web Store cannot add extensions to Bebrow. Settings > Extensions has other ways.", seconds: 8);
+        t.Window.Toast.Say("The Chrome Web Store cannot add extensions to BeBrow. Settings > Extensions has other ways.", seconds: 8);
         return true;
     }
 

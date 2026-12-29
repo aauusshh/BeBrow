@@ -1,5 +1,5 @@
 {
-"about": "Cases for keeping bookmarks the same on several computers, which every version of Bebrow must answer the same way. A bookmark is [title, folder, added, changed], one that was removed is only [changed]. here: address, title, folder, added. now is 1000 unless it is given. join: the first look on this computer. after: what is known at the end. do: the steps for this computer, as add, change and remove.",
+"about": "Cases for keeping bookmarks the same on several computers, which every version of BeBrow must answer the same way. A bookmark is [title, folder, added, changed], one that was removed is only [changed]. here: address, title, folder, added. now is 1000 unless it is given. join: the first look on this computer. after: what is known at the end. do: the steps for this computer, as add, change and remove.",
 "cases": [
 {"name": "nothing new", "known": {"https://a.example/": ["A", "", 10, 20]}, "here": [["https://a.example/", "A", "", 10]], "others": [{}], "after": {"https://a.example/": ["A", "", 10, 20]}, "do": {}},
 {"name": "one was added here", "known": {}, "here": [["https://a.example/", "A", "News", 900]], "others": [], "after": {"https://a.example/": ["A", "News", 900, 1000]}, "do": {}},

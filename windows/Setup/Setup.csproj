@@ -3,11 +3,11 @@
        see windows/tools/release.ps1. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>BebrowSetup</AssemblyName>
+    <AssemblyName>BeBrowSetup</AssemblyName>
     <RootNamespace>Bebrow.Setup</RootNamespace>
     <ApplicationManifest>..\App\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\App\bebrow.ico</ApplicationIcon>
-    <AssemblyTitle>Bebrow Setup</AssemblyTitle>
+    <AssemblyTitle>BeBrow Setup</AssemblyTitle>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
   </PropertyGroup>
   <Import Project="..\Native.props" />

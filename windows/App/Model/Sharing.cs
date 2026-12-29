@@ -93,7 +93,7 @@ sealed class Sharing
                 _busy = false;
                 if (_b.Quitting) return;
                 if (folder != _folder) { Look(); return; }
-                if (found is null) Say("The folder is not there at the moment. Bebrow looks again in a minute.");
+                if (found is null) Say("The folder is not there at the moment. BeBrow looks again in a minute.");
                 else Merge(found);
                 if (!_again) return;
                 _again = false;
@@ -153,7 +153,7 @@ sealed class Sharing
     /// <summary>A damaged file or a copy from long ago looks like many bookmarks removed at once. That must not go to all computers unasked.</summary>
     void AskAboutMany(int gone)
     {
-        Say($"{gone} bookmarks are gone on this computer. Bebrow asks before it removes them on the others.");
+        Say($"{gone} bookmarks are gone on this computer. BeBrow asks before it removes them on the others.");
         if (_asked || _b.Windows.FirstOrDefault(w => w.Kept) is not { } w) return;
         _asked = true;
         w.Info.Ask($"{gone} bookmarks are gone on this computer. Should they go on your other computers too?",
@@ -205,7 +205,7 @@ sealed class Sharing
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
         });
         if (atOnce) { write.Wait(2000); return; }
-        write.ContinueWith(done => { if (!done.Result) Later.Run(() => { _told = ""; Say("The folder cannot be written to. Bebrow tries again in a minute."); }); }, TaskScheduler.Default);
+        write.ContinueWith(done => { if (!done.Result) Later.Run(() => { _told = ""; Say("The folder cannot be written to. BeBrow tries again in a minute."); }); }, TaskScheduler.Default);
     }
 
     bool Note()
@@ -235,7 +235,7 @@ sealed class Sharing
         }
     }
 
-    /// <summary>Bebrow closes: the last changes and the tabs as they are now.</summary>
+    /// <summary>BeBrow closes: the last changes and the tabs as they are now.</summary>
     public void End()
     {
         if (!On || !_joined || _me.Id.Length == 0) return;

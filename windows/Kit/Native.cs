@@ -18,7 +18,7 @@ public struct Rect(int left, int top, int right, int bottom)
 public struct Point { public int X, Y; }
 public struct Size { public int W, H; }
 
-/// <summary>The Windows calls Bebrow uses, and nothing else.</summary>
+/// <summary>The Windows calls BeBrow uses, and nothing else.</summary>
 public static unsafe partial class Win
 {
     public struct Msg { public nint Hwnd; public uint Message; public nuint W; public nint L; public uint Time; public Point At; }
@@ -202,7 +202,7 @@ public static unsafe partial class Win
     public static bool Is11 { get; } = Environment.OSVersion.Version.Build >= 22000;
 
     /// <summary>Windows 11 cuts corners and draws edges and shadows for small windows, but not without a real graphics
-    /// driver, as in virtual machines and remote desktops. There Bebrow draws the edge itself.</summary>
+    /// driver, as in virtual machines and remote desktops. There BeBrow draws the edge itself.</summary>
     public static bool Rounds { get; } = Is11 && !Plain();
 
     static bool Plain()

@@ -80,10 +80,10 @@ static unsafe partial class Pinning
         byte yes = 0;
         if (status == 1) ((delegate* unmanaged[Stdcall]<void*, byte*, int>)(*(void***)o)[8])(o, &yes); // GetResults
         Marshal.Release(operation);
-        if (yes != 0) w.Toast.Say("Bebrow is on the taskbar now"); else ByHand(w);
+        if (yes != 0) w.Toast.Say("BeBrow is on the taskbar now"); else ByHand(w);
         done(yes != 0);
     }
 
-    static void ByHand(MainWindow w) => Dialog.Tell(w, "Pin to taskbar", "Windows lets only you pin Bebrow.",
-        "While Bebrow is open, right-click its icon in the taskbar and choose “Pin to taskbar”.\n\nOr open Start, type Bebrow, right-click it and choose “Pin to taskbar”.");
+    static void ByHand(MainWindow w) => Dialog.Tell(w, "Pin to taskbar", "Windows lets only you pin BeBrow.",
+        "While BeBrow is open, right-click its icon in the taskbar and choose “Pin to taskbar”.\n\nOr open Start, type BeBrow, right-click it and choose “Pin to taskbar”.");
 }

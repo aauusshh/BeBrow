@@ -136,7 +136,7 @@ sealed class GuestBar : Element
         c.Fill(Box, p.Surface);
         c.Fill(Box with { Right = Box.Left + c.S(4) }, p.Accent);
         c.Fill(new(Box.Left, Box.Bottom - 1, Box.Right, Box.Bottom), p.Line);
-        // Words of a page stand in a box of their own, so they cannot pass for Bebrow's.
+        // Words of a page stand in a box of their own, so they cannot pass for BeBrow's.
         if (_card is not null && _quote.Visible) c.Round(_quote.Box.Shrink(-c.S(10), -c.S(6)), Sizes.Radius, p.Frame);
     }
 }

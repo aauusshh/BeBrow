@@ -5,10 +5,10 @@ import sys
 from pathlib import Path
 
 NAMES = {
-    "bebrow": "Bebrow",
-    "bebrow-no-sleep": "Bebrow, sleeping off",
-    "bebrow-plain": "Bebrow, sleeping and blocking off",
-    "bebrow-lite": "Bebrow, lite mode",
+    "bebrow": "BeBrow",
+    "bebrow-no-sleep": "BeBrow, sleeping off",
+    "bebrow-plain": "BeBrow, sleeping and blocking off",
+    "bebrow-lite": "BeBrow, lite mode",
     "chrome": "Chrome",
     "chrome-limit": "Chrome with an add-on that keeps five tabs loaded",
 }

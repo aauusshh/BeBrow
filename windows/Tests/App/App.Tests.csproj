@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The real program with tests instead of a person. Compiled the same way as Bebrow itself, so what is tested is what ships. -->
+  <!-- The real program with tests instead of a person. Compiled the same way as BeBrow itself, so what is tested is what ships. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>BebrowTests</AssemblyName>

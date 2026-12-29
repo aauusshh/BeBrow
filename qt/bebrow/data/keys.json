@@ -65,5 +65,5 @@
 ["menu", "Menu", "Alt+F", "Alt+E"],
 ["next_part", "Next part of the window", "F6"],
 ["previous_part", "Previous part of the window", "Shift+F6"],
-["quit", "Quit Bebrow"]
+["quit", "Quit BeBrow"]
 ]

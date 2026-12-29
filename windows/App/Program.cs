@@ -11,7 +11,7 @@ static unsafe class Program
 {
     /// <summary>What came over from version 0.1, in words. Empty when nothing did.</summary>
     public static string Imported { get; private set; } = "";
-    /// <summary>The switch that opens this same Bebrow again: a profile, a data folder given by hand, or nothing.</summary>
+    /// <summary>The switch that opens this same BeBrow again: a profile, a data folder given by hand, or nothing.</summary>
     public static string Own { get; private set; } = "";
     public static bool OwnFolder => Own.StartsWith("--data-dir=", StringComparison.Ordinal);
     static string _folder = "";
@@ -22,7 +22,7 @@ static unsafe class Program
     static int Main(string[] args)
     {
         var urls = new List<string>();
-        // Windows starts Bebrow as "Bebrow.exe --open <address>". The rest of the line is that one address, whatever is in it,
+        // Windows starts BeBrow as "Bebrow.exe --open <address>". The rest of the line is that one address, whatever is in it,
         // so that no link in a mail or a document can smuggle in switches of its own.
         if (Array.IndexOf(args, "--open") is >= 0 and var open)
         {
@@ -31,7 +31,7 @@ static unsafe class Program
         }
         _args = args;
         Trace.Mark("main");
-        Win.SetDefaultDllDirectories(0x1000); // system and program folders only, never the folder Bebrow was started from
+        Win.SetDefaultDllDirectories(0x1000); // system and program folders only, never the folder BeBrow was started from
         if (args is ["--mcp"]) return Bridge();
         var isPrivate = false;
         string? folder = null;
@@ -40,7 +40,7 @@ static unsafe class Program
         {
             var a = args[i];
             if (a == "--private") isPrivate = true;
-            else if (a == "--version") { Console.WriteLine($"Bebrow {Browser.Version}"); return 0; }
+            else if (a == "--version") { Console.WriteLine($"BeBrow {Browser.Version}"); return 0; }
             else if (a.StartsWith("--data-dir=", StringComparison.Ordinal)) folder = a["--data-dir=".Length..];
             else if (a == "--data-dir" && i + 1 < args.Length) folder = args[++i];
             else if (a.StartsWith("--profile=", StringComparison.Ordinal) && Profiles.Clean(a["--profile=".Length..]) is { Length: > 0 } profile) (folder, Profiles.Mine) = (Profiles.DataOf(profile), profile);
@@ -56,7 +56,7 @@ static unsafe class Program
         _listener = ListenerOf(_folder);
         if (args.Contains("--quit-running")) { Tell("quit"); return 0; }
 
-        // One Bebrow per data folder. A second start hands its addresses to the first.
+        // One BeBrow per data folder. A second start hands its addresses to the first.
         using var only = new Mutex(false, @"Local\" + _listener);
         var mine = false;
         try { mine = only.WaitOne(0); }
@@ -73,7 +73,7 @@ static unsafe class Program
             catch (AbandonedMutexException) { mine = true; }
             if (!mine)
             {
-                _ = Win.MessageBoxW(0, "Bebrow is already running but does not answer. Close it in the Task Manager, then start it again.", "Bebrow", 0x30);
+                _ = Win.MessageBoxW(0, "BeBrow is already running but does not answer. Close it in the Task Manager, then start it again.", "BeBrow", 0x30);
                 return 1;
             }
         }
@@ -93,12 +93,12 @@ static unsafe class Program
         return 0;
     }
 
-    /// <summary>“Bebrow.exe --mcp” is started by an AI app and hands its steps to the Bebrow that is running. It shows nothing and
+    /// <summary>“Bebrow.exe --mcp” is started by an AI app and hands its steps to the BeBrow that is running. It shows nothing and
     /// keeps nothing.</summary>
     static int Bridge()
     {
         var bridge = new Connecting.Bridge(Console.OpenStandardInput(), Console.OpenStandardOutput(), Built.Text("connect/server/tools.json"), Browser.Version, Connections.Enter);
-        // A removal asks every Bebrow to close, this one too. A new version leaves it alone: see Running.InTheWay.
+        // A removal asks every BeBrow to close, this one too. A new version leaves it alone: see Running.InTheWay.
         _listener = Install.Footprint.Passing;
         Listen();
         Task.Run(bridge.Run).ContinueWith(_ => Environment.Exit(0), TaskScheduler.Default);
@@ -135,7 +135,7 @@ static unsafe class Program
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { }
     }
 
-    /// <summary>Starts Bebrow anew once this one has ended.</summary>
+    /// <summary>Starts BeBrow anew once this one has ended.</summary>
     public static void RestartAfterExit()
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
@@ -145,14 +145,14 @@ static unsafe class Program
         Process.Start(start);
     }
 
-    /// <summary>Errors go to a file beside the data, never anywhere else. Bebrow keeps running if it can.</summary>
+    /// <summary>Errors go to a file beside the data, never anywhere else. BeBrow keeps running if it can.</summary>
     public static void Log(Exception e)
     {
         try
         {
             var path = Path.Combine(_folder, "error.txt");
             if (File.Exists(path) && new FileInfo(path).Length > 200_000) File.Delete(path);
-            File.AppendAllText(path, $"{DateTime.Now:s} Bebrow {Browser.Version}\r\n{e}\r\n\r\n");
+            File.AppendAllText(path, $"{DateTime.Now:s} BeBrow {Browser.Version}\r\n{e}\r\n\r\n");
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
         Errors.Add(e);
@@ -161,11 +161,11 @@ static unsafe class Program
     /// <summary>What went wrong since the start, for the tests.</summary>
     public static List<Exception> Errors { get; } = [];
 
-    // -- one Bebrow at a time ---------------------------------------------------------------------------------------------
+    // -- one BeBrow at a time ---------------------------------------------------------------------------------------------
 
     static string ListenerOf(string folder) => "BebrowListener-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folder.ToUpperInvariant())))[..20];
 
-    /// <summary>Does a Bebrow use this data folder now?</summary>
+    /// <summary>Does a BeBrow use this data folder now?</summary>
     public static bool IsRunning(string folder) => Win.FindWindowExW(-3, 0, ListenerOf(Path.GetFullPath(folder)), null) != 0;
 
     static bool Tell(string text)

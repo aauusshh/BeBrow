@@ -21,7 +21,7 @@ static class BringOver
         if (all.Count == 0)
         {
             d.Text("No other browser found", Font.LargeStrong, 0);
-            d.Text("Bebrow looks for Chrome, Edge, Firefox, Brave, Opera, Vivaldi and Chromium. Bookmarks also come from a file that any browser can export.");
+            d.Text("BeBrow looks for Chrome, Edge, Firefox, Brave, Opera, Vivaldi and Chromium. Bookmarks also come from a file that any browser can export.");
         }
         else
         {
@@ -35,7 +35,7 @@ static class BringOver
             d.Put(new CheckBox("Bookmarks", true, on => { marks = on; Can(); }), 18);
             show = d.Put(new CheckBox("Show them in a bar under the address", true, on => bar = on), 6);
             d.Put(new CheckBox("History of the last 90 days", true, on => { history = on; Can(); }), 6);
-            d.Text("Nothing changes there. Passwords and cookies stay where they are, and Bebrow does not look at them.", soft: true, above: 14);
+            d.Text("Nothing changes there. Passwords and cookies stay where they are, and BeBrow does not look at them.", soft: true, above: 14);
             d.Button("Cancel", d.Close);
             go = d.Button("Bring over", () => { d.Close(); Go(w, from, marks, history, bar, done); }, true);
         }

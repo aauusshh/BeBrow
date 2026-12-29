@@ -6,7 +6,7 @@ namespace Bebrow;
 /// <summary>The browser window: puts the parts together and carries out what people ask for.</summary>
 sealed unsafe partial class MainWindow : Surface
 {
-    const string Name = "Bebrow";
+    const string Name = "BeBrow";
     public Browser Browser { get; }
     public bool Private { get; }
     /// <summary>The address of the site that has this window for itself. Empty for a window with tabs.</summary>
@@ -17,7 +17,7 @@ sealed unsafe partial class MainWindow : Surface
     public Tab? Current { get; private set; }
     public List<(int At, JsonMap Data)> Closed { get; } = [];
     public bool Active { get; private set; }
-    /// <summary>For how long another program has been in use. Bebrow's own menus and boxes do not count.</summary>
+    /// <summary>For how long another program has been in use. BeBrow's own menus and boxes do not count.</summary>
     public double AwaySeconds => Active || Lit || _leftAt == 0 ? 0 : Clock.Now - _leftAt;
     internal double _leftAt;
     /// <summary>Looks active: this window or a panel of it has the keyboard.</summary>
@@ -305,7 +305,7 @@ sealed unsafe partial class MainWindow : Surface
         Trace.Mark("first picture");
     }
 
-    // -- the window itself: a title bar of Bebrow's own that behaves like Windows' ----------------------------------------------
+    // -- the window itself: a title bar of BeBrow's own that behaves like Windows' ----------------------------------------------
 
     protected override nint On(uint m, nuint w, nint l)
     {

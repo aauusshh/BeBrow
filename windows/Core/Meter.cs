@@ -36,7 +36,7 @@ public sealed class Meter(IProcessReader reader, Func<double> clock)
 {
     readonly Dictionary<int, (double Seconds, double At)> _before = [];
 
-    /// <param name="own">Bebrow's own process.</param>
+    /// <param name="own">BeBrow's own process.</param>
     /// <param name="others">Every other process of the browser.</param>
     /// <param name="pages">Which of them belong to tabs.</param>
     public Snapshot Sample(int own, IEnumerable<int> others, IReadOnlyList<PageProcess> pages)

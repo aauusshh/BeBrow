@@ -3,7 +3,7 @@ using Bebrow.Kit;
 namespace Bebrow;
 
 /// <summary>One tab in the strip. Under its title runs a thin line, as long as its share of memory. That line and the
-/// figure beside the title are the one thing about Bebrow meant to be remembered; the rest stays plain.</summary>
+/// figure beside the title are the one thing about BeBrow meant to be remembered; the rest stays plain.</summary>
 sealed class TabElement : Element
 {
     readonly Strip _strip;

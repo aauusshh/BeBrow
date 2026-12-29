@@ -32,7 +32,7 @@ sealed class Icons(Browser b)
         foreach (var w in b.EachWindow) w.Marks.Redraw();
     }
 
-    /// <summary>For Bebrow's own pages.</summary>
+    /// <summary>For BeBrow's own pages.</summary>
     public JsonMap Data(IEnumerable<string> hosts)
     {
         var all = new JsonMap();

@@ -1,6 +1,6 @@
 // Reads the page aloud with a voice of this computer: from the selected text on, or from the start of the article. The part
 // being read is marked. The answer comes at the end: "end", "stopped", or "voice" when this computer has none.
-// Bebrow steers with the event KEY-aloud: pause, stop, next, back.
+// BeBrow steers with the event KEY-aloud: pause, stop, next, back.
 new Promise((done) => {
   const talk = speechSynthesis;
   const blocks = "p,li,h1,h2,h3,h4,h5,h6,blockquote,figcaption,dd,dt,td,th,caption,pre,summary";

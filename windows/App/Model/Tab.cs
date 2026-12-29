@@ -171,7 +171,7 @@ sealed class Tab
             Making = false;
             if (p is null)
             {
-                if (!_gone) Show(new("engine", "This page could not be opened", "The WebView2 Runtime did not make a page. Try again, or restart Bebrow.", "", Url));
+                if (!_gone) Show(new("engine", "This page could not be opened", "The WebView2 Runtime did not make a page. Try again, or restart BeBrow.", "", Url));
                 return;
             }
             if (_gone) { p.Dispose(); return; }
@@ -273,7 +273,7 @@ sealed class Tab
         SetScripts(p, Url);
         var went = p.Go(Url);
         Trace.Mark("page told to go");
-        if (!went) Show(new("load", "This is not an address Bebrow can open", Address.Display(Url), "", Url));
+        if (!went) Show(new("load", "This is not an address BeBrow can open", Address.Display(Url), "", Url));
     }
 
     public void Load(string url, bool typedWithoutScheme = false)
@@ -385,7 +385,7 @@ sealed class Tab
         Jump(to);
     }
 
-    /// <summary>To a page the engine does not know. Its own list starts anew there, and Bebrow's lists go around it.</summary>
+    /// <summary>To a page the engine does not know. Its own list starts anew there, and BeBrow's lists go around it.</summary>
     void Jump(Stop to)
     {
         ClearProblem();
@@ -608,7 +608,7 @@ sealed class Tab
 
     // -- sleeping -------------------------------------------------------------------------------------------------------------
 
-    // For pages with scripts turned off, where Bebrow's own does not run either.
+    // For pages with scripts turned off, where BeBrow's own does not run either.
     const string Plain = "(()=>({form:[...document.querySelectorAll('textarea,input:not([type=hidden]):not([type=search]):not([type=password])')].some(e=>e.type==='checkbox'||e.type==='radio'?e.checked!==e.defaultChecked:e.value!==e.defaultValue&&e.value.trim()!==''),x:scrollX,y:scrollY}))()";
 
     /// <summary>Asks the page and its frames about unsaved text and calls, then says whether it may sleep.</summary>
@@ -839,7 +839,7 @@ sealed class Tab
             if (program.Length == 0 && !RefuseGuest("opening another program") && Visible) Window.NoProgramFor(Address.Split(url).Scheme);
             return true; // OtherProgram asks
         }
-        if (url.StartsWith("bebrow:", StringComparison.Ordinal) && !own && !Internal) return false; // no web page may open Bebrow's own pages
+        if (url.StartsWith("bebrow:", StringComparison.Ordinal) && !own && !Internal) return false; // no web page may open BeBrow's own pages
         if (Page is not { } p) return false;
         if (SetScripts(p, url) && !form && !own)
         {
@@ -891,7 +891,7 @@ sealed class Tab
         if (Page is not { } p) return;
         if (_goingTo is not null)
         {
-            // Only this page stays in the engine's list; the rest of the trail is Bebrow's.
+            // Only this page stays in the engine's list; the rest of the trail is BeBrow's.
             p.Command("Page.resetNavigationHistory", "{}", _ => { _goingTo = null; ReadHistory(); });
         }
         if (_becameFile)
@@ -960,7 +960,7 @@ sealed class Tab
                 _ => "Someone may be intercepting the connection, or the site's certificate is out of date.",
             };
             if (_raised.Length > 0 && url.StartsWith(_raised, StringComparison.Ordinal)) { _raised = ""; Explain(url); return; } // it was never offered as an encrypted site
-            Show(new("certificate", "The connection to this site is not safe", $"{host} could not prove that it is the real site, so Bebrow did not open it. {reason}", Words(e.Status), url));
+            Show(new("certificate", "The connection to this site is not safe", $"{host} could not prove that it is the real site, so BeBrow did not open it. {reason}", Words(e.Status), url));
             return;
         }
         if (_raised.Length > 0 && url.StartsWith(_raised, StringComparison.Ordinal) && (int)e.Status is not (11 or 13)) { _raised = ""; Explain(url); return; }

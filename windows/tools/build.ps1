@@ -1,5 +1,5 @@
 <#
-  Builds BebrowSetup.exe for every kind of Windows computer, on Windows with the ordinary tools:
+  Builds BeBrowSetup.exe for every kind of Windows computer, on Windows with the ordinary tools:
   the .NET 10 SDK and the C++ build tools of Visual Studio.
 
       pwsh windows/tools/build.ps1 [-Arch x64,arm64,x86] [-Out build] [-Version 0.2.0] [-NoUpdates]
@@ -19,7 +19,7 @@ function Publish($project, $rid, $to, $more = @()) {
   if ($LASTEXITCODE) { throw "$project did not build for $rid" }
 }
 
-# The filter lists that come with Bebrow, compiled once here instead of on every computer.
+# The filter lists that come with BeBrow, compiled once here instead of on every computer.
 dotnet run --project "$win\tools\Lists" -c Release -- "$root\qt\bebrow\data" "$z\all\lists"
 if ($LASTEXITCODE) { throw 'the filter lists did not compile' }
 Copy-Item "$root\LICENSE" "$z\all\LICENSE.txt"
@@ -32,13 +32,13 @@ foreach ($a in $Arch) {
   $t = "$Out\$a"
   Publish 'App' "win-$a" $t; Publish 'Remove' "win-$a" $t
   New-Item -ItemType Directory "$z\$a" | Out-Null
-  Copy-Item "$t\Bebrow.exe", "$t\Remove Bebrow completely.exe" "$z\$a"
+  Copy-Item "$t\Bebrow.exe", "$t\Remove BeBrow completely.exe" "$z\$a"
 }
 if (Test-Path "$Out\payload.zip") { Remove-Item "$Out\payload.zip" }
 Compress-Archive "$z\*" "$Out\payload.zip" -CompressionLevel Optimal
 # A 32-bit program starts on every Windows, on ARM too, and brings the right files for the computer it runs on.
 $setup = if ($Arch -contains 'x86') { 'x86' } else { $Arch[0] }
 Publish 'Setup' "win-$setup" "$Out\setup" @("-p:Payload=$Out\payload.zip")
-Copy-Item "$Out\setup\BebrowSetup.exe" $Out
-Get-Item "$Out\BebrowSetup.exe", "$Out\payload.zip" | Format-Table Name, Length
-Get-FileHash "$Out\BebrowSetup.exe" | Format-List Algorithm, Hash
+Copy-Item "$Out\setup\BeBrowSetup.exe" $Out
+Get-Item "$Out\BeBrowSetup.exe", "$Out\payload.zip" | Format-Table Name, Length
+Get-FileHash "$Out\BeBrowSetup.exe" | Format-List Algorithm, Hash

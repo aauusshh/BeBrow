@@ -1,5 +1,5 @@
 """Several people, or work and home, each with tabs, cookies, history, bookmarks and settings of their own. A profile is a
-data folder of its own, used by a Bebrow of its own, so nothing can get from one to the other."""
+data folder of its own, used by a BeBrow of its own, so nothing can get from one to the other."""
 
 from __future__ import annotations
 

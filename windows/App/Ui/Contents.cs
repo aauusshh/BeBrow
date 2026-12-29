@@ -2,7 +2,7 @@ using Bebrow.Kit;
 
 namespace Bebrow;
 
-/// <summary>What a new tab shows: sites visited often, and what the tabs cost. Drawn by Bebrow itself, so a new tab
+/// <summary>What a new tab shows: sites visited often, and what the tabs cost. Drawn by BeBrow itself, so a new tab
 /// needs no page and appears at once.</summary>
 sealed class NewTabPage : Element
 {
@@ -73,7 +73,7 @@ sealed class NewTabPage : Element
         var open = b.Tabs.Count(t => !t.Blank);
         var asleep = b.Tabs.Count(t => !t.Blank && !t.Awake);
         var total = b.Manager.Snapshot.Total;
-        _cost.Name = total == 0 ? "" : $"{(open == 0 ? "No other tabs open" : $"{open} {(open == 1 ? "tab" : "tabs")} open{(asleep > 0 ? $", {asleep} asleep" : "")}")}. Bebrow uses {Address.Bytes(total)} in all" +
+        _cost.Name = total == 0 ? "" : $"{(open == 0 ? "No other tabs open" : $"{open} {(open == 1 ? "tab" : "tabs")} open{(asleep > 0 ? $", {asleep} asleep" : "")}")}. BeBrow uses {Address.Bytes(total)} in all" +
             (b.Manager.GivenBack is > 0 and var back ? $"; sleeping tabs gave back about {Address.Bytes(back)}." : ".");
         if (Surface is { } s && !Box.Empty) { Place(s.Canvas, Box); Redraw(); }
     }
@@ -119,7 +119,7 @@ sealed class NewTabPage : Element
     public override void Paint(Canvas c, Palette p) => c.Fill(Box, p.Page);
 }
 
-/// <summary>On the very first start: bring Bebrow to the taskbar, make it the default browser. Shown once.</summary>
+/// <summary>On the very first start: bring BeBrow to the taskbar, make it the default browser. Shown once.</summary>
 sealed class Welcome : Element
 {
     readonly MainWindow _w;
@@ -133,7 +133,7 @@ sealed class Welcome : Element
         Role = Role.Group;
         Name = "First start";
         _logo = Add(new Logo());
-        _title = Add(new Label("Bebrow is ready", Font.Title));
+        _title = Add(new Label("BeBrow is ready", Font.Title));
         _text = Add(new Label("", soft: true) { Wrap = true });
         var n = Settings.FitsHere;
         _live = Add(new Label($"Open as many tabs as you like. The number here is how many stay in memory at once, and the others sleep until you open them. {n} fits the {Settings.InstalledGigabytes} GB of this computer.") { Wrap = true });

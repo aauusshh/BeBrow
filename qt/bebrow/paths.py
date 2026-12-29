@@ -1,4 +1,4 @@
-"""Where Bebrow keeps its files, and safe ways to write them."""
+"""Where BeBrow keeps its files, and safe ways to write them."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the logo and writes every file that needs it. Run it after a change here. Needs PySide6.
 
-A letter b, made of the two things Bebrow shows on a tab: the bar for what it costs, and the moon for a tab asleep.
+A letter b, made of the two things BeBrow shows on a tab: the bar for what it costs, and the moon for a tab asleep.
 
 Small sizes have shapes of their own. A shape that is only made smaller falls between the pixels and looks blurred.
 """
