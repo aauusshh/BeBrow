@@ -197,6 +197,10 @@ Version 0.4 asks the engine for less half a minute after a page has loaded: what
 
 The page that plays music also counted the longest gap between two pictures of an animation while the memory went back: 21 thousandths of a second, against 18 without. Seven switches of the engine were tried on top, and none of them helped enough to be worth its side effects.
 
+### The sidebar, new in 1.1
+
+One run on 29 December 2026, with one small made-up page in the tab in front. BeBrow with all its processes took 134 MB with the sidebar closed, 159 MB with a second small page open in its panel, and 134 MB again once that page slept. A real site takes there what it takes in a tab.
+
 ## Where BeBrow loses
 
 - **What a heavy page reserves**, such as Spotify's: 385 MB, against 316 MB in Brave. What it takes in Task Manager is lower than in Brave since 0.4, see [above](#front).

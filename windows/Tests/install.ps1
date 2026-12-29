@@ -136,17 +136,21 @@ if len(sys.argv) > 2:
     d.commit()
 print(d.execute("select url, title, folder from bookmarks").fetchall(), [r[0] for r in d.execute("select url from history order by url")])
 '@
+$LetIn = '[{"key":"test-app","name":"Some app","maker":"Nobody","trust":"read","sites":["a.example"]}]'
 function Stock {
   # On a slow line the page is not there yet when Browse closes BeBrow, and then it is not in the history either.
   foreach ($again in 1..3) { if ((python $Library "$Data\library.db") -match 'example.com') { break }; Browse }
   python $Library "$Data\library.db" add | Out-Null
-  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; $s.theme = 'dark'; $s.live_tab_limit = 9; if ($s.PSObject.Properties['live_tabs']) { $s.live_tabs = 'number' }; $s | ConvertTo-Json -Depth 9 | Set-Content "$Data\settings.json"
+  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; $s.theme = 'dark'; $s.live_tab_limit = 9; if ($s.PSObject.Properties['live_tabs']) { $s.live_tabs = 'number' }
+  # An app that was let in stays let in.
+  $s | Add-Member -Force connect_on $true; $s | Add-Member -Force connect_apps $LetIn; $s | ConvertTo-Json -Depth 9 | Set-Content "$Data\settings.json"
   $had = python $Library "$Data\library.db"; Check ($had -match 'Keep me' -and $had -match 'example.com') "before: $had"
   $had
 }
 function Same-Stock($had) {
   $has = python $Library "$Data\library.db"; Check ($has -eq $had) "bookmarks and history: $has"
   $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; Check ($s.theme -eq 'dark' -and $s.live_tab_limit -eq 9 -and $s.live_tabs -eq 'number') "settings: $($s.theme), $($s.live_tab_limit), $($s.live_tabs)"
+  $a = $s.connect_apps | ConvertFrom-Json; Check ($s.connect_on -eq $true -and $a[0].key -eq 'test-app' -and $a[0].trust -eq 'read' -and $a[0].sites -contains 'a.example') "connected apps: $($s.connect_on), $($s.connect_apps)"
 }
 
 <# The other side of an update: a key made for this test, the signed description, and a server. The installed BeBrow gets the key. #>
