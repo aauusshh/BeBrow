@@ -108,19 +108,21 @@ sealed unsafe partial class MainWindow
         Toast.Say("Kept under “Read later”", "Undo", () => { lib.RemoveBookmark(url); Browser.MarksChanged(); });
     }
 
+    /// <summary>Opens a page that was kept. It leaves the list, and one press keeps it there.</summary>
+    public void OpenLater(Entry e)
+    {
+        OpenUrl(e.Url, Current is not { Blank: true });
+        if (!Browser.Library.RemoveBookmark(e.Url)) return;
+        Browser.MarksChanged();
+        Toast.Say("Taken off the list", "Keep it", () => { Browser.Library.AddBookmark(e.Url, e.Title, LaterFolder); Browser.MarksChanged(); }, 8);
+    }
+
     List<Item> LaterItems()
     {
         var all = Browser.Library.BookmarksInOrder().Where(e => e.Folder == LaterFolder).Reverse().Take(20).ToList();
         var items = new List<Item>();
         if (Current is { Web: true } t) { items.Add(new("Keep this page for later", () => ReadLater(t.Url, t.Label), "Ctrl+Shift+E")); items.Add(Item.Separator); }
-        items.AddRange(all.Select(e => new Item(Short(e.Title, 60), () =>
-        {
-            OpenUrl(e.Url, Current is not { Blank: true });
-            // Read is read. A way back stays for a moment.
-            Browser.Library.RemoveBookmark(e.Url);
-            Browser.MarksChanged();
-            Toast.Say("Taken off the list", "Keep it", () => { Browser.Library.AddBookmark(e.Url, e.Title, LaterFolder); Browser.MarksChanged(); }, 8);
-        }) { Icon = "globe", Picture = Browser.Icons.Of(e.Url) }));
+        items.AddRange(all.Select(e => new Item(Short(e.Title, 60), () => OpenLater(e)) { Icon = "globe", Picture = Browser.Icons.Of(e.Url) }));
         if (all.Count == 0) items.Add(new("Nothing kept for later") { Enabled = false });
         return items;
     }

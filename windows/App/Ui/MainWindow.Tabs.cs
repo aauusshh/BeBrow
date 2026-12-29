@@ -153,7 +153,7 @@ sealed unsafe partial class MainWindow
         Redraw(_bar.Box);
     }
 
-    public void HistoryChanged(Tab t) { if (t == Current) SyncButtons(); }
+    public void HistoryChanged(Tab t) { if (t == Current) SyncButtons(); else if (t.InSide) TabChanged(t); }
 
     readonly HashSet<Tab> _changed = [];
     public void TabChanged(Tab t)
@@ -165,6 +165,7 @@ sealed unsafe partial class MainWindow
             _changed.Clear();
             if (Hwnd == 0 || _closing) return;
             if (Current is not null && all.Contains(Current)) Sync(); else Strip.Update();
+            if (all.Any(x => x.InSide)) Sidebar.Refresh();
         });
         _changed.Add(t);
     }
@@ -173,24 +174,26 @@ sealed unsafe partial class MainWindow
     {
         // The new tab page gives way as soon as there is an address.
         if (t == Current && NewPage.Visible != t.Blank) ShowCurrent();
-        if (t == Current) TabChanged(t);
+        if (t == Current || t.InSide) TabChanged(t);
         Browser.SaveSoon();
     }
 
     public void ViewChanged(Tab t)
     {
-        if (t == Current) ShowCurrent();
+        if (t.InSide) Sidebar.ViewChanged(t);
+        else if (t == Current) ShowCurrent();
         else if (t == Beside) { t.ShowPage(); Redraw(); }
     }
 
     public void PageMade(Tab t)
     {
         if (t.Page is not { } p) return;
-        if (t == Current)
+        if (t.InSide) Sidebar.PageMade(t);
+        else if (t == Current)
         {
             p.Place(Half(t));
             t.ShowPage();
-            if (Active && !Address.Box.HasFocus && Panel is null && Finder is null) p.Focus();
+            if (Active && !Address.Box.HasFocus && !Sidebar.HasKeys && Panel is null && Finder is null) p.Focus();
         }
         else if (t == Beside) { p.Place(Half(t)); t.ShowPage(); }
         else { p.Place(Area); p.Visible = false; }
@@ -205,7 +208,7 @@ sealed unsafe partial class MainWindow
 
     public void GoToTab(Tab t)
     {
-        t.Window.ShowTab(t);
+        if (t.InSide) t.Window.Sidebar.ShowTab(t); else t.Window.ShowTab(t);
         if (t.Window != this) t.Window.Raise();
     }
 
@@ -298,6 +301,7 @@ sealed unsafe partial class MainWindow
 
     public void CloseTab(Tab t)
     {
+        if (t.InSide) { Sidebar.Closed(t); return; }
         if (!Tabs.Contains(t)) return;
         if (_unsent == t) { _unsent = null; Info.Hide(); }
         var i = Tabs.IndexOf(t);
@@ -447,6 +451,7 @@ sealed unsafe partial class MainWindow
     public void PageGotFocus(Tab t)
     {
         if (t == Beside) OtherHalf(t);
+        Sidebar.HasKeys = t.InSide;
         if (FocusElement is not null && FocusElement is not TextBox) Focus(null, false);
         CloseFlyout();
         Menu.Open?.CloseAll();
@@ -458,10 +463,19 @@ sealed unsafe partial class MainWindow
         var stops = Stops();
         if (stops.Count == 0) return;
         Win.SetFocus(Hwnd);
-        Focus(back ? stops[^1] : stops[0]);
+        // After the page comes the sidebar, and then the window from its beginning.
+        Focus(back ? stops.LastOrDefault(e => !Sidebar.Has(e)) ?? stops[^1] : stops.Find(Sidebar.Has) ?? stops[0]);
     }
 
-    protected override bool LeaveByTab(bool back)
+    protected override bool LeaveByTab(bool back) => !(FocusElement is { } at && Sidebar.Has(at) || back && Stops().Exists(Sidebar.Has)) && IntoPage(back);
+
+    protected override bool Crosses(Element to, bool back)
+    {
+        if (Sidebar.Step(back)) return true;
+        return FocusElement is { } from && Sidebar.Has(from) != Sidebar.Has(to) && Sidebar.Has(from) == back && IntoPage(back);
+    }
+
+    bool IntoPage(bool back)
     {
         if (Current is not { Problem: null, Page: { Gone: false } p } || NewPage.Visible) return false;
         Focus(null, false);
@@ -564,6 +578,7 @@ sealed unsafe partial class MainWindow
         t.Loading = false;
         Later.Run(() =>
         {
+            if (t.InSide) { Sidebar.Closed(t); return; }
             if (!Tabs.Contains(t)) return;
             if (Tabs.Count == 1) NewTab();
             var url = t.Url;
@@ -578,9 +593,9 @@ sealed unsafe partial class MainWindow
     {
         if (_closing) return;
         if (Browser.Expected) { _mayClose = false; return; }
-        if (!_mayClose && Tabs.Any(t => t.Page is not null && t.Level == Level.Live))
+        if (!_mayClose && Everything.Any(t => t.Page is not null && t.Level == Level.Live))
         {
-            LookForUnsent(Tabs, () => { _mayClose = true; AskCloseWindow(); });
+            LookForUnsent(Everything, () => { _mayClose = true; AskCloseWindow(); });
             return;
         }
         _mayClose = false;
@@ -636,6 +651,7 @@ sealed unsafe partial class MainWindow
         Finder?.Close();
         CloseFlyout();
         if (Hwnd != 0) Win.ShowWindow(Hwnd, 0);
+        Sidebar.Dispose();
         foreach (var t in Tabs.ToArray()) t.Dispose();
         Tabs.Clear();
         Current = null;

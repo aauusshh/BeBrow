@@ -39,6 +39,7 @@ sealed unsafe partial class MainWindow : Surface
     public StatusLine Status { get; }
     public NewTabPage NewPage { get; }
     public Notice Notice { get; }
+    public Sidebar Sidebar { get; }
     public FindBar? Finder { get; private set; }
     public Flyout? Panel { get; private set; }
     readonly IconButton _back, _forward, _reload, _down, _menu, _extensions;
@@ -82,6 +83,8 @@ sealed unsafe partial class MainWindow : Surface
         _min = Root.Add(new CaptionButton(0, "Minimise", () => Win.ShowWindow(Hwnd, 6)));
         _max = Root.Add(new CaptionButton(1, "Maximise", ToggleMaximised));
         _close = Root.Add(new CaptionButton(2, "Close", () => Win.PostMessageW(Hwnd, 0x10, 0, 0)));
+        Sidebar = new(this);
+        Sidebar.Join(Root);
         Toast = new(this);
         Status = new(this);
         _start = Placed(place);
@@ -203,18 +206,22 @@ sealed unsafe partial class MainWindow : Surface
             Strip.Place();
             if (side && !alone) Strip.NewButton.Box = Rect.At(S(8), y + S(8), S(32), S(32));
         }
-        var guest = Guests.Visible && bars ? Guests.Wants(c, width - left) : 0;
-        Guests.Place(c, guest > 0 ? Rect.At(left, y, width - left, guest) : default);
+        _tabsEnd = left;
+        var room = Sidebar.Place(c, new(left, bars && !side ? y + 1 : y, width, height), bars);
+        left = room.Left;
+        var wide = room.Width;
+        var guest = Guests.Visible && bars ? Guests.Wants(c, wide) : 0;
+        Guests.Place(c, guest > 0 ? Rect.At(left, y, wide, guest) : default);
         y += guest;
-        var info = Info.Visible && bars ? Info.Wants(c, width - left) : 0;
-        Info.Place(c, info > 0 ? Rect.At(left, y, width - left, info) : default);
+        var info = Info.Visible && bars ? Info.Wants(c, wide) : 0;
+        Info.Place(c, info > 0 ? Rect.At(left, y, wide, info) : default);
         y += info;
         void PlaceMarks()
         {
             Marks.Place(c, Marks.Visible ? Rect.At(0, y, width, S(BookmarkBar.High)) : default);
             y += Marks.Box.Height;
         }
-        Area = new(left, bars && !side ? y + 1 : y, width, height);
+        Area = new(left, bars && !side ? y + 1 : y, room.Right, height);
         NewPage.Place(c, NewPage.Visible ? Area : default);
         Notice.Place(c, Notice.Visible && Current is { } shown ? Half(shown) : default);
         _divider.Visible = Beside is not null;
@@ -253,8 +260,11 @@ sealed unsafe partial class MainWindow : Surface
         else Address.Place(Canvas, new(x + S(4), y, end - S(6), y + h));
     }
 
+    int _tabsEnd; // where the tabs down the side end
+
     void PlacePage()
     {
+        Sidebar.PlacePage();
         if (Current?.Page is { Gone: false } p && !NewPage.Visible && !Notice.Visible) p.Place(Half(Current));
         if (Beside is { Page: { Gone: false } q } b) q.Place(Half(b));
     }
@@ -278,19 +288,23 @@ sealed unsafe partial class MainWindow : Surface
         Canvas.Fill(side ? new(0, 0, c.Right, r.Bottom) : r, side ? Look.Frame : Look.Surface);
         if (side)
         {
-            if (Area.Left > 0) DrawSide();
+            if (_tabsEnd > 0) DrawSide();
         }
         void DrawSide()
         {
-            var strip = new Rect(0, r.Bottom, Area.Left, c.Bottom);
+            var strip = new Rect(0, r.Bottom, _tabsEnd, c.Bottom);
             Canvas.Fill(strip, Look.Frame);
-            Canvas.Fill(new(Area.Left - 1, r.Bottom, Area.Left, c.Bottom), Look.Line);
+            Canvas.Fill(new(_tabsEnd - 1, r.Bottom, _tabsEnd, c.Bottom), Look.Line);
             var total = Browser.Manager.Snapshot.Total;
-            if (total > 0 && Strip.ShowCost) Canvas.Text("Tabs", new(S(48), r.Bottom + S(8), Area.Left - S(16), r.Bottom + S(40)), Font.Small, Look.Soft, Align.Right);
+            if (total > 0 && Strip.ShowCost) Canvas.Text("Tabs", new(S(48), r.Bottom + S(8), _tabsEnd - S(16), r.Bottom + S(40)), Font.Small, Look.Soft, Align.Right);
         }
         Root.PaintAll(Canvas, Look);
         var under = Info.Visible ? Info.Box.Bottom : Guests.Visible ? Guests.Box.Bottom : r.Bottom;
-        if (!side) Canvas.Fill(new(0, under, c.Right, under + 1), Look.Line);
+        if (!side)
+        {
+            Canvas.Fill(new(0, r.Bottom, c.Right, r.Bottom + 1), Look.Line);
+            Canvas.Fill(new(Area.Left, under, Area.Right, under + 1), Look.Line);
+        }
         else Canvas.Fill(new(0, r.Bottom - 1, c.Right, r.Bottom), Look.Line);
         if (Current is { Page: null, Blank: false, Problem: null } || (Current?.Page is not null && !NewPage.Visible && !Notice.Visible)) Canvas.Fill(Half(Current), Look.Page);
         DrawSplit();
@@ -328,7 +342,7 @@ sealed unsafe partial class MainWindow : Surface
             case 0x0006: // WM_ACTIVATE
                 Active = (w & 0xFFFF) != 0;
                 _leftAt = Active ? 0 : Clock.Now;
-                if (Active) foreach (var t in Tabs.ToArray()) t.BackAgain();
+                if (Active) foreach (var t in Everything) t.BackAgain();
                 if (Active) Browser.Windows.Sort((a, b) => (b == this).CompareTo(a == this));
                 else { Status.Hide(); HideTip(); }
                 if (!Active && l != 0 && Win.GetWindow(l, 4) == Hwnd) Win.DefWindowProcW(Hwnd, 0x0086, 1, -1); // a panel of its own
@@ -338,7 +352,7 @@ sealed unsafe partial class MainWindow : Surface
             case 0x0018 when w == 0: break;
             case 0x0005 when Minimised != (w == 1): // WM_SIZE: into the taskbar, or back
                 Minimised = w == 1;
-                foreach (var t in Tabs.ToArray()) if (t.Visible) t.ShowPage();
+                foreach (var t in Everything) if (t.Visible) t.ShowPage();
                 break;
             case 0x0024: // WM_GETMINMAXINFO
                 ((Win.MinMax*)l)->MinTrack = new() { X = S(420), Y = S(300) };
@@ -346,6 +360,7 @@ sealed unsafe partial class MainWindow : Surface
             case 0x0003: // WM_MOVE
                 Current?.Page?.Moved();
                 Beside?.Page?.Moved();
+                Sidebar.Shown?.Page?.Moved();
                 Follow();
                 return 0;
             case 0x001A or 0x0015: // WM_SETTINGCHANGE, WM_SYSCOLORCHANGE
@@ -513,7 +528,7 @@ sealed unsafe partial class MainWindow : Surface
         Look = look;
         ApplyLook();
         CloseFlyout();
-        foreach (var t in Tabs.ToArray()) t.Page?.Prepare(look.Page, Browser.Settings.On("smartscreen"), Browser.Settings.On("save_passwords"), Browser.Settings.On("save_addresses"));
+        foreach (var t in Everything) t.Page?.Prepare(look.Page, Browser.Settings.On("smartscreen"), Browser.Settings.On("save_passwords"), Browser.Settings.On("save_addresses"));
         Browser.Pages.LookChanged();
     }
 

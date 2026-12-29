@@ -140,6 +140,8 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 - **The files people download lie on a branch of their own**, `download`, with one commit that each version replaces. Links on the front page point there, and the project does not grow by 17 MB with every version. Mac packages are larger than the 100 MB that GitHub takes for one file, so they need a release.
 
+- **The sidebar's sites are tabs that are not in the strip.** So the ad blocker, the cost list, sleep, permissions and private windows work there without a second set of rules. Connected apps get neither a list of them nor the page: what a person hands to an app is always the tab in front. A site is listed under its host name, because a page's title can hold a name or the subject of a mail.
+
 ## Mac and Linux
 
 **They keep the Qt version.** WebView2 exists only on Windows. They get the new colours, icons, tab strip, toolbar and new tab page, the keyboard and screen reader support for tabs, and "Remove BeBrow completely".

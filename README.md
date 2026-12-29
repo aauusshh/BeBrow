@@ -172,6 +172,7 @@ These are the ones BeBrow comes with. **Settings > Keyboard** changes them.
 | `Ctrl++`, `Ctrl+-`, `Ctrl+0` | Zoom |
 | `Ctrl+D`, `Ctrl+Shift+D` | Bookmark this page, or all tabs in a folder |
 | `Ctrl+B`, `Ctrl+Shift+B` | Show bookmarks, show the bookmarks bar |
+| `Ctrl+Shift+K` | Open or close the panel of the sidebar (Windows) |
 | `Ctrl+H`, `Ctrl+J` | History, downloads |
 | `F9` | Reader view |
 | `Ctrl+Enter` | In the address field: adds `www.` and `.com` |

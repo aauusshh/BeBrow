@@ -2,6 +2,17 @@
 
 What changed, and what each round of testing found. Earlier versions: [qt/CHANGELOG.md](qt/CHANGELOG.md).
 
+## 1.1.0
+
+**A sidebar, on Windows**
+
+- A narrow strip of icons at the right edge holds your bookmarks, your Read later list, your history and the sites you put there. A press opens one in a panel beside the page, another press closes it. The edge of the panel can be dragged.
+- **+** in the strip adds the site you are on, or one whose address you type. A site opens in the panel itself, so a chat or music can stay beside what you read. The button with the arrow carries on in a tab, without loading the page again.
+- Icons can be dragged into another order. A right click has the rest: mute, sleep, name and address, take it out.
+- A site in the sidebar is treated like a tab. It counts in the list of costs, sleeps when you have not looked at it for a while, and the ad blocker and your answers to its questions apply. Nothing is loaded before you press an icon, and the three lists are drawn by BeBrow itself.
+- Connected AI apps do not see the pages in the sidebar, and their windows have none.
+- **Settings > General** hides it or puts it on the left. `Ctrl+Shift+K` opens and closes the panel.
+
 ## 1.0.0
 
 **AI apps can use BeBrow, on Windows**

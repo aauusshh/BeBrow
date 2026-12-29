@@ -7,7 +7,7 @@ sealed partial class MainWindow
     // -- connected apps ----------------------------------------------------------------------------------------------------------
 
     /// <summary>The app this window was opened for. Null for the person's own windows.</summary>
-    public Guest? Guest { get => _guestOf; set { _guestOf = value; if (Hwnd != 0) GuestChanged(); } }
+    public Guest? Guest { get => _guestOf; set { _guestOf = value; if (Hwnd == 0) return; Arrange(); GuestChanged(); } }
     Guest? _guestOf;
 
     /// <summary>Something about an app is different now: what it does, what it asks, or that it left.</summary>

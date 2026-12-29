@@ -297,7 +297,7 @@ sealed class Guest : IRoom
     public IReadOnlyList<ITab> Tabs { get { Sweep(); return _tabs; } }
     public ITab? Current { get { Sweep(); return _tabs.FirstOrDefault(t => t == _last) ?? _tabs.LastOrDefault(); } }
     GuestTab? _last;
-    public int Others { get { Sweep(); return B.Tabs.Count(t => !t.Private && !t.Blank && t.Guest != this); } }
+    public int Others { get { Sweep(); return B.Tabs.Count(t => !t.Private && !t.Blank && !t.InSide && t.Guest != this); } }
 
     /// <summary>The page belongs to this app now, also one that a page of its own opened.</summary>
     public GuestTab Adopt(Tab t)

@@ -351,9 +351,13 @@ public abstract unsafe class Surface
             if (LeaveByTab(back)) return true;
             at = back ? stops.Count - 1 : 0;
         }
+        if (Crosses(stops[at], back)) return true;
         Focus(stops[at]);
         return true;
     }
+
+    /// <summary>Something else, such as a page, lies between the element with the keyboard and the next one, and took the keyboard.</summary>
+    protected virtual bool Crosses(Element to, bool back) => false;
 
     /// <summary>The Tab key went past the last element. True when something else, such as the page, took the focus.</summary>
     protected virtual bool LeaveByTab(bool back) => false;

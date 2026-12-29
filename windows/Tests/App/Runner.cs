@@ -51,6 +51,7 @@ static class Runner
         UpdateTests.All();
         ConnectTests.All();
         LookTests.All();
+        SideTests.All();
         }
         var chosen = Tests.Where(t => only.Length == 0 || only.Any(o => t.Name.Contains(o, StringComparison.OrdinalIgnoreCase))).ToList();
         // For two machines side by side: --part=1/2 and --part=2/2.

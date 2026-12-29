@@ -35,6 +35,8 @@ sealed class Tab
     public Picture? Icon { get => _icon ?? (Private || Blank || Internal ? null : _b.Icons.Of(Url)); set => _icon = value; }
     Picture? _icon;
     public bool Pinned, Visible, Reader;
+    /// <summary>Its page is in the sidebar and not among the tabs.</summary>
+    public bool InSide;
     /// <summary>The group it belongs to in its window, if any.</summary>
     public TabGroup? Group;
     /// <summary>The tab that is shown beside this one, and how much of the width the left one of the two has.</summary>
@@ -240,8 +242,8 @@ sealed class Tab
         p.MenuAsked = m => Window.PageMenu(this, m);
         p.CloseAsked = () => Window.CloseTab(this);
         p.FullScreenChanged = () => Window.PageFullScreen(this, p.FullScreen);
-        p.KeyFirst = vk => Window.Shortcut(vk) || Window.PageKey(vk);
-        p.FocusLeaves = back => Window.FocusFromPage(back);
+        p.KeyFirst = vk => InSide ? Window.SideKey(this, vk) : Window.Shortcut(vk) || Window.PageKey(vk);
+        p.FocusLeaves = back => { if (InSide) Window.Sidebar.LeavePage(back); else Window.FocusFromPage(back); };
         p.GotFocus = () => Window.PageGotFocus(this);
         p.ZoomChanged = OnZoom;
         p.Found = (i, n) => Window.Found(this, i, n);
@@ -715,7 +717,7 @@ sealed class Tab
     /// page in front of a minimised window.</summary>
     public void ShowPage()
     {
-        var seen = Visible && !Away && !Blank && Problem is null;
+        var seen = Visible && !Away && !Blank && Problem is null && !Window.Covered(this);
         if (!seen) { if (_hiddenSince == 0) _hiddenSince = Clock.Now; }
         else
         {
@@ -815,7 +817,7 @@ sealed class Tab
     {
         if (_seen != address || address.Length == 0) return;
         _seen = "";
-        if (Problem is null) { var title = Title; _b.Later(() => _b.Library.AddVisit(address, title)); }
+        if (Problem is null) { var title = Title; _b.Later(() => { _b.Library.AddVisit(address, title); foreach (var w in _b.EachWindow) w.Sidebar.HistoryChanged(); }); }
     }
 
     /// <summary>The visit came to nothing and the page from before is still there, so the tab shows that one's address again.</summary>

@@ -82,6 +82,7 @@ function general() {
     row("Appearance", "", choice("theme", [["system", "Same as Windows"], ["light", "Light"], ["dark", "Dark"]].map(([a, b]) => [a, a === "system" && data.info.platform !== "windows" ? "Same as this computer" : b]))),
     row("Tabs", "", choice("tab_layout", [["top", "Along the top"], ["side", "Down the side"]])),
     check("bookmarks_bar", "Show bookmarks in a bar under the address", "Ctrl+Shift+B shows and hides it."),
+    has("sidebar") ? row("Sidebar", "Your sites and lists beside the page. The + in it adds a site.", el("div", { className: "pair" }, choice("sidebar", [["always", "Shown"], ["never", "Hidden"]]), choice("sidebar_side", [["right", "On the right"], ["left", "On the left"]]))) : null,
     row("When BeBrow starts", "", choice("startup", [["restore", "Bring back the tabs from last time"], ["new_tab", "Open a new tab"]])),
     row("Search with", "", choice("search_engine", data.engines, (v) => { ownRow.hidden = v !== "custom"; })),
     ownRow,

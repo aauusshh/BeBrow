@@ -111,6 +111,9 @@ sealed class Browser
             foreach (var w in EachWindow)
                 foreach (var t in w.Tabs.ToArray())
                     if (w.Tabs.Contains(t)) yield return t;
+            foreach (var w in EachWindow)
+                foreach (var t in w.Sidebar.Tabs.ToArray())
+                    if (w.Sidebar.Tabs.Contains(t)) yield return t;
         }
     }
 
@@ -400,7 +403,7 @@ sealed class Browser
         if (tries > 0 && Engine.Left > 0) { Kit.Later.After(100, () => StartAgain(tries - 1)); return; }
         ExtensionsMoved();
         Engine.Start(Settings, Extensions.Wanted);
-        foreach (var w in EachWindow) { if (w.Current is { } t) w.ShowTab(t); w.Toast.Say("The page engine stopped and was started again."); }
+        foreach (var w in EachWindow) { if (w.Current is { } t) w.ShowTab(t); w.Sidebar.Revive(); w.Toast.Say("The page engine stopped and was started again."); }
     }
 
     /// <summary>Counts the wishes from outside. Whoever asks something before closing looks at it again afterwards.</summary>

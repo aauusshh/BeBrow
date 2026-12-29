@@ -178,18 +178,18 @@ sealed class CostFlyout : Flyout
             {
                 var r = _list.Add(new Row(this, t) { Role = Role.ListItem, Focusable = true });
                 r.Clicked = () => { Close(); W.GoToTab(t); };
-                r.MenuAsked = at => W.TabMenu(t, at);
+                r.MenuAsked = at => { if (!t.InSide) W.TabMenu(t, at); else if (t.Window.Sidebar.For(t) is { } i) Menu.Show(W, t.Window.Sidebar.ItemMenu(i), at); };
             }
             if (focused is not null && _list.Kids.OfType<Row>().FirstOrDefault(r => r.Tab == focused) is { } again) Focus(again, ShowsFocus);
         }
         foreach (var r in _list.Kids.OfType<Row>())
         {
             var t = r.Tab!;
-            r.Left = t.Label;
+            r.Left = t.InSide ? $"{t.Label} (sidebar)" : t.Label;
             r.Memory = !t.Awake ? "asleep" : t.Cost.Memory > 0 ? Address.Bytes(t.Cost.Memory) : "";
             r.Cpu = t.Level == Level.Frozen ? "paused" : t.Awake && t.Cost.Cpu >= 1 ? $"CPU {t.Cost.Cpu:0}%" : "";
             r.Share = t.Awake ? t.Cost.Memory / (double)most * (t.Cost.Memory > 0 ? 1 : 0) : 0;
-            r.Name = $"{t.Label}, {r.Memory}{(r.Cpu.Length > 0 ? ", " + r.Cpu : "")}";
+            r.Name = $"{r.Left}, {r.Memory}{(r.Cpu.Length > 0 ? ", " + r.Cpu : "")}";
             r.Tip = W.Describe(t);
             r.Sleep!.Visible = t.Awake && !t.Visible;
         }
@@ -399,7 +399,7 @@ sealed class TabSearch : Flyout
     {
         var t = _box.Text.Trim();
         _list.Clear();
-        foreach (var tab in W.Browser.Tabs.Where(x => x.Private == W.Private && !x.Blank && (t.Length == 0 || x.Label.Contains(t, StringComparison.OrdinalIgnoreCase) || x.Url.Contains(t, StringComparison.OrdinalIgnoreCase))).OrderByDescending(x => x.LastActive))
+        foreach (var tab in W.Browser.Tabs.Where(x => x.Private == W.Private && !x.Blank && !x.InSide && (t.Length == 0 || x.Label.Contains(t, StringComparison.OrdinalIgnoreCase) || x.Url.Contains(t, StringComparison.OrdinalIgnoreCase))).OrderByDescending(x => x.LastActive))
         {
             var r = _list.Add(new Row { Tab = tab, Role = Role.ListItem, Name = tab.Label, Tip = "" });
             r.Clicked = () => Use(_list.Kids.IndexOf(r));

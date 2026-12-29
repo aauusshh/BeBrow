@@ -94,7 +94,7 @@ sealed class AddressField : Element
         if (!address || site is null) rows.Add(address ? new("globe", text, "", text, null) : new("search", text, $"Search with {b.Settings.SearchName}", text, null));
         if (Typed.Sum(text) is { Length: > 0 } sum) rows.Add(new("copy", $"= {sum}", "Copy the answer", "", null) { Copies = sum });
         var seen = new HashSet<string>();
-        foreach (var t in b.Tabs.Where(t => t != _w.Current && !t.Blank && t.Private == _w.Private))
+        foreach (var t in b.Tabs.Where(t => t != _w.Current && !t.Blank && !t.InSide && t.Private == _w.Private))
         {
             if (!t.Label.Contains(text, StringComparison.OrdinalIgnoreCase) && !t.Url.Contains(text, StringComparison.OrdinalIgnoreCase)) continue;
             seen.Add(t.Url);

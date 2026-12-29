@@ -70,8 +70,8 @@ sealed class NewTabPage : Element
         _note.Name = _w.Private
             ? "Pages you open here leave no history, cookies or passwords on this computer once the last private window is closed. Files you download stay. The sites you visit and your network can still see you."
             : _read == 0 ? "Sites you open often will be listed here. The list stays on this computer." : "";
-        var open = b.Tabs.Count(t => !t.Blank);
-        var asleep = b.Tabs.Count(t => !t.Blank && !t.Awake);
+        var open = b.Tabs.Count(t => !t.Blank && !t.InSide);
+        var asleep = b.Tabs.Count(t => !t.Blank && !t.InSide && !t.Awake);
         var total = b.Manager.Snapshot.Total;
         _cost.Name = total == 0 ? "" : $"{(open == 0 ? "No other tabs open" : $"{open} {(open == 1 ? "tab" : "tabs")} open{(asleep > 0 ? $", {asleep} asleep" : "")}")}. BeBrow uses {Address.Bytes(total)} in all" +
             (b.Manager.GivenBack is > 0 and var back ? $"; sleeping tabs gave back about {Address.Bytes(back)}." : ".");

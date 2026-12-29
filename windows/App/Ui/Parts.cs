@@ -294,7 +294,7 @@ sealed class FindBar : Floating
 
     public void Place()
     {
-        var a = _w.ToScreen(_w.Current is { } t ? _w.Half(t) : _w.Area);
+        var a = _w.ToScreen(_w.Sought is { InSide: true } ? _w.Sidebar.PageBox : _w.Current is { } t ? _w.Half(t) : _w.Area);
         ShowAt(a.Right - S(360) - S(18), a.Top + S(6), S(360), S(44), true);
     }
 

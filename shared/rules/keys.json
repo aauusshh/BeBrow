@@ -34,6 +34,7 @@
 ["read_later", "Keep this page for later", "Ctrl+Shift+E"],
 ["bookmarks", "Bookmarks", "Ctrl+B", "Ctrl+Shift+O"],
 ["bookmarks_bar", "Show or hide the bookmarks bar", "Ctrl+Shift+B"],
+["sidebar", "Open or close the panel of the sidebar", "Ctrl+Shift+K"],
 ["history", "History", "Ctrl+H"],
 ["downloads", "Downloads", "Ctrl+J"],
 ["split", "Two pages side by side", "Ctrl+\\"],

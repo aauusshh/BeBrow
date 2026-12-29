@@ -56,7 +56,7 @@ sealed unsafe partial class MainWindow
             "home" => OpenUrlHome,
             "reload" => () => t?.Reload(),
             "reload_all" => () => t?.Reload(true),
-            "find" => OpenFind,
+            "find" => () => OpenFind(),
             "find_next" => () => { if (Finder is null) OpenFind(); else FindText(Finder.Box.Text, false, false); },
             "find_previous" => () => { if (Finder is null) OpenFind(); else FindText(Finder.Box.Text, true, false); },
             "zoom_in" => () => Zoom(1),
@@ -68,6 +68,7 @@ sealed unsafe partial class MainWindow
             "read_later" when t is { Web: true } => () => ReadLater(t.Url, t.Label),
             "bookmarks" => () => OpenInternal("bookmarks"),
             "bookmarks_bar" => () => s["bookmarks_bar"] = !Marks.Wanted,
+            "sidebar" when Sidebar.Can => () => Sidebar.Toggle(),
             "history" => () => OpenInternal("history"),
             "downloads" => () => ToggleDownloads(),
             "split" => ToggleSplit,
@@ -134,11 +135,13 @@ sealed unsafe partial class MainWindow
         if (Guests.First is { } guest) places.Add(guest);
         if (Info.Visible) places.Add(Info.Kids.FirstOrDefault(k => k is TextButton));
         if (Current is { Blank: false, Problem: null }) places.Add(null); // the page
+        var side = Sidebar.Stop;
+        if (side is not null) places.Add(side);
         var on = FocusElement;
-        var now = Address.Box.HasFocus ? 0 : on is null ? places.IndexOf(null) : on is TabElement ? places.FindIndex(p => p is TabElement)
+        var now = Address.Box.HasFocus ? 0 : side is not null && (Sidebar.HasKeys || on is not null && Sidebar.Has(on)) ? places.Count - 1 : on is null ? places.IndexOf(null) : on is TabElement ? places.FindIndex(p => p is TabElement)
             : mark is not null && Marks.All.Contains(on) ? 1 : Guests.All.Contains(on) ? places.IndexOf(Guests.First) : Info.All.Contains(on) ? places.FindIndex(p => p is TextButton && p != mark && p != Guests.First) : 0;
         var to = places[(now + (back ? -1 : 1) + places.Count) % places.Count];
-        if (to is TextBox) FocusAddress(); else if (to is null) FocusPage(); else Focus(to);
+        if (to is TextBox) FocusAddress(); else if (to is null) FocusPage(); else if (to == side) Sidebar.TakeFocus(); else Focus(to);
     }
 
     void OpenUrlHome()
@@ -261,23 +264,28 @@ sealed unsafe partial class MainWindow
 
     // -- questions from pages ---------------------------------------------------------------------------------------------------------
 
-    Question? _question;
+    /// <summary>What is asked in which bar.</summary>
+    readonly Dictionary<InfoBar, Question> _asked = [];
     /// <summary>The question a page is asking right now. For the tests too.</summary>
-    public Question? Pending => _question;
+    public Question? Pending => _asked.GetValueOrDefault(Info);
 
-    public void Asked(Tab t) { if (t == Current) ShowQuestion(); }
+    public void Asked(Tab t) { if (t == Current) ShowQuestion(); else if (t.InSide) Sidebar.Question(); }
 
     void ShowQuestion()
     {
-        if (_unsent is not null) return;
-        if (Current is not { Questions: [var q, ..] } t)
+        if (_unsent is null) AskIn(Info, Current);
+    }
+
+    /// <summary>The first question of a tab, in the bar over its page.</summary>
+    public void AskIn(InfoBar bar, Tab? tab)
+    {
+        if (tab is not { Questions: [var q, ..] } t)
         {
-            if (_question is not null) Info.Hide();
-            _question = null;
+            if (_asked.Remove(bar)) bar.Hide();
             return;
         }
-        if (_question == q && Info.Visible) return;
-        _question = q;
+        if (_asked.GetValueOrDefault(bar) == q && bar.Visible) return;
+        _asked[bar] = q;
         // Not kept in a private window, nor for a connection on which anybody could pose as the site.
         var keep = !t.Private && Settings.MayKeep(q.Origin) && Browser.RightName(q.Kind) is not null;
         void Answer(bool? yes, bool always = false)
@@ -287,7 +295,7 @@ sealed unsafe partial class MainWindow
                 if (yes is { } sure) Browser.Grant(q.Origin, q.Kind, sure, always);
                 q.Answer(yes ?? false);
             }
-            ShowQuestion();
+            if (bar == Info) ShowQuestion(); else Sidebar.Question();
         }
         void Block()
         {
@@ -295,31 +303,32 @@ sealed unsafe partial class MainWindow
             if (keep) Toast.Say("Blocked until you close BeBrow", "Always block", () => Browser.Grant(q.Origin, q.Kind, false, true), 8);
         }
         var what = $"{A.ShownHost(A.Host(q.Origin))} wants to {Word(q.Kind)}.";
-        if (keep) Info.Ask(what, [("Block", Block), ("Allow this time", () => Answer(true)), ("Always allow", () => Answer(true, true))], () => Answer(null));
-        else Info.Ask($"{what} Your answer lasts until you close BeBrow.", [("Block", Block), ("Allow", () => Answer(true))], () => Answer(null));
+        if (keep) bar.Ask(what, [("Block", Block), ("Allow this time", () => Answer(true)), ("Always allow", () => Answer(true, true))], () => Answer(null));
+        else bar.Ask($"{what} Your answer lasts until you close BeBrow.", [("Block", Block), ("Allow", () => Answer(true))], () => Answer(null));
     }
 
     Action? _forgetOther;
+    Tab? _otherFrom;
 
     /// <summary>Another page came into the tab. Questions of the one before go.</summary>
     public void PageLeft(Tab t)
     {
-        if (t != Current) return;
-        _forgetOther?.Invoke();
-        ShowQuestion();
+        if (t == _otherFrom) _forgetOther?.Invoke();
+        if (t == Current) ShowQuestion(); else if (t == Sidebar.Shown) Sidebar.Question();
     }
 
     /// <summary>A link for another program, such as mailto:. Ask, because such links have been used for attacks.</summary>
     public void OtherProgram(Tab t, string url, Action<bool> answer)
     {
-        if (t != Current) { answer(false); return; }
+        if (t != Current && t != Sidebar.Shown) { answer(false); return; }
+        var bar = t.InSide ? Sidebar.Panel.Ask : Info;
         var scheme = A.Split(url).Scheme;
         var what = Shell.OtherProgramFor(scheme) is { Length: > 0 } name ? name : $"another program for “{scheme}:” links";
         var host = A.ShownHost(t.Host);
-        void Done(bool yes) { _forgetOther = null; Info.Hide(); answer(yes); ShowQuestion(); }
+        void Done(bool yes) { (_forgetOther, _otherFrom) = (null, null); bar.Hide(); answer(yes); if (t.InSide) Sidebar.Question(); else ShowQuestion(); }
         _forgetOther?.Invoke();
-        _forgetOther = () => Done(false);
-        Info.Ask($"{(host.Length > 0 ? host : "This page")} wants to open {what}: {(url.Length > 90 ? url[..90] + "…" : url)}", [("Cancel", () => Done(false)), ("Open", () => Done(true))], () => Done(false));
+        (_forgetOther, _otherFrom) = (() => Done(false), t);
+        bar.Ask($"{(host.Length > 0 ? host : "This page")} wants to open {what}: {(url.Length > 90 ? url[..90] + "…" : url)}", [("Cancel", () => Done(false)), ("Open", () => Done(true))], () => Done(false));
     }
 
     public void NoProgramFor(string scheme) => Toast.Say($"No program on this computer opens “{scheme}:” links");
@@ -409,17 +418,24 @@ sealed unsafe partial class MainWindow
 
     public void Unresponsive(Tab t)
     {
-        if (t != Current || Info.Visible) return;
-        Info.Ask("This page is not responding.", [("Wait", Info.Hide), ("Close tab", () => { Info.Hide(); CloseTab(t); })], Info.Hide);
+        var bar = t.InSide ? Sidebar.Panel.Ask : Info;
+        if (t != Current && t != Sidebar.Shown || bar.Visible) return;
+        bar.Ask("This page is not responding.", [("Wait", bar.Hide), (t.InSide ? "Close it" : "Close tab", () => { bar.Hide(); CloseTab(t); })], bar.Hide);
     }
 
-    public void LinkHovered(Tab t, string text) { if (t == Current) Status.Show(text); }
+    public void LinkHovered(Tab t, string text) { if (t == Current || t == Sidebar.Shown) Status.Show(text); }
 
     // -- find, zoom, reader, print --------------------------------------------------------------------------------------------------------
 
-    public void OpenFind()
+    /// <summary>The tab that the find bar is about.</summary>
+    public Tab? Sought { get; private set; }
+
+    public void OpenFind(Tab? inSide = null)
     {
-        if (Current is not { Page: { Gone: false }, Problem: null }) return;
+        var t = inSide ?? Current;
+        if (t is not { Page: { Gone: false }, Problem: null }) return;
+        if (Finder is not null && Sought != t) CloseFind(false);
+        Sought = t;
         if (Finder is not null) { Finder.Focus(Finder.Box); Finder.Box.SelectAll(); return; }
         Finder = new(this, _lastFind);
     }
@@ -429,32 +445,35 @@ sealed unsafe partial class MainWindow
     public void FindText(string text, bool back, bool fresh)
     {
         _lastFind = text;
-        if (fresh) Current?.Page?.StopFind();
-        Current?.Page?.Find(text, back);
+        if (fresh) Sought?.Page?.StopFind();
+        Sought?.Page?.Find(text, back);
     }
 
-    public void Found(Tab t, int which, int of) { if (t == Current) Finder?.Result(which, of); }
+    public void Found(Tab t, int which, int of) { if (t == Sought) Finder?.Result(which, of); }
 
     public void CloseFind(bool focus = true)
     {
         if (Finder is null) return;
-        Current?.Page?.StopFind();
+        Sought?.Page?.StopFind();
         var f = Finder;
         Finder = null;
         f.Close();
-        if (focus) FocusPage();
+        if (focus) { if (Sought is { InSide: true }) Sidebar.TakeFocus(); else FocusPage(); }
+        Sought = null;
     }
 
     static readonly double[] Zooms = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
 
-    public void Zoom(int step)
+    public void Zoom(int step) => Zoom(Current, step);
+
+    public void Zoom(Tab? of, int step)
     {
-        if (Current is not { Page: { } p } t) return;
+        if (of is not { Page: { } p } t) return;
         var now = p.Zoom;
         t.Zoom(step == 0 ? t.UsualZoom : step > 0 ? Zooms.FirstOrDefault(z => z > now + .01, now) : Zooms.LastOrDefault(z => z < now - .01, now));
     }
 
-    public void Zoomed(Tab t, double z) { if (t == Current) Toast.Say($"Zoom {z * 100:0}%", Math.Abs(z - t.UsualZoom) < 0.005 ? "" : "Reset", () => Zoom(0), 2); }
+    public void Zoomed(Tab t, double z) { if (t == Current || t == Sidebar.Shown) Toast.Say($"Zoom {z * 100:0}%", Math.Abs(z - t.UsualZoom) < 0.005 ? "" : "Reset", () => Zoom(t, 0), 2); }
 
     void ToggleReader() => Current?.ToggleReader(() => Toast.Say("No article was found on this page"));
     void ToggleMute() => Current?.Mute(!Current.Muted);
@@ -492,6 +511,7 @@ sealed unsafe partial class MainWindow
     public void MarksChanged()
     {
         if (Marks.Wanted) Marks.Refresh();
+        Sidebar.MarksChanged();
         _starFor = "";
         RefreshStar();
         Redraw(_bar.Box);
@@ -524,9 +544,11 @@ sealed unsafe partial class MainWindow
         if (Shell.AskOpen(Hwnd, "Open file") is { } path) OpenUrl(new Uri(path).AbsoluteUri, Current is not { Blank: true });
     }
 
-    void DevTools()
+    void DevTools() => DevTools(Current);
+
+    public void DevTools(Tab? of)
     {
-        if (Current is not { Page: { } p } t) return;
+        if (of is not { Page: { } p } t) return;
         t.Tools = true;
         p.DevTools();
     }
@@ -565,6 +587,15 @@ sealed unsafe partial class MainWindow
 
     public void PageFullScreen(Tab t, bool on)
     {
+        if (t.InSide)
+        {
+            if (on && t != Sidebar.Shown || on == Sidebar.Full) return;
+            Sidebar.SetFull(on);
+            SetFull(on);
+            foreach (var x in Everything) x.ShowPage();
+            if (on) Toast.Say("Press Esc to leave full screen", seconds: 3); else Toast.Hide();
+            return;
+        }
         if (t != Current && on) { if (t != Beside) return; OtherHalf(t); }
         var beside = Beside ?? (_fullPage ? Current?.Partner : null);
         _fullPage = on;
@@ -573,9 +604,15 @@ sealed unsafe partial class MainWindow
         if (on) Toast.Say("Press Esc to leave full screen", seconds: 3); else Toast.Hide();
     }
 
-    void LeaveFull()
+    public void LeaveFull()
     {
         Toast.Hide(); // it says how to leave
+        if (Sidebar.Full && Sidebar.Shown is { } side)
+        {
+            side.Page?.Run("document.exitFullscreen&&document.fullscreenElement&&document.exitFullscreen()");
+            PageFullScreen(side, false);
+            return;
+        }
         if (_fullPage)
         {
             _fullPage = false;
@@ -628,17 +665,19 @@ sealed unsafe partial class MainWindow
         (Panel as CostFlyout)?.Refresh();
         if (NewPage.Visible) NewPage.Refresh(false);
         Strip.Update();
+        Sidebar.Refresh();
     }
 
     void OnSlept(Tab t)
     {
         (Panel as CostFlyout)?.Refresh();
         Strip.Update();
+        if (t.InSide) Sidebar.Refresh();
     }
 
     void Quieted(Tab t)
     {
-        if (!Tabs.Contains(t) || t.Host.Length == 0) return;
+        if (!Everything.Contains(t) || t.Host.Length == 0) return;
         var name = t.Label.Length > 40 ? t.Label[..40] + "…" : t.Label;
         Toast.Say($"Paused {name}: it kept the processor busy", $"Always let {Settings.SiteKey(t.Host)} run", () =>
         {
@@ -722,6 +761,7 @@ sealed unsafe partial class MainWindow
         if (t.Host.Length > 0)
         {
             var never = s.Site(t.Host, "never_sleep") is true;
+            if (t.Web && w.Sidebar.Can) items.Add(new("Add to the sidebar", () => w.Sidebar.Add(t.Url)));
             items.Add(new($"Never put {Settings.SiteKey(t.Host)} to sleep", () => s.SetSite(t.Host, "never_sleep", never ? null : true)) { Checked = never });
             items.Add(Item.Separator);
         }
@@ -797,11 +837,12 @@ sealed unsafe partial class MainWindow
         }
         if (r.Link.Length == 0 && !r.IsPicture && !r.IsMedia && !r.Editable && r.Selection.Trim().Length == 0)
         {
-            items.Add(new("Back", GoBack, "Alt+Left") { Enabled = t.CanBack });
-            items.Add(new("Forward", GoForward, "Alt+Right") { Enabled = t.CanForward });
+            items.Add(new("Back", t.Back, "Alt+Left") { Enabled = t.CanBack });
+            items.Add(new("Forward", t.Forward, "Alt+Right") { Enabled = t.CanForward });
             items.Add(new("Reload", () => t.Reload(), "Ctrl+R"));
             Rule();
-            if (!t.Internal)
+            if (t.InSide && Sidebar.For(t) is { } its) { items.Add(new("Go on in a tab", () => Sidebar.ToTab(its))); Rule(); }
+            else if (!t.Internal)
             {
                 items.Add(new(t.Reader ? "Leave reader view" : "Reader view", ToggleReader, "F9"));
                 items.Add(new(t.Aloud ? "Stop reading aloud" : "Read aloud", ReadAloud, "Ctrl+Shift+U"));
@@ -817,11 +858,12 @@ sealed unsafe partial class MainWindow
         }
         foreach (var (id, label) in r.Extensions) items.Add(new(label, () => Do(id)));
         if (r.Extensions.Count > 0) Rule();
-        if (!t.Internal) items.Add(Own("inspectElement", "Inspect") ?? new("Inspect", DevTools, "F12"));
+        if (!t.Internal) items.Add(Own("inspectElement", "Inspect") ?? new("Inspect", () => DevTools(t), "F12"));
         while (items.Count > 0 && items[^1].Line) items.RemoveAt(items.Count - 1);
         if (items.Count == 0) { r.Nothing(); return; }
         // The place is given in the page's own pixels, which are the window's.
-        var at = ToScreen(Half(t).Left + r.X, Half(t).Top + r.Y);
+        var box = t.InSide ? Sidebar.PageBox : Half(t);
+        var at = ToScreen(box.Left + r.X, box.Top + r.Y);
         Later.Run(() => Menu.Show(this, items, at, closed: () => Later.After(50, () => { if (!did) r.Nothing(); })));
     }
 
@@ -845,6 +887,7 @@ sealed unsafe partial class MainWindow
             new("Reload without the cache", () => t?.Reload(true), "Ctrl+Shift+R") { Enabled = t is { Blank: false } }, new("Bookmark this page", ToggleBookmark, "Ctrl+D") { Enabled = t is { Web: true } },
             new("Zoom in", () => Zoom(1), "Ctrl++") { Enabled = Live }, new("Zoom out", () => Zoom(-1), "Ctrl+-") { Enabled = Live }, new("Usual zoom", () => Zoom(0), "Ctrl+0") { Enabled = Live },
             new("What tabs cost", ToggleCosts, "Shift+Esc"), new("Mute or unmute this tab", ToggleMute, "Ctrl+M") { Enabled = Live }, new("Open file", OpenFile, "Ctrl+O"), new("Clear browsing data", () => OpenInternal("settings/clear"), "Ctrl+Shift+Delete"),
+            new("Open or close the panel of the sidebar", Sidebar.Toggle, "Ctrl+Shift+K") { Enabled = Sidebar.Can },
             new("Move to the next part of the window", () => CycleFocus(false), "F6"),
         ];
         void Add(List<Item> items, string before)
@@ -887,13 +930,14 @@ sealed unsafe partial class MainWindow
             new("Other computers") { Sub = ComputerItems, Changing = true },
             Item.Separator,
             new("") { Row = () => new ZoomRow(this) },
-            new("Find in page", OpenFind, "Ctrl+F") { Enabled = live },
+            new("Find in page", () => OpenFind(), "Ctrl+F") { Enabled = live },
             new("Print…", PrintPage, "Ctrl+P") { Enabled = live },
             new("This page") { Enabled = live, Sub = () => [
                 new(t!.Reader ? "Leave reader view" : "Reader view", ToggleReader, "F9"), new("Translate with Google", Translate) { Enabled = CanTranslate }, new("Video in a small window", SmallVideo), new("Speed of the video") { Sub = SpeedItems },
                 new("Hide something on this page…", HideSomething) { Enabled = t.Web },
                 Item.Separator,
                 new("Copy address without tracking", () => CopyClean(t.Url)) { Enabled = t.Web }, new("QR code for a phone", ShowQr) { Enabled = t.Web }, new("Keep for later", () => ReadLater(t.Url, t.Label), "Ctrl+Shift+E") { Enabled = t.Web },
+                new("Add to the sidebar", () => Sidebar.Add(t.Url)) { Enabled = t.Web && Sidebar.Can },
                 new("Make it a window of its own…", () => SiteApp.Ask(this)) { Enabled = t.Web && !Private }, new("Open in another browser") { Enabled = t.Web, Changing = true, Sub = () => OtherBrowsersMenu(t.Url) },
                 Item.Separator,
                 new("Save page as…", SavePage, "Ctrl+S"), new("Save as PDF…", SavePdf), new("Save as picture…", SavePicture), new("View source", () => NewTab("view-source:" + t.Url, after: t), "Ctrl+U"), new("Developer tools", DevTools, "F12")] },
@@ -903,6 +947,7 @@ sealed unsafe partial class MainWindow
                 new("Text cursor", ToggleCaret, "F7") { Checked = t.Caret }, Item.Separator, new("Reading and seeing settings", () => OpenInternal("settings/reading"))] },
             new("Show") { Sub = () => [
                 new("Bookmarks bar", () => s["bookmarks_bar"] = !Marks.Wanted, "Ctrl+Shift+B") { Checked = Marks.Wanted },
+                new("Sidebar", () => s["sidebar"] = Sidebar.Mode == "always" ? "never" : "always") { Checked = Sidebar.Mode == "always" },
                 new("Tabs down the side", () => s["tab_layout"] = Strip.Side ? "top" : "side") { Checked = Strip.Side },
                 new("What each tab costs", () => s["show_tab_cost"] = !Strip.ShowCost) { Checked = Strip.ShowCost },
                 new("Full screen", ToggleFull, "F11")] },
@@ -980,7 +1025,8 @@ sealed unsafe partial class MainWindow
             Strip.Sync();
             Arrange();
         }
-        else if (name == "show_tab_cost") { Strip.ShowCost = Browser.Settings.On(name); Strip.Redraw(); }
+        else if (name == "show_tab_cost") { Strip.ShowCost = Browser.Settings.On(name); Strip.Redraw(); Sidebar.Strip.Redraw(); }
+        else if (name.StartsWith("sidebar", StringComparison.Ordinal)) Sidebar.SettingChanged(name);
         else if (name is "blocking" or "javascript") Sync();
         else if (name == "interface_size") { TakeTextSize(); CloseFlyout(); }
         else if (name == "less_motion") Strip.Update();

@@ -123,7 +123,7 @@ def test_every_command_exists_here_or_is_known_to_be_missing(browser):
     ids = {c.id for c in b.context.keys.all}
     mine = set(b.window.key_commands())
     assert mine <= ids
-    assert ids - mine == {"tab_left", "tab_right", "small_video", "save_picture", "previous_part"}
+    assert ids - mine == {"tab_left", "tab_right", "small_video", "save_picture", "previous_part", "sidebar"}
 
 
 def test_speed_of_a_video(browser, site):

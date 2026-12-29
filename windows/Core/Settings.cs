@@ -39,6 +39,11 @@ public sealed class Settings
         ["custom_search_url"] = new(""),
         ["search_words"] = new("yt https://www.youtube.com/results?search_query=%s\nwiki https://en.wikipedia.org/w/index.php?search=%s\ngh https://github.com/search?q=%s\nmaps https://www.google.com/maps/search/%s"),
         ["bookmarks_bar"] = new(false),
+        // the sidebar, new in 1.1: when it shows, on which side, how wide its panel is, and what it holds (see SideItems)
+        ["sidebar"] = new("always", ["always", "never"]),
+        ["sidebar_side"] = new("right", ["right", "left"]),
+        ["sidebar_width"] = new(400.0, null, 340, 1200, true),
+        ["sidebar_items"] = new(""),
         // sleeping
         ["sleep_enabled"] = new(true),
         ["live_tab_limit"] = new(5.0, null, 1, 500, true),
