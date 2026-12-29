@@ -1,0 +1,4 @@
+08:13:31.375 runtime missing
+08:13:31.805 fetched 1997576 bytes
+08:13:32.030 signature checked
+08:14:25.506 Microsoft's installer ended with 0
