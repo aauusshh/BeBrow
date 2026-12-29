@@ -60,8 +60,10 @@ static class ConnectTests
         public override void Save(bool yes) => guest.Save(yes);
         public override async Task Cancel()
         {
-            await Until(() => t.W.Asking is not null, "the page's own question", 8);
-            Press(t.W.Asking!.Root, "Cancel");
+            // Apps work in a window of their own.
+            Dialog? Asked() => t.B.EachWindow.Select(w => w.Asking).FirstOrDefault(d => d is not null);
+            await Until(() => Asked() is not null, "the page's own question", 8);
+            Press(Asked()!.Root, "Cancel");
         }
         public override async Task<ITab> ForThePerson(string url)
         {
