@@ -1,0 +1,80 @@
+# Bebrow on a real Windows with real websites: reads a list of sites, and carries out tasks step by step. The texts of
+# those sites are not published: they are encrypted for the one who started the run.
+name: Real tasks
+on:
+  push:
+    branches: [connected-apps-drive]
+permissions:
+  contents: write
+concurrency:
+  group: drive-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet publish windows/Tests/App -c Release -r win-x64 -o build/tests --nologo -v q
+      - uses: actions/upload-artifact@v4
+        with: { name: tests, path: build/tests/BebrowTests.exe, retention-days: 1 }
+  use:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: { what: [sites, tasks] }
+    env: { URL: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: tests, path: run }
+      - shell: bash
+        run: |
+          mkdir l && cd l && git init -q && git fetch -q --depth 1 "$URL" ci/connect03-build && git checkout -q FETCH_HEAD -- all Bebrow.exe && cp -r all/lists ../run/lists && cp Bebrow.exe ../run/
+      - shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; (New-Object -ComObject Shell.Application).MinimizeAll()
+      - if: matrix.what == 'sites'
+        shell: bash
+        timeout-minutes: 25
+        run: |
+          if grep -q again .github/drive.txt; then for i in 1 2 3 4; do if [ $i -gt 2 ]; then run/BebrowTests.exe --server=shared/testsite.py --out=again$i --only=ConnectChoicesLast 2>/dev/null | tail -40 || true; else run/BebrowTests.exe --server=shared/testsite.py --out=again$i --only=ConnectChoicesLast 2>&1 | tail -40 || true; fi; done; fi
+          grep -q sites .github/drive.txt || exit 0
+          (run/BebrowTests.exe --drive=d --real=windows/Tests/Connect/sites.txt --out=results || true) | sed 's/  .* lines$//'
+          python - <<'P'
+          import glob, re
+          for f in glob.glob('results/*.mhtml'):
+              s = open(f, encoding='utf-8', errors='replace').read()
+              b = re.search(r'boundary="([^"]+)"', s)
+              if not b: continue
+              b = b.group(1)
+              keep = [p for p in s.split('--' + b) if not re.search(r'^Content-Type: (image|video|audio|font|application/(font|octet|x-font|vnd))', p, re.M | re.I)]
+              open(f, 'w', encoding='utf-8').write(('--' + b).join(keep))
+          P
+          mkdir give && tar czf r.tgz results && openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in r.tgz -out r.enc .github/results.txt
+          split -b 90M r.enc give/r.enc.
+          cd give && git init -q && git add -A && git -c user.name="Aayush Dhakal" -c user.email="160143918+aauusshh@users.noreply.github.com" commit -qm "Files of a test run" && git push -qf "$URL" HEAD:refs/heads/ci/real-windows
+      - if: matrix.what == 'tasks'
+        shell: bash
+        run: |
+          grep -q tasks .github/drive.txt || exit 0
+          mkdir -p d out in && git -C in init -q && git -C out init -q
+          git -C out config user.name "Aayush Dhakal"; git -C out config user.email "160143918+aauusshh@users.noreply.github.com"
+          run/BebrowTests.exe --drive=d --out=results > said.txt 2>&1 &
+          P=$!; echo ready > out/ready
+          give() { git -C out add -A && git -C out commit -qm "Files of a test run" && git -C out push -qf "$URL" HEAD:refs/heads/ci/drive-out; }
+          give
+          while kill -0 $P 2>/dev/null; do
+            if git -C in fetch -q --depth 1 "$URL" ci/drive-in 2>/dev/null && git -C in checkout -qf FETCH_HEAD && [ "$(cat in/run)" = "${{ github.run_id }}" ]; then
+              for f in in/*.json; do b=$(basename "$f"); [ -e "$f" ] && [ ! -e "d/$b" ] && cp "$f" d/tmp && mv d/tmp "d/$b"; done
+              [ -e in/end ] && touch d/end
+            fi
+            new=
+            for f in d/*.out.json; do n=$(basename "$f" .out.json); [ -e "$f" ] && [ ! -e "out/$n.enc" ] && openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in "$f" -out "out/$n.enc" .github/results.txt && new=1; done
+            [ -n "$new" ] && give
+            sleep 0.7
+          done
+          grep -c . said.txt || true
