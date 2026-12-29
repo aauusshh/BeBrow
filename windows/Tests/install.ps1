@@ -478,6 +478,12 @@ $tests['over the version before it, with Bebrow open'] = {
   Check (@(Names $w | Where-Object { $_ -like '*Example*' }).Count -gt 0) 'the tab came back'
   & "$Prog\Bebrow.exe" --quit-running; Quit
   Same-Stock $had
+  # The same program under the same name, once: the entries of the earlier version are written anew, letter by letter.
+  foreach ($f in "$Start\Bebrow.lnk", "$Start\Remove Bebrow completely.lnk", "$Desk\Bebrow.lnk", "$Prog\Remove Bebrow completely.exe") {
+    $n = @(Get-ChildItem (Split-Path $f) -Filter (Split-Path $f -Leaf)).Name; Check ("$n" -ceq (Split-Path $f -Leaf)) "the name is written the new way: $n"
+  }
+  $n = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like '*bebrow*' }).DisplayName; Check ("$n" -ceq 'Bebrow') "Windows lists it once: $n"
+  $n = @(Get-ChildItem "$Local\Programs" -Directory -Filter '*bebrow*').Name; Check (@($n).Count -eq 1) "one program folder: $n"
   Say "   $was became $now and kept $had"
   RemoveAll | Out-Null; Check (-not (Test-Path "$Local\Bebrow")) 'all gone'
 }
