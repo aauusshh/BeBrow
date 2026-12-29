@@ -1,0 +1,4 @@
+
+   1.0.0 became 1.1.0 and kept [('https://keep.example/', 'Keep me', 'Work')] ['https://example.com/']
+over the version before it, with BeBrow open                  34.5 s  ok
+0 failed
