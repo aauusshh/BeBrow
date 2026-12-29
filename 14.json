@@ -1,0 +1,1 @@
+[{"tool": "act", "with": {"steps": [{"type": "500000", "in": "13"}, {"type": "5", "in": "14"}, {"type": "9.5", "in": "16"}, {"click": "19"}], "find": "Payment Every Month"}}]
