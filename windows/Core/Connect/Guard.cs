@@ -92,12 +92,13 @@ public sealed class Guard(Rules rules)
     static Ruling About(Rules.Does d, Eased eased = Eased.No) => new(d is Rules.Does.Buy or Rules.Does.Account ? Leave.Yours : Leave.Each, Words[d], d, Eased: eased);
 
     /// <summary>How far “Do everything without asking” goes for a button with this name.</summary>
+    /// <param name="also">What the page's code calls it besides: “Submit” can be “Place your order” there.</param>
     /// <param name="box">A box to tick. “Call me back” beside one rings nobody up yet.</param>
-    Eased Ease(Rules.Does does, string name, bool box = false) => does switch
+    Eased Ease(Rules.Does does, string name, string also = "", bool box = false) => does switch
     {
-        _ when (!box && rules.Still(name)) || Amount(name) || rules.Has(name, Rules.Does.Delete) => Eased.No,
+        _ when (!box && rules.Still(name)) || Amount(name) || rules.Has(name, Rules.Does.Delete) || rules.Has(also, Rules.Does.Delete) => Eased.No,
         Rules.Does.File => Eased.Plain, // “Download the payment receipt” pays nothing
-        _ when rules.Has(name, Rules.Does.Buy) || rules.Has(name, Rules.Does.Account) => Eased.No, // “Submit order”
+        _ when rules.Has(name, Rules.Does.Buy) || rules.Has(name, Rules.Does.Account) || rules.Has(also, Rules.Does.Buy) || rules.Has(also, Rules.Does.Account) => Eased.No, // “Submit order”
         Rules.Does.Send or Rules.Does.Nothing => Eased.Plain,
         Rules.Does.Agree => rules.Answers(name) ? Eased.Answer : Eased.Notice,
         _ => Eased.No,
@@ -152,22 +153,22 @@ public sealed class Guard(Rules rules)
         var name = c.Name;
         var does = rules.Of(name, link);
         if (does == 0 && rules.Of(c.Also, link) is not 0 and var also) (does, name) = (also, c.Also);
-        if (c.Saves) return About(Rules.Does.File, Ease(Rules.Does.File, name));
+        if (c.Saves) return About(Rules.Does.File, Ease(Rules.Does.File, name, c.Also));
         if (link)
         {
             var go = Go(c.Href, page.Url, wary);
             if (go.Leave == Leave.Never || does == 0 || (does == Rules.Does.Account && !rules.Acts(c.Href))) return go;
             // A link only opens a page, as a rule. Some do more, so the ones that say so are asked about.
-            return go.Leave == Leave.Each ? go : new(Leave.Each, Words[does] is var w && does is Rules.Does.Buy or Rules.Does.Account ? "" : w, does, Eased: Ease(does, name));
+            return go.Leave == Leave.Each ? go : new(Leave.Each, Words[does] is var w && does is Rules.Does.Buy or Rules.Does.Account ? "" : w, does, Eased: Ease(does, name, c.Also));
         }
-        if (does != 0) return About(does, Ease(does, name, c.Kind == "check"));
+        if (does != 0) return About(does, Ease(does, name, c.Also, c.Kind == "check"));
         if (c.Kind == "jump") return new(Leave.Free);
         if (access == Access.Person || c.Personal) return new(Leave.Yours, access == Access.Person ? "This page asks for a password or a code. Signing in is yours." : "This form asks for a password, a card or a code, so sending it is yours.", Rules.Does.Account);
         if (access == Access.Official) return new(Leave.Each, why);
-        if (c.Submits && c.Form == "post") return new(Leave.Each, "This sends a form.", Rules.Does.Send, Eased: Ease(Rules.Does.Send, name));
+        if (c.Submits && c.Form == "post") return new(Leave.Each, "This sends a form.", Rules.Does.Send, Eased: Ease(Rules.Does.Send, name, c.Also));
         if (wary) return new(Leave.Each);
-        if (rules.EachTime(c.Name)) return new(Leave.Each, "Other people may notice this, or it may change something for good.", Eased: Ease(Rules.Does.Nothing, name, c.Kind == "check"));
-        if (c.Name.Length == 0) return new(Leave.Site, "The page does not say what this does.", Key: "nameless", Eased: Eased.Plain);
+        if (rules.EachTime(c.Name)) return new(Leave.Each, "Other people may notice this, or it may change something for good.", Eased: Ease(Rules.Does.Nothing, name, c.Also, c.Kind == "check"));
+        if (c.Name.Length == 0) return new(Leave.Site, "The page does not say what this does.", Key: "nameless", Eased: Ease(Rules.Does.Nothing, "", c.Also));
         if (!rules.Knows(page.Language) || Foreign(c.Name)) return new(Leave.Site, "Bebrow does not know this language well enough to tell which buttons send, buy or delete.", Key: "language");
         return new(Leave.Site);
     }

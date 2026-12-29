@@ -73,6 +73,17 @@ public class ConnectTests
     public void Not_on_these_pages(string url) => Assert.False(Covered("Send", url: url));
 
     [Fact]
+    public void What_the_code_calls_it_counts_too()
+    {
+        bool With(string name, string also) => Guard.Covers(Guard.Click(Button(name) with { Also = also }, Page(), false), Page(), new("Some words", [], false));
+        Assert.False(With("Submit", "Place your order"));
+        Assert.False(With("Send", "Delete message"));
+        Assert.False(With("Save", "Create account"));
+        Assert.True(With("Share", "Share this book"));
+        Assert.True(With("Send", "Send message"));
+    }
+
+    [Fact]
     public void After_hidden_orders_or_for_the_persons_own_nothing_is_covered()
     {
         Around plain = new("Some words", [], false);
