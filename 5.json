@@ -1,0 +1,1 @@
+[{"tool": "open", "with": {"url": "https://www.daraz.com.np/", "find": "Search in Daraz"}}, {"tool": "act", "with": {"steps": [{"type": "electric kettle", "in": "Search in Daraz", "enter": true}]}}, {"tool": "act", "with": {"steps": [{"click": "Best Match"}, {"click": "Price low to high"}]}}]
