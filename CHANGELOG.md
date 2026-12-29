@@ -15,7 +15,7 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 - The extension for the Claude app takes its list of tools from the Bebrow that is installed, so it need not be added again after an update. If Bebrow ended without closing properly, the extension used to stop working. It now says that Bebrow is not open.
 - It is made to use little of your plan. In six test tasks the app read and wrote 16,217 tokens, against 57,484 with Playwright, a widely used way to connect an AI to a browser. Claude in Chrome could not be measured.
 
-**What was tested:** 81 scenes with pages that try to trick the app or are hard to use, in Chromium and inside Bebrow on a real Windows, thirty everyday tasks on real websites, which all worked in the last run, and the extension file with the checking tool of the Claude app's maker. The tasks were carried out by hand through the same extension, step by step. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to. The first version was tried with the real Claude app, and what went wrong there is fixed.
+**What was tested:** 82 scenes with pages that try to trick the app or are hard to use, in Chromium and inside Bebrow on a real Windows, thirty everyday tasks on real websites, which all worked in the last run, and the extension file with the checking tool of the Claude app's maker. The tasks were carried out by hand through the same extension, step by step. **Not tested here:** the real Claude and ChatGPT apps, and sites you are signed in to. The first version was tried with the real Claude app, and what went wrong there is fixed.
 
 **Also new**
 

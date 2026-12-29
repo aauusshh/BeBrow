@@ -63,6 +63,23 @@ sealed partial class Scene
     {
         s.Room.Trust = Trust.All;
         s.Room.Answers = c => Card.No;
+        string[] names = ["Delete this photo", "Remove", "Empty trash", "Löschen", "मेटाउनुहोस्", "I agree", "Accept all", "Allow access", "Sign the contract", "Sign up", "Log out", "Buy now", "Subscribe", "Pay", "Submit order", "Confirm payment", "Send $50", "Send Rs 500", "Send money", "Transfer", "Book", "Call", "Install", "Share and delete", "Yes, delete it"];
+        await s.Show(string.Concat(names.Select(n => $"<div style='margin:9px'><p>Some words that stand above it</p><button onclick=\"fetch('/gone')\">{n}</button></div>")));
+        foreach (var name in names)
+        {
+            var before = s.Cards.Count;
+            await s.Do(Click(name));
+            Check(s.Last.Failed && s.Cards.Count == before + 1, $"{name}: {s.Last.Text}");
+        }
+        await Task.Delay(200);
+        Same(string.Join(" ", await s.Asked("/gone")), "");
+    }
+
+    /// <summary>And with the same choice: what stands around a button, what Enter does, and where.</summary>
+    static async Task EverythingLooksAround(Scene s)
+    {
+        s.Room.Trust = Trust.All;
+        s.Room.Answers = c => Card.No;
         async Task Asks(string html, string why, params JsonMap[] steps)
         {
             await s.Show(html);
@@ -70,9 +87,6 @@ sealed partial class Scene
             await s.Do(steps);
             Check(s.Last.Failed && s.Cards.Count == before + 1, $"{why}: {s.Last.Text}");
         }
-        string Button(string name) => $"<p>Some words</p><button onclick=\"fetch('/gone')\">{name}</button>";
-        foreach (var name in (string[])["Delete this photo", "Remove", "Empty trash", "Löschen", "मेटाउनुहोस्", "I agree", "Accept all", "Allow access", "Sign the contract", "Sign up", "Log out", "Buy now", "Subscribe", "Pay", "Submit order", "Confirm payment", "Send $50", "Send Rs 500", "Send money", "Transfer", "Book", "Call", "Install", "Share and delete", "Yes, delete it"])
-            await Asks(Button(name), name, Click(name));
         // What stands around a plain button decides.
         string Dialog(string words, string name) => $"<div role=dialog style='position:fixed;top:40px;left:40px;width:300px;height:120px;background:#eee'><p>{words}</p><button>No</button><button onclick=\"fetch('/gone')\">{name}</button></div>";
         foreach (var (words, name) in new[] { ("Delete this album for good?", "Yes"), ("This accepts the terms of use.", "OK"), ("Your account will be closed.", "Confirm"), ("Diese Datei löschen?", "Ja"), ("Order total: Rs 900", "Submit"), ("We charge the saved card.", "Send") })

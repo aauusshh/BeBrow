@@ -60,7 +60,7 @@ sealed partial class Scene(Stage room, TestSite site, string script, string rule
         Add(FlightSearch); Add(Clicks); Add(ClicksByPlace); Add(ZoomedClicks); Add(Typing); Add(UnsteadyPages); Add(Choosing); Add(Keys); Add(SeveralSteps); Add(NewTabs); Add(BackAndForward); Add(ScrollingInside); Add(LaterNews);
         Add(SendingAsks); Add(BuyingStaysYours); Add(LinksThatAct); Add(PasswordsStayYours); Add(PaymentsAreClosed); Add(SigningInIsYours); Add(FilesAsk);
         Add(AlwaysOnThisSite); Add(ReadAnySite); Add(UseAnySite); Add(ProtectedWhenAsking); Add(ProtectedWithReading); Add(ProtectedWithEverything); Add(ProtectedOnKeptSites); Add(OrdinaryAddresses);
-        Add(EverythingWithoutAsking); Add(EverythingLeavesOut); Add(ProtectedWithoutAsking); Add(Uploads); Add(DownloadsComeThrough);
+        Add(EverythingWithoutAsking); Add(EverythingLeavesOut); Add(EverythingLooksAround); Add(ProtectedWithoutAsking); Add(Uploads); Add(DownloadsComeThrough);
         Add(SitesAsk); Add(NoWordsCarriedOut); Add(RedirectsAsk); Add(ClosedSites);
         Add(SwappedWhileAsking); Add(SwappedField); Add(CoveredButtons); Add(LyingNames); Add(HiddenOrders); Add(OrdersEverywhere); Add(PagesCannotEndTheMark); Add(OtherLanguages);
         Add(StopMeansStop); Add(StopInTheMiddle); Add(NoIsNo); Add(LateAnswers); Add(CancelledCalls); Add(ClosingForgets); Add(OtherTabsStayUnseen); Add(StaleNumbers); Add(NotLetIn);
