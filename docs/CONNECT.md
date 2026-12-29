@@ -75,7 +75,7 @@ If a page holds text that gives orders to AI programs, also where you cannot see
 ## What it does not protect you from
 
 - **What the app reads goes to the company behind it**, as if you had pasted it there. Do not let it read what they may not see.
-- **An AI can be wrong or be fooled.** The rules above know many words in 18 languages, not all of them. A button that says something harmless and does something else gets through, once you let the app use that site. Watch it on sites that matter, and leave the rest closed.
+- **An AI can be wrong or be fooled.** The rules above know many words in 18 languages, not all of them. On a page in another language, Bebrow asks once for each site, whatever you chose, because it cannot tell which button buys or deletes. A button that says something harmless and does something else gets through, once you let the app use that site. Watch it on sites that matter, and leave the rest closed.
 - **Other programs of yours.** Only programs of your Windows account can reach Bebrow, and each needs your yes. A program that already runs on your computer with bad intentions has other ways to harm you.
 
 You can take a yes back under **Settings > Connected apps > Allowed apps**, for the whole app or for one site.
