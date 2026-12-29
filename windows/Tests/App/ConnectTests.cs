@@ -107,6 +107,7 @@ static class ConnectTests
         }
         t.B.Settings["connect_on"] = true;
         Check(t.B.Connections.Open && File.Exists(Connections.File));
+        Same(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Connections.File)!, "connect-tools.json")), Built.Text("connect/server/tools.json"), "the extension finds the list of this version");
         var door = File.ReadAllText(Connections.File);
         t.B.Settings["connect_on"] = false;
         Check(!t.B.Connections.Open && !File.Exists(Connections.File));

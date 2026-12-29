@@ -58,6 +58,9 @@ sealed class Connections(Browser b)
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(File)!);
+            // The extension in an app is not updated with Bebrow. It takes its list of tools from here.
+            var tools = Path.Combine(Path.GetDirectoryName(File)!, "connect-tools.json");
+            if (Built.Text("connect/server/tools.json") is var now && !(System.IO.File.Exists(tools) && System.IO.File.ReadAllText(tools) == now)) System.IO.File.WriteAllText(tools, now);
             System.IO.File.WriteAllText(File, door.Write());
             return null;
         }
