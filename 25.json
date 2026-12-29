@@ -1,0 +1,1 @@
+[{"tool": "open", "with": {"url": "https://www.openstreetmap.org/directions"}}, {"tool": "act", "with": {"steps": [{"type": "Kathmandu, Nepal", "in": "From"}, {"type": "Pokhara, Nepal", "in": "To"}, {"press": "Enter"}]}, "yes": ["Enter"]}, {"tool": "wait", "with": {"text": "Distance", "seconds": 15}}]
