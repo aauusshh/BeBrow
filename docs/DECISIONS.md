@@ -90,7 +90,7 @@ WebView2 loads extensions from a folder. It has no toolbar button and no side pa
 
 **A program on this computer, no server.** Some apps, like the websites of ChatGPT and Gemini, take only servers on the internet. That would mean a way from the internet into a browser with all your sign-ins, so it is not built.
 
-**Two ways in that do the same.** The extension for the Claude app is a small program for Node, which that app brings along, so installing it is one press. Other apps start `Bebrow.exe --mcp`, because not everybody has Node. Both only pass lines on. Everything that counts, reading, clicking, rules and questions, is in Bebrow, so an old extension cannot get around a new rule.
+**Two ways in that do the same.** The extension for the Claude app is a small program for Node, which that app brings along, so installing it is one press. Other apps start `Bebrow.exe --mcp`, because not everybody has Node. Both only pass lines on. Everything that counts, reading, clicking, rules and questions, is in Bebrow, so an old extension cannot get around a new rule. It also takes the list of tools from the Bebrow that is installed, because Bebrow updates itself and an extension stays as it was put in.
 
 **The mark of the maker counts, not the name.** An app may call itself anything. Bebrow looks at the program at the other end of the pipe and goes up past Node and command lines to the one that started it.
 

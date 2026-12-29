@@ -126,6 +126,7 @@ Some sites first check whether a person is there. Bebrow waits a few seconds, be
 - **"Bebrow is not open, or connected apps are switched off"**: open Bebrow and look at the switch in the settings.
 - **A new version of Bebrow** can go in while the app is open. The connection stays.
 - **"Something typed in this page is not saved"**: the page would lose it, so Bebrow stayed there. Leave the page yourself, or let the app open the next one in a new tab.
+- **The Claude app does not know uploads:** its extension is from before 29 December 2026. Press **Add to Claude** once more. After that it keeps up by itself.
 - **The app does not know Bebrow:** close the app completely, also beside the clock, and start it again.
 - **No question comes up:** you said **Not now** in the last ten minutes. Switch connected apps off and on again.
 - **You moved or removed Bebrow:** apps that use the command look for it at the old place. Add it again.
