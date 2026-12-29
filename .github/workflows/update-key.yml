@@ -4,7 +4,7 @@ name: Update key
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [key-check-try]
     paths: [".github/workflows/update-key.yml", "windows/update-key.txt"]
 permissions:
   contents: read
