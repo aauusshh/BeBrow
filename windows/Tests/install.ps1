@@ -355,6 +355,16 @@ $tests['an update, found and installed by BeBrow itself'] = {
   } finally { StopServing $server }
 }
 
+$tests['the published update'] = {
+  $p = Start-Process $Before '/quiet', '/no-open' -Wait -PassThru; Check ($p.ExitCode -eq 0) 'the earlier version installs'; $mine = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion
+  Browse; $had = Stock; Start-Process "$Prog\Bebrow.exe" 'bebrow://settings/about' | Out-Null
+  $h = Window 'BebrowWindow'; Find $h 'Update and restart' 150 | Out-Null; Shot 'real-1' $h; $was = (Get-Process Bebrow)[0].Id; Press $h 'Update and restart'
+  $end = (Get-Date).AddSeconds(90); while ((Get-Date) -lt $end -and -not @(Get-Process Bebrow -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $was }).Count) { Start-Sleep -Milliseconds 300 }
+  $h = Window 'BebrowWindow'; Start-Sleep 5; Shot 'real-2' $h; $now = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion; Check ($now -eq '1.1.0') "$mine became $now"; Say "   $mine became $now"
+  Check (@(Names $h | Where-Object { $_ -like '*Example*' }).Count -gt 0) 'the tab came back'; Find $h 'Add to the sidebar' 10 | Out-Null
+  & "$Prog\Bebrow.exe" --quit-running; Quit; Same-Stock $had; RemoveAll | Out-Null
+}
+
 $tests['an update from GitHub'] = {
   if (-not $Online) { Say '   (skipped: no address was given)'; return }
   Install; $mine = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion; Copy-Item $Online "$Prog\update.json"

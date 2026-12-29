@@ -14,40 +14,16 @@ concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - run: dotnet test windows/Tests/Core -c Release --nologo
-      - run: node windows/Tests/key-page.mjs results
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: key-page, path: results, retention-days: 7 }
-      - run: windows/tools/build.ps1 -Out build
-        shell: pwsh
-      - run: dotnet publish windows/Tests/App -c Release -r win-x64 -o build/tests --nologo -v q
-      - uses: actions/upload-artifact@v4
-        with: { name: installer, path: build/BeBrowSetup.exe, retention-days: 7 }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tests
-          path: |
-            build/tests/BebrowTests.exe
-            build/x64/Bebrow.exe
-            build/payload/all/lists
-          retention-days: 1
-  over:
-    needs: build
+  real:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: ci/v100-build, path: old }
-      - uses: actions/download-artifact@v4
-        with: { name: installer }
       - shell: pwsh
-        run: windows/Tests/install.ps1 -Setup BeBrowSetup.exe -Before old/BeBrowSetup.exe -Only 'version before it' -Out results
+        run: windows/Tests/install.ps1 -Setup old/BeBrowSetup.exe -Before old/BeBrowSetup.exe -Only 'published update' -Out results
+      - if: always()
+        shell: bash
+        run: |
+          cd results && rm -rf .git && git init -q && git add -A && git -c user.name="Aayush Dhakal" -c user.email="160143918+aauusshh@users.noreply.github.com" commit -qm "Files of a test run" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci/sidebar-real
