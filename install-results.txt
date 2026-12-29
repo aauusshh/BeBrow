@@ -1,0 +1,36 @@
+
+by hand: install, browse, remove everything                   24.0 s  ok
+   after Pin: Pin to taskbar | Windows lets only you pin Bebrow. | While Bebrow is open, right-click its icon in the taskbar and choose “Pin to taskbar”.
+
+Or open Start, type Bebrow, right-click it and choose “Pin to taskbar”. | Pin to taskbar
+   after default: windows  | Settings | Bebrow | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent | System Properties | Program Manager
+first steps: pin to the taskbar and default browser           18.8 s  ok
+cancel changes nothing                                        12.4 s  ok
+uninstall and keep the data, then install again               14.6 s  ok
+while Bebrow is open                                          12.4 s  ok
+a locked file                                                 13.1 s  ok
+a folder with spaces and other letters                         9.1 s  ok
+links that point outside                                      12.3 s  ok
+the data folder itself is a link                              11.0 s  ok
+personal files in the folders                                 12.0 s  ok
+a Bebrow that is broken                                        9.2 s  ok
+   (skipped: no 0.1 given)
+files of version 0.1                                           0.0 s  ok
+an update, found and installed by Bebrow itself               72.0 s  ok
+   left aside meanwhile: Bebrow.exe.bebrow-old
+a new version while an AI app holds the connection            21.3 s  ok
+   0.0.1 became 0.4.90 and kept [('https://keep.example/', 'Keep me', 'Work')] ['https://example.com/']
+over the version before it, with Bebrow open                  22.4 s  ok
+libraries planted beside the installer                         2.8 s  ok
+   Tab leads to: Shortcut on the desktop, Shortcut in Start, Open Bebrow when finished, Change…, Cancel, Install
+   the remover starts at 'C:\Users\runneradmin\AppData\Local\Programs\Bebrow\Bebrow.exe'
+by keyboard alone                                             24.7 s  ok
+   left on the disk: 0 bytes
+   the list of tabs has 221 letters, example.org in it: True, said: 0
+   left on the disk: 0 bytes
+   round 1: message True, saved False
+   left on the disk: 0 bytes
+   closed on a full disk in 0.2 s
+a full disk                                                   61.4 s  ok
+the runtime is missing                                        66.9 s  ok
+0 failed
