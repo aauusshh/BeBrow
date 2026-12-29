@@ -22,7 +22,7 @@
 - **You see the cost.** The line under a tab grows with the memory its page takes. One click lists them all.
 - **Unused tabs sleep.** Open as many as you like. How many stay live at once is up to you, from one to no limit, and it starts with a number that fits your computer.
 - **Ads and trackers are blocked** before they load.
-- **The Claude app can work in it**, if you want that: read pages, click, type and fill in forms. [Three steps](#connect-claude).
+- **The Claude app can work in it**, if you want that: read pages, click, type, fill in forms, upload and download. [Three steps](#connect-claude).
 - **Nothing to sign up for.** No account and no news feed, and Bebrow itself reports nothing about you. [What Microsoft's engine sends](#your-data) is written down, with the switch for it.
 
 Coming from Chrome, Edge or Firefox? Bebrow brings your bookmarks and history over at the first start, and changes nothing there.
@@ -60,6 +60,8 @@ On Windows, with the Claude desktop app. It works with every plan.
 3. Ask Claude for something, such as *In Bebrow, look up Pokhara on Wikipedia and tell me how high it lies.* Bebrow asks whether Claude may use it. Press **Allow**.
 
 <p align="center"><img src="docs/images/connect.png" width="720" alt="The settings for connected apps, with the button Add to Claude"></p>
+
+**Fewer questions:** under **Settings > Connected apps**, choose **Do everything without asking** beside Claude. Typing, forms, sending, uploads and downloads on ordinary sites then need no click. Paying and passwords stay yours, and deleting still asks.
 
 Claude gets a window of its own with a **Stop** button. [The whole guide](docs/CONNECT.md) covers ChatGPT's desktop app, Cursor and others too, and what to watch for. If the button does not open the Claude app, [download the extension](https://github.com/aauusshh/BeBrow/raw/download/Bebrow.mcpb) and open the file.
 
