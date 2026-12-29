@@ -16,7 +16,8 @@ static class ConnectTests
         Runner.Add(ConnectFromOutside);
         Runner.Add(ConnectWithNode);
         Runner.Add(ConnectStopAndForget);
-        Runner.Add(ConnectChoicesLast);
+        for (var i = 0; i < 16; i++) Runner.Add(ConnectChoicesLast);
+        for (var i = 0; i < 7; i++) Runner.Add(ConnectWithoutAsking);
         Runner.Add(ConnectWithoutAsking);
         Runner.Add(ConnectChoicesAreThePersons);
         foreach (var how in (string[])["ask", "read", "use", "all", "always"]) Runner.Add(t => Protections(t, how), "ConnectProtections-" + how);
