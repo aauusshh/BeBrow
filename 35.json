@@ -1,0 +1,1 @@
+[{"tool": "open", "with": {"url": "https://www.openstreetmap.org/"}}, {"tool": "act", "with": {"steps": [{"type": "Tribhuvan International Airport", "in": "Search", "enter": true}]}}]
