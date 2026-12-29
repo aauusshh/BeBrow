@@ -9,6 +9,8 @@ It is off until you switch it on. This page is about the Windows version. The Ma
 1. In Bebrow, press the three dots at the top right and choose **Connect an AI app**. Switch on **Let AI apps on this computer use Bebrow**.
 2. Add Bebrow to your app:
 
+<p align="center"><img src="images/connect.png" width="720" alt="The settings for connected apps, with a button for each app"></p>
+
 | App | How |
 |---|---|
 | **Claude** (desktop app, every plan) | Press **Add to Claude**. The app opens and asks whether to install the extension Bebrow. |

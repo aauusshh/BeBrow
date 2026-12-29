@@ -59,6 +59,8 @@ On Windows, with the Claude desktop app. It works with every plan.
 2. Press **Add to Claude**. The Claude app opens and asks whether to install the extension Bebrow. Say yes.
 3. Ask Claude for something, such as *In Bebrow, look up Pokhara on Wikipedia and tell me how high it lies.* Bebrow asks whether Claude may use it. Press **Allow**.
 
+<p align="center"><img src="docs/images/connect.png" width="720" alt="The settings for connected apps, with the button Add to Claude"></p>
+
 Claude gets a window of its own with a **Stop** button. [The whole guide](docs/CONNECT.md) covers ChatGPT's desktop app, Cursor and others too, and what to watch for. If the button does not open the Claude app, [download the extension](https://github.com/aauusshh/BeBrow/raw/download/Bebrow.mcpb) and open the file.
 
 ### Mac and Linux
