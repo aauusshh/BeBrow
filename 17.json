@@ -1,0 +1,1 @@
+[{"tool": "open", "with": {"url": "https://www.ikea.com/us/en/search/?q=desk+lamp"}}, {"tool": "act", "with": {"steps": [{"click": "Sort"}, {"click": "Price: low to high"}]}}, {"tool": "read", "with": {"find": "$"}}]
