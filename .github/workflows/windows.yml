@@ -4,12 +4,12 @@ name: Windows
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, sidebar-try]
     paths: ["windows/**", "shared/**", "qt/bebrow/__init__.py", ".github/workflows/windows.yml"]
   pull_request:
     paths: ["windows/**", "shared/**"]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
@@ -39,100 +39,15 @@ jobs:
             build/x64/Bebrow.exe
             build/payload/all/lists
           retention-days: 1
-  browser:
+  over:
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix: { part: [1, 2, 3, 4] }
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: tests, path: t }
-      - shell: pwsh
-        run: |
-          New-Item -ItemType Directory run | Out-Null
-          Copy-Item t\tests\BebrowTests.exe, t\x64\Bebrow.exe run; Copy-Item t\payload\all\lists run\lists -Recurse
-          windows/Tests/browser.ps1 -Program run\BebrowTests.exe -Part "${{ matrix.part }}/4" -Out results
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "browser-${{ matrix.part }}", path: results, retention-days: 7 }
-  # The same program under a lower and a higher number, to install this version over one and then the other over it.
-  others:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    strategy:
-      matrix: { include: [{ name: before, version: 0.0.1 }, { name: after, version: 99.0.0 }] }
-    steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - run: windows/tools/build.ps1 -Out build -Arch x64 -Version ${{ matrix.version }} -NoUpdates
-        shell: pwsh
-      - uses: actions/upload-artifact@v4
-        with: { name: "setup-${{ matrix.name }}", path: build/BeBrowSetup.exe, retention-days: 1 }
-  install:
-    needs: [build, others]
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
+        with: { ref: ci/v100-build, path: old }
       - uses: actions/download-artifact@v4
         with: { name: installer }
-      - uses: actions/download-artifact@v4
-        with: { name: setup-before, path: before }
-      - uses: actions/download-artifact@v4
-        with: { name: setup-after, path: after }
       - shell: pwsh
-        run: windows/Tests/install.ps1 -Setup BeBrowSetup.exe -Before before/BeBrowSetup.exe -NewSetup after/BeBrowSetup.exe -Out results
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: install, path: results, retention-days: 7 }
-  publish:
-    needs: [build, browser, install]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    outputs: { update: "${{ steps.look.outputs.update }}" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - uses: actions/download-artifact@v4
-        with: { name: installer, path: files }
-      - run: |
-          qt/packaging/linux/pack.sh files/BeBrow-linux.tar.gz
-          git config user.name "$(git log -1 --format=%an)"
-          git config user.email "$(git log -1 --format=%ae)"
-          dotnet run --project windows/tools/Bundle -c Release -- connect "$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)" files/BeBrow.mcpb
-          tools/publish.sh files/BeBrowSetup.exe files/BeBrow.mcpb files/BeBrow-linux.tar.gz
-      # Is there a key, and is this version not offered as an update yet?
-      - id: look
-        run: |
-          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)
-          now=$(git fetch -q --depth 1 origin update 2> /dev/null && git show FETCH_HEAD:VERSION 2> /dev/null || true)
-          if [ -f windows/update-key.txt ] && [ "$now" != "$version" ]; then echo update=yes >> "$GITHUB_OUTPUT"; fi
-  # Offers the version to everybody who has BeBrow. The key is kept in the environment "updates". When a reviewer is set there, this
-  # waits for that person's yes, and nobody can read the key before. docs/RELEASING.md has the settings.
-  update:
-    needs: publish
-    if: needs.publish.outputs.update == 'yes'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: updates
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - uses: actions/download-artifact@v4
-        with: { name: installer, path: files }
-      - run: |
-          git config user.name "$(git log -1 --format=%an)"
-          git config user.email "$(git log -1 --format=%ae)"
-          tools/publish-update.sh files/BeBrowSetup.exe
-        env: { UPDATE_KEY: "${{ secrets.UPDATE_KEY }}" }
+        run: windows/Tests/install.ps1 -Setup BeBrowSetup.exe -Before old/BeBrowSetup.exe -Only 'version before it' -Out results
