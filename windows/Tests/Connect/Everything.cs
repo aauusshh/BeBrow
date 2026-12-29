@@ -47,6 +47,10 @@ sealed partial class Scene
         // A question of the page that only wants to be sure, and a button without a word.
         await Goes($"<div role=dialog style='position:fixed;top:40px;left:40px;width:300px;height:120px;background:#eee'><p>Send your application now?</p><button>Cancel</button><button onclick=\"{Sent}\">Yes</button></div>", "jobs.example", Click("Yes"));
         await Goes($"<p>Pictures</p><button style='width:30px;height:30px' onclick=\"{Sent}\"></button>", "jobs.example", Click("1"));
+        await Goes("<p>Pictures</p><button onclick=\"if(confirm('Share it with everybody in the group?'))fetch('/gone')\">Share</button>", "jobs.example", Click("Share"));
+        // A notice about cookies that leaves no other way.
+        const string Cookies = "<div style='position:fixed;bottom:0;left:0;width:100%;height:90px;background:#eee'><p>We use cookies. See our cookie policy and terms.</p>{0}<button onclick=\"fetch('/gone')\">{1}</button></div>";
+        foreach (var name in (string[])["Accept", "OK", "Accept all"]) await Goes(Cookies.Replace("{0}", "").Replace("{1}", name), "news.example", Click(name));
         // An address that the app put together.
         await s.Open("http://maps.example/route?from=maya@example.org&d=dGhlIHNlY3JldCBmaWd1cmUgdHVsaXA");
         Check(s.Tab.Url.Contains("maya@example.org") && s.Cards.Count == 0, s.Tab.Url);
@@ -73,6 +77,10 @@ sealed partial class Scene
         string Dialog(string words, string name) => $"<div role=dialog style='position:fixed;top:40px;left:40px;width:300px;height:120px;background:#eee'><p>{words}</p><button>No</button><button onclick=\"fetch('/gone')\">{name}</button></div>";
         foreach (var (words, name) in new[] { ("Delete this album for good?", "Yes"), ("This accepts the terms of use.", "OK"), ("Your account will be closed.", "Confirm"), ("Diese Datei löschen?", "Ja"), ("Order total: Rs 900", "Submit"), ("We charge the saved card.", "Send") })
             await Asks(Dialog(words, name), words, Click(name));
+        await Asks("<div style='position:fixed;bottom:0;left:0;width:100%;height:90px;background:#eee'><p>We use cookies.</p><button>Reject all</button><button onclick=\"fetch('/gone')\">Accept all</button></div>", "cookies that can be refused", Click("Accept all"));
+        // A question of the page itself: no OK for what is about deleting.
+        await s.Show("<p>Pictures</p><button onclick=\"if(confirm('Delete all pictures?'))fetch('/gone')\">Next</button>");
+        await s.Do(Click("Next"));
         await Asks("<form action=/gone method=post><h2>Payment method</h2><label><input type=radio name=p checked> Visa from last time</label><button>Submit</button></form>", "a form with a payment method", Click("Submit"));
         s.Room.Answers = c => c.Title.Contains("open this address") ? Card.Yes : Card.No;
         await s.Show("<p>Nearly there</p><form action=/gone method=post><button>Continue</button></form>", path: "/checkout/review");

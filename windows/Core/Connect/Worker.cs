@@ -271,10 +271,12 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
     void Begin(ITab tab, string url, bool file = false)
     {
         tab.Saving = Everything && guard.ForAddress(url).Access == Access.Open && !guard.Rules.Official(Address.Host(url)) && !Guard.Inward(Address.Host(url));
+        // “Send it now?” of a page is answered as its button would be. Not in a language that the word lists do not know.
+        tab.Agrees = tab.Saving && _states.GetValueOrDefault(tab.Id)?.Page is { } page && guard.Rules.Knows(page.Language) ? guard.Harmless : null;
         tab.Acting = !file || tab.Saving;
     }
 
-    static void End(ITab tab) => (tab.Acting, tab.Saving) = (false, false);
+    static void End(ITab tab) => (tab.Acting, tab.Saving, tab.Agrees) = (false, false, null);
 
     /// <summary>Asks when a question is due. Throws when the answer is no.</summary>
     /// <param name="c">What the step is about, if it is a control. It is marked on the page.</param>
@@ -735,7 +737,7 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         var (c, _, _, trouble) = await Reach(s, named);
         if (trouble == "hidden") throw new Ended(Cannot(c, trouble));
         var ruling = guard.Click(c, s.Page!, _wary);
-        if (c.Kind == "file" && Everything && room.Shelf.There) throw new Ended("That takes a file. Use an upload step, with the name of the file.");
+        if (c.Kind == "file" && Everything) throw new Ended("That takes a file. Use an upload step, with the name of the file.");
         if (ruling.Leave == Leave.Yours) { await HandOver(ruling, s, c); await After(s); return; }
         if (trouble.Length > 0) throw new Ended(trouble == "covered" ? InTheWay(s, c) : Cannot(c, trouble));
         if (c.Kind == "link") await Follow(s, c, ruling); else await Permit(ruling, s, c, c.Name.Length > 0 ? $"Let {app} press “{Guard.Shorten(c.Name, 60)}”?" : $"Let {app} press this button?", c.Also.Length > 0 ? Quote(c) : "");
@@ -746,8 +748,8 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         try
         {
             // Where nothing asks, no window for choosing a file may open either: nobody might be there to close it.
-            if (Everything && c.Kind != "link") (field, _) = await s.Hands.Choosing(async () => { await PressOn(s, c); await s.Hands.Settle(); }, 0);
-            else await PressOn(s, c);
+            if (Everything && c.Kind != "link") (field, _) = await s.Hands.Choosing(async () => { await PressOn(s, c); await After(s); }, 0);
+            else { await PressOn(s, c); await After(s); }
         }
         // A calendar that gets its prices a moment later has other buttons then. What has this name now is looked at from the
         // beginning, with every rule. Not after a question, because the person said yes to what stood there.
@@ -758,7 +760,6 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             await Click(s, what, tries + 1);
             return;
         }
-        await After(s);
         if (field != 0) throw new Ended($"“{Guard.Shorten(c.Name, 60)}” asks for a file, and none was given. Use an upload step in its place, with the name of the file.");
     }
 

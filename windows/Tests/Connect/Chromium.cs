@@ -134,6 +134,7 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
     public bool Gone { get; set; }
     public bool Acting { get; set; }
     public bool Saving { get; set; }
+    public Func<string, bool>? Agrees { get; set; }
     readonly List<string> _refused = [];
     public bool Refuse(string what) { _refused.Add(what); return true; }
     public string Refused() { var all = string.Join(" and ", _refused); _refused.Clear(); return all; }
@@ -165,7 +166,7 @@ sealed class ChromiumTab(Chromium browser, int id, string target) : ITab
             case "Page.frameStoppedLoading" when with.Text("frameId") == Frame: Loading = false; Named(); break;
             case "Page.javascriptDialogOpening":
                 if (with.Text("type") == "beforeunload") { _stays = true; Loading = false; } else if (with.Text("type") == "alert") _heard.Add(with.Text("message"));
-                Messages.Add(with.Text("message")); _ = Command("Page.handleJavaScriptDialog", new() { ["accept"] = false }); break;
+                Messages.Add(with.Text("message")); _ = Command("Page.handleJavaScriptDialog", new() { ["accept"] = with.Text("type") == "confirm" && Acting && Agrees?.Invoke(with.Text("message")) == true }); break;
         }
     }
 

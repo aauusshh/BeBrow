@@ -20,6 +20,8 @@ public interface IPage
     bool Acting { get; set; }
     /// <summary>With <see cref="Acting"/>: a file that the page saves now is let through, because the person said that it may.</summary>
     bool Saving { get; set; }
+    /// <summary>With <see cref="Acting"/>: whether a question of the page with these words, OK and Cancel, gets an OK. Null for never.</summary>
+    Func<string, bool>? Agrees { get; set; }
     /// <summary>What the engine says the next time this happens in the tab. "" when that is not waited for any more.</summary>
     Task<string> Next(string method, CancellationToken stop);
     /// <summary>What was refused since the last call, in words, or "".</summary>

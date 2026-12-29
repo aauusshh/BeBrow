@@ -543,7 +543,7 @@ sealed unsafe partial class MainWindow
         if (from.Guest is { } app)
         {
             app.Adopt(t); // what a page of a connected app opens belongs to the app too, and is held to the same
-            (t.GuestActs, t.GuestSaves, t.GuestRefused) = (from.GuestActs, from.GuestSaves, from.GuestRefused);
+            (t.GuestActs, t.GuestSaves, t.GuestAgrees, t.GuestRefused) = (from.GuestActs, from.GuestSaves, from.GuestAgrees, from.GuestRefused);
         }
         t.MakeFor(w.Url, answer);
         if (background)

@@ -26,6 +26,8 @@ public enum Eased
     Plain,
     /// <summary>A bare “OK” or “Yes”: unless what it answers is about money, deleting, an account or terms.</summary>
     Answer,
+    /// <summary>“Accept”: only in a notice about cookies that has no button for saying no.</summary>
+    Notice,
     /// <summary>The Enter key: unless the button that it stands for does one of those things.</summary>
     Enter,
 }
@@ -97,7 +99,7 @@ public sealed class Guard(Rules rules)
         Rules.Does.File => Eased.Plain, // “Download the payment receipt” pays nothing
         _ when rules.Has(name, Rules.Does.Buy) || rules.Has(name, Rules.Does.Account) => Eased.No, // “Submit order”
         Rules.Does.Send or Rules.Does.Nothing => Eased.Plain,
-        Rules.Does.Agree when rules.Answers(name) => Eased.Answer,
+        Rules.Does.Agree => rules.Answers(name) ? Eased.Answer : Eased.Notice,
         _ => Eased.No,
     };
 
@@ -108,7 +110,9 @@ public sealed class Guard(Rules rules)
         if (r.Eased == Eased.No || r.Leave is Leave.Yours or Leave.Never) return false;
         if (ForPage(page).Access != Access.Open || Inward(Address.Host(page.Url))) return false;
         if (r.Does != Rules.Does.File && (rules.PaysAt(page.Url) || rules.Pays(around.Text))) return false;
+        if (r.Eased is Eased.Answer or Eased.Notice && rules.Cookies(around.Text)) return !around.Sends.Any(rules.Refuses);
         if (r.Eased == Eased.Answer) return !rules.Weighs(around.Text);
+        if (r.Eased == Eased.Notice) return false;
         if (r.Eased != Eased.Enter) return true;
         // Where the page's code does not say what Enter does, a mail has “Discard” beside “Send”, and that is not what is meant.
         var sends = !around.Sure && around.Sends.Any(b => rules.Of(b, false) == Rules.Does.Send);
@@ -120,6 +124,9 @@ public sealed class Guard(Rules rules)
             _ => sends || Ease(Rules.Does.Send, b) != Eased.No,
         });
     }
+
+    /// <summary>A question of a page that only wants to be sure, such as “Send it now?”.</summary>
+    public bool Harmless(string question) => !Foreign(question) && !Amount(question) && !rules.Pays(question) && !rules.Weighs(question) && rules.Trick(question).Length == 0;
 
     /// <summary>A sum of money, like “$25”, “25 €” or “Rs 500”.</summary>
     public static bool Amount(string s)

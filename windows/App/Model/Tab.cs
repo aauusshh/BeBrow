@@ -144,6 +144,8 @@ sealed class Tab
     public bool GuestActs;
     /// <summary>With that: files are let through, because the person chose that the app need not ask.</summary>
     public bool GuestSaves;
+    /// <summary>And whether a question of the page with these words gets a yes, as its button would.</summary>
+    public Func<string, bool>? GuestAgrees;
     public List<string> GuestRefused = [];
     public bool GuestStays;
     public readonly List<string> GuestHeard = [];
@@ -1026,6 +1028,7 @@ sealed class Tab
             answer(!leaving, "");
             return;
         }
+        if (GuestActs && kind == DialogKind.Confirm && GuestAgrees?.Invoke(text) == true) { GuestHeard.Add(text); answer(true, ""); return; }
         if (Silenced || !(Visible || leaving)) { answer(leaving, ""); return; }
         Messages++;
         Window.PageDialog(this, kind, origin, text, preset, Messages > 1, (ok, said, silence) =>

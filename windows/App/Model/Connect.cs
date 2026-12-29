@@ -445,6 +445,7 @@ sealed class GuestTab(Tab tab, int id) : ITab
     public string Trouble => tab.Problem?.Title ?? "";
     public bool Acting { get => tab.GuestActs; set => tab.GuestActs = value; }
     public bool Saving { get => tab.GuestSaves; set => tab.GuestSaves = value; }
+    public Func<string, bool>? Agrees { get => tab.GuestAgrees; set => tab.GuestAgrees = value; }
 
     public async Task<string> Next(string method, CancellationToken stop)
     {
@@ -502,7 +503,7 @@ sealed class GuestTab(Tab tab, int id) : ITab
 
     public void Release()
     {
-        (tab.Guest, tab.GuestActs, tab.GuestSaves) = (null, false, false);
+        (tab.Guest, tab.GuestActs, tab.GuestSaves, tab.GuestAgrees) = (null, false, false, null);
         if (_awake is { Gone: false } p) p.Command("Emulation.setFocusEmulationEnabled", "{\"enabled\":false}", _ => { });
         _awake = null;
     }
