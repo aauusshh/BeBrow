@@ -1,0 +1,3 @@
+
+by hand: install, browse, remove everything                   22.3 s  ok
+0 failed
