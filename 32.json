@@ -1,0 +1,1 @@
+[{"tool": "open", "with": {"url": "https://regex101.com/", "find": "Test String"}}, {"tool": "act", "with": {"steps": [{"type": "\\d{4}-\\d{2}", "in": "Regular expression"}, {"type": "on 2026-12 and 2027-01", "in": "Test String"}]}}, {"tool": "wait", "with": {"text": "2 matches", "seconds": 10}}]
