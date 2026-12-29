@@ -540,6 +540,11 @@ static class DayTests
         await Until(() => w.Current is { Loading: false, Title: "Settings" }, "the settings", 10);
         await Wait(1000);
         t.Shot("front-reading");
+        t.B.Settings["connect_on"] = true;
+        w.OpenInternal("settings/connect");
+        await Wait(2500);
+        t.Shot("front-connect");
+        t.B.Settings["connect_on"] = false;
         w.CloseTab(w.Current!);
         w.NewGroup([w.Tabs[0], w.Tabs[3]], "Space");
         w.NewGroup([w.Tabs[4], w.Tabs[5]], "Reading");
