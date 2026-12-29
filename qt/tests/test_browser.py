@@ -410,16 +410,20 @@ def test_result_of_a_sent_form_is_not_reloaded(browser):
 def test_sleeping_lowers_memory(browser):
     """The central promise, measured. The full benchmark is in bench/."""
     browser.start()
+    spin(500)
+    browser.manager.measure()
+    # What the tests before this one left in the process does not belong to these pages.
+    empty = browser.manager.snapshot.total
     tabs = [browser.open(f"http://{h}.test/") for h in ("dash02", "app05", "feed04", "dash08", "app11", "docs03")]
     spin(500)
     browser.manager.measure()
-    before = browser.manager.snapshot.total
+    before = browser.manager.snapshot.total - empty
     for t in tabs[:-1]:
         sleep(browser, t)
     spin(1200)
     browser.manager.measure()
-    after = browser.manager.snapshot.total
-    assert after < before * 0.8, f"{before >> 20} MB before, {after >> 20} MB after"
+    after = browser.manager.snapshot.total - empty
+    assert after < before * 0.6, f"{before >> 20} MB before, {after >> 20} MB after, {empty >> 20} MB without pages"
     assert browser.manager.given_back() > 0
 
 

@@ -1,0 +1,13 @@
+name: Linux
+on: { push: { branches: [self-update-try] } }
+permissions: { contents: read }
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get -qq update > /dev/null && sudo apt-get -qq install -y xvfb libegl1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxkbcommon-x11-0 libnss3 libxkbfile1 > /dev/null
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          cp -r qt /tmp/qt && cp -r shared /tmp/shared && cd /tmp/qt && python3 -m venv v && v/bin/pip -q install -r requirements.txt pytest && xvfb-run -a v/bin/python -m pytest -q -o faulthandler_timeout=90 -o faulthandler_exit_on_timeout=true
