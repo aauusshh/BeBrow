@@ -1,6 +1,6 @@
 # AI apps in Bebrow
 
-The Claude app, ChatGPT's desktop app, Cursor, Visual Studio Code and others can use Bebrow on your PC: open pages, read them, click, type and fill in forms, with your sign-ins. The app does the thinking, on the plan you have there. Bebrow needs no key and has no AI of its own.
+The Claude app, ChatGPT's desktop app, Cursor, Visual Studio Code and others can use Bebrow on your PC: open pages, read them, click, type, fill in forms, upload and download files, with your sign-ins. The app does the thinking, on the plan you have there. Bebrow needs no key and has no AI of its own.
 
 It is off until you switch it on. This page is about the Windows version. The Mac and Linux version does not have it.
 
@@ -20,6 +20,11 @@ It is off until you switch it on. This page is about the Windows version. The Ma
 3. Ask for something in that app, for example: *In Bebrow, look up Pokhara on Wikipedia and tell me how high it lies.*
 4. Bebrow asks whether the program may use it. After **Allow**, a window opens in which the app works.
 
+**Fewer questions.** Two programs can ask, and each has its own switch:
+
+- **Bebrow:** under **Settings > Connected apps**, choose **Do everything without asking** beside the app. [What that covers, and what it does not](#what-it-asks-and-what-stays-yours).
+- **The app itself.** In its **Manual** mode the Claude app asks before it uses a tool. Press **Always allow** there and not **Allow once**, one time for each of Bebrow's six tools, or set all of them in its settings for Bebrow, under the permissions of the tools. In its **Auto** mode it seldom asks, but it may still check the tool that clicks and types, because Bebrow says truthfully that this tool can also delete things. (Read on its maker's pages on 29 December 2026.)
+
 **What cannot connect:** the websites chatgpt.com and gemini.google.com, and phone apps. They only reach servers on the internet, and Bebrow does not open itself to the internet. For Microsoft's Copilot app no way was found. (Read on the makers' pages on 28 December 2026.)
 
 ## While an app works
@@ -35,28 +40,37 @@ It is off until you switch it on. This page is about the Windows version. The Ma
 
 Under **Settings > Connected apps** you choose for each app how much it may do on its own:
 
-| | Reading | Clicking and typing |
-|---|---|---|
-| **Ask for each site** (at first) | asks once per site | asks once per site |
-| **Read any site, ask before clicking and typing** | without asking | asks once per site |
-| **Read, click and type on ordinary sites without asking** | without asking | without asking |
+| | Reading | Clicking and typing | Sending, posting, forms, uploads, downloads |
+|---|---|---|---|
+| **Ask for each site** (at first) | asks once per site | asks once per site | asks each time |
+| **Read any site, ask before clicking and typing** | without asking | asks once per site | asks each time |
+| **Read, click and type on ordinary sites without asking** | without asking | without asking | asks each time |
+| **Do everything without asking** | without asking | without asking | without asking |
 
 The question about a site also has **Always allow on this site**. The sites you said that for are listed under the app, each with a button to remove it. Both are kept after Bebrow closes. Only you can change them: the page with the settings is closed to apps and to web pages.
 
-With the last choice you see less of what happens: an app can then type words into an ordinary site without showing them to you first. Choose it for an app whose work you watch.
+**What "Do everything without asking" means for you.** You do not see the words before they leave. A web page can try to talk an AI into sending something away, and Bebrow finds only the common tricks. So it is off until you choose it, for one app at a time, and Bebrow says it in the settings as long as it is on. It covers ordinary sites. Files land in your download folder, and the app hears their names. A short notice about cookies that has no button for saying no is closed as well, and a small question of the page such as "Send it now?" is answered with yes.
 
 **The rest is the same with every choice.** Bebrow decides it from the page itself. It does not ask the AI, because a page can talk an AI into anything.
 
 | | |
 |---|---|
-| Sending, posting, deleting, agreeing, downloads, sending forms, single keys that may be shortcuts | Each time. You see every word before it goes out |
-| Paying, signing in, opening accounts, passwords, codes, choosing files | Yours. The place is marked on the page, and the app waits |
+| Deleting, agreeing to something, installing, booking, calling, handing something over, single keys that may be shortcuts | Each time |
+| "Send", "OK" or Enter where the page is about paying, or where it answers a question about deleting, an account or terms | Each time |
+| Saving a program | Each time, before anything of it is on your disk |
+| Paying, signing in, opening accounts, passwords, codes | Yours. The place is marked on the page, and the app waits |
 | Banks, payment services, trading, betting, password managers, pages that ask for a card | Closed to it |
 | Government sites | Every button asks |
 | Your router and other addresses at home | Asks for each. A page from the internet cannot lead there |
-| Addresses the app put together that could carry something out, such as a mail address or a long code | You see the whole address first |
+| Addresses the app put together that could carry something out, such as a mail address or a long code | You see the whole address first, unless you chose that nothing asks |
 
-If a page holds text that gives orders to AI programs, also where you cannot see it, Bebrow shows it to you before the app reads it. If you let the app read it, every step after that asks, also on sites you always allow.
+If a page holds text that gives orders to AI programs, also where you cannot see it, Bebrow shows it to you before the app reads it. If you let the app read it, every step after that asks, also on sites you always allow and with every choice, until you close the app's window.
+
+## Files
+
+- **Uploads come out of one folder.** You choose it once, in the settings or when an app first wants to upload. An app says the name of a file that lies directly in it. It cannot name another place, folders inside it do not count, and neither do links to other files. Without such a folder, choosing a file stays yours. Put only files there that an app may hand on.
+- **With the first three choices** each upload and each download is asked about, by its name.
+- **Downloads** go to your download folder, also when Bebrow otherwise asks you where to save.
 
 ## What it does not protect you from
 
@@ -70,23 +84,23 @@ You can take a yes back under **Settings > Connected apps > Allowed apps**, for 
 
 Everything an app reads counts toward the limits of your plan there. So Bebrow sends little:
 
-- six tools instead of twenty or more, about 750 tokens for all of them. An app pays for that list in every conversation
+- six tools instead of twenty or more, about 790 tokens for all of them. An app pays for that list in every conversation
 - pages as text in which every link and field has a short name or number. Nothing you can see is left out to save space: menus and the foot of a page are only written closer together, and a long page comes in parts
 - one fact out of a long page when the app asks for it, or a plain "Not found on this page"
 - after a step, only what is new on the page
 - several steps in one go
 
-Measured on 28 December 2026 with six tasks on a made-up website, by a script that made the same decisions for both. The other column is Playwright's MCP server 0.0.88, a widely used way to connect an AI to a browser:
+Measured on 29 December 2026 with six tasks on a made-up website, by a script that made the same decisions for both. The other column is Playwright's MCP server 0.0.88, a widely used way to connect an AI to a browser:
 
 | Task | Bebrow | Playwright |
 |---|---:|---:|
-| Find a fact in an article | 949 | 4,357 |
-| Fill in a form with 8 fields | 1,503 | 8,560 |
-| Find the cheapest lamp in stock and put it in the basket | 2,300 | 9,570 |
-| Copy a table with 12 rows | 1,378 | 7,757 |
-| Read three articles in three tabs | 7,435 | 19,162 |
-| Find a mail and write an answer without sending it | 2,400 | 8,078 |
-| **Together** | **15,965** | **57,484** |
+| Find a fact in an article | 991 | 4,357 |
+| Fill in a form with 8 fields | 1,545 | 8,560 |
+| Find the cheapest lamp in stock and put it in the basket | 2,342 | 9,570 |
+| Copy a table with 12 rows | 1,420 | 7,757 |
+| Read three articles in three tabs | 7,477 | 19,162 |
+| Find a mail and write an answer without sending it | 2,442 | 8,078 |
+| **Together** | **16,217** | **57,484** |
 
 An earlier version needed 13,112 for the same six. It left out links that stood on the page twice, and with them words of the text. Now every word is there.
 

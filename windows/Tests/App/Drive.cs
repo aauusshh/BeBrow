@@ -87,6 +87,14 @@ static class Drive
                 foreach (var a in t.B.Connections.Allowed) t.B.Connections.Let(a.Key, step.Text("trust"));
                 return new() { ["trust"] = t.B.Connections.Allowed.Count };
             }
+            if (step.Map("files") is { } some)
+            {
+                // The folder that apps may upload from, with these files in it.
+                var place = t.NewFolder("for sites");
+                foreach (var (name, text) in some) File.WriteAllText(Path.Combine(place, name), (string)text!);
+                t.B.Connections.Folder = place;
+                return new() { ["files"] = some.Count };
+            }
             if (step.Flag("fresh"))
             {
                 // A new talk: the app starts again, and its window is closed.
