@@ -21,8 +21,9 @@ open=$root/windows/update-key.txt
 [ -f "$open" ] || { echo "windows/update-key.txt is missing. docs/RELEASING.md says how to make a key."; exit 1; }
 to=$(mktemp -d)
 cp "$setup" "$to/BebrowSetup.exe"
+echo "$version" > "$to/VERSION"
 cat > "$to/README.md" <<END
-# Update to Bebrow $version
+# Updates of Bebrow
 
 Bebrow for Windows looks here once a day. Only a file that is described in \`update.json\` and signed with the key of the project gets installed.
 
@@ -32,9 +33,9 @@ commit() { # what is in the folder now, after the commits that are given
   local message=$1; shift
   (export GIT_INDEX_FILE; GIT_INDEX_FILE=$(mktemp -u); here --work-tree="$to" add --force "$to"; here commit-tree -m "$message" "$@" "$(here write-tree)")
 }
-first=$(commit "The installer of Bebrow $version")
+first=$(commit "The installer")
 UPDATE_KEY=$key sign sign "$setup" "$version" "$page/raw/$first/BebrowSetup.exe" "$root/docs/notes/$version.md" "$open" "$to/update.json"
-second=$(commit "Update to Bebrow $version" -p "$first")
+second=$(commit "The signed description of it" -p "$first")
 [ -z "$try" ] || { echo "Tried only, nothing was pushed: $second"; exit 0; }
 here push --force origin "$second:refs/heads/$branch"
 

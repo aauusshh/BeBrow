@@ -10,7 +10,7 @@
   <a href="https://github.com/aauusshh/BeBrow/raw/download/Bebrow-linux.tar.gz"><img src="docs/images/download-linux.png" height="46" alt="Download for Linux"></a>
 </p>
 
-<p align="center"><sub>Version 1.0.0 for Windows 10 and 11, 21 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
+<p align="center"><sub>For Windows 10 and 11, 21 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
 
 <p align="center">
   <picture>
@@ -22,6 +22,7 @@
 - **You see the cost.** The line under a tab grows with the memory its page takes. One click lists them all.
 - **Unused tabs sleep.** Open as many as you like. How many stay live at once is up to you, from one to no limit, and it starts with a number that fits your computer.
 - **Ads and trackers are blocked** before they load.
+- **The Claude app can work in it**, if you want that: read pages, click, type and fill in forms. [Three steps](#connect-claude).
 - **Nothing to sign up for.** No account and no news feed, and Bebrow itself reports nothing about you. [What Microsoft's engine sends](#your-data) is written down, with the switch for it.
 
 Coming from Chrome, Edge or Firefox? Bebrow brings your bookmarks and history over at the first start, and changes nothing there.
@@ -35,10 +36,10 @@ Coming from Chrome, Edge or Firefox? Bebrow brings your bookmarks and history ov
 Windows 10 (version 1709 or newer) or 11, on Intel, AMD or ARM, 64-bit or 32-bit.
 
 1. Download **[BebrowSetup.exe](https://github.com/aauusshh/BeBrow/raw/download/BebrowSetup.exe)** and open it.
-2. Windows warns that it does not know the publisher, because the file is not signed yet. Press **More info**, then **Run anyway**, if you trust where you got it.
+2. Windows warns that it does not know the publisher, because the file is not signed by one it knows. Press **More info**, then **Run anyway**, if you trust where you got it.
 3. Choose your shortcuts and press **Install**.
 
-**Updating:** download it again and open it. It goes over the version you have and keeps your tabs, bookmarks, history and settings.
+**Updating:** Bebrow looks for a new version once a day and tells you when it is ready. Press **Update and restart**. Your tabs, bookmarks, history and settings stay. If your Bebrow does not do that yet, download it once more and open it over the one you have.
 
 <details>
 <summary>More about the installer</summary>
@@ -49,6 +50,16 @@ Windows 10 (version 1709 or newer) or 11, on Intel, AMD or ARM, 64-bit or 32-bit
 - Do you have Bebrow 0.1? Settings, bookmarks, history and open tabs come over at the first start. The old files stay where they are.
 
 </details>
+
+### Connect Claude
+
+On Windows, with the Claude desktop app. It works with every plan.
+
+1. In Bebrow, press the three dots at the top right, choose **Connect an AI app** and switch it on.
+2. Press **Add to Claude**. The Claude app opens and asks whether to install the extension Bebrow. Say yes.
+3. Ask Claude for something, such as *In Bebrow, look up Pokhara on Wikipedia and tell me how high it lies.* Bebrow asks whether Claude may use it. Press **Allow**.
+
+Claude gets a window of its own with a **Stop** button. [The whole guide](docs/CONNECT.md) covers ChatGPT's desktop app, Cursor and others too, and what to watch for. If the button does not open the Claude app, [download the extension](https://github.com/aauusshh/BeBrow/raw/download/Bebrow.mcpb) and open the file.
 
 ### Mac and Linux
 
@@ -226,7 +237,7 @@ Everything stays on your computer: settings, history, bookmarks and cookies.
 | Mac | `~/Library/Application Support/Bebrow` |
 | Linux | `~/.local/share/bebrow` |
 
-What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. On Windows, versions that update themselves also ask this page on GitHub once a day for a newer one, and download it when there is one. **Settings > About** has the switch. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. Bookmarks and history of another browser are read from its files on your computer when you ask for it. If you choose a folder for several computers, Bebrow writes your bookmarks and, unless you switch that off, your open tabs into it, and whoever runs that folder can read them. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
+What Bebrow itself fetches: fresh filter lists from easylist.to, every four days, which you can switch off. On Windows, Bebrow also asks this page on GitHub once a day for a newer version, and downloads it when there is one. **Settings > About** has the switch. Search words go to the search engine you chose, DuckDuckGo to begin with, when you press Enter. They go there while you type only if you switch on **Suggest searches while you type**. An extension you add from its maker comes from GitHub. Bookmarks and history of another browser are read from its files on your computer when you ask for it. If you choose a folder for several computers, Bebrow writes your bookmarks and, unless you switch that off, your open tabs into it, and whoever runs that folder can read them. **Translate with Google** in the menu opens Google's translation in a new tab. Google is told the address of that page then, and fetches it itself.
 
 On Windows, the engine is Microsoft's. With SmartScreen on, which it is at first, it sends addresses you open to Microsoft to check them. **Settings > Privacy and protection** has the switch. The engine also asks Microsoft for settings of its own at the start, and fetches its own updates.
 
@@ -242,8 +253,7 @@ Files you downloaded, Python, the WebView2 Runtime and anything else that other 
 
 **On Windows**
 
-- **The file is not signed.** Windows warns when you open `BebrowSetup.exe`. [docs/RELEASING.md](docs/RELEASING.md) says what signing would take.
-- **Bebrow does not offer new versions by itself yet.** That part is ready and starts with the first version that is signed. Until then, download the new version here and open it over the old one. Your tabs, bookmarks and settings stay.
+- **Windows does not know the publisher** and warns when you open `BebrowSetup.exe`. [docs/RELEASING.md](docs/RELEASING.md) says what signing would take.
 - **Services with an account:** signing in to Google, Netflix and Spotify worked when they were tried by hand, on one PC with one account each. YouTube has not been tried with an account, and it wanted GitHub's machine to sign in before it played anything.
 - **Films protected by the hardware of the computer** (the highest quality of some services) have not been tried.
 - **Extensions** have limits that come from the engine. See [Extensions](#extensions).

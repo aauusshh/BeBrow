@@ -914,7 +914,7 @@ sealed unsafe partial class MainWindow
             new("Quit Bebrow", AskQuit),
         };
         if (!Browser.Sharing.On || Private) items.RemoveAll(i => i.Text == "Other computers");
-        if (Updates.Ready) items.InsertRange(0, [new($"Update to Bebrow {Updates.Found!.Version}", () => Updates.Install(this)), Item.Separator]);
+        if (Updates.Ready) items.InsertRange(0, [new("Update Bebrow", () => Updates.Install(this)), Item.Separator]);
         if (Playing() is { Count: > 0 }) items.Insert(items.FindIndex(i => i.Text == "Tidy up tabs"), new("Playing sound") { Sub = Playing, Changing = true });
         return items;
     }

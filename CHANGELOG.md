@@ -17,7 +17,7 @@ What changed, and what each round of testing found. Earlier versions: [qt/CHANGE
 
 **New versions of Bebrow, on Windows**
 
-- Bebrow can find a new version of itself, check its signature and install it with one press on **Update and restart**. This starts with the first version that is signed. Until then, **Settings > About** says how to get a new version by hand, instead of saying nothing.
+- Bebrow can find a new version of itself, check its signature and install it with one press on **Update and restart**. Whoever has 0.4.0 or older downloads this one by hand, once.
 - The new version is fetched once and kept, also when you say **Later**. Bebrow reminds you once a day at most, and not while a video fills the screen. Until you install it, it is the first entry of the menu.
 - Before it restarts, Bebrow asks about text you typed and did not send, and about downloads that still run. Before, an update closed Bebrow without asking.
 - Other profiles that are open are named first, and open again afterwards. Before, only the first profile came back.

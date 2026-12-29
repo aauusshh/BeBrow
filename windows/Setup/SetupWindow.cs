@@ -40,8 +40,8 @@ sealed class SetupWindow : Dialog
         var had = Entries.InstalledVersion;
         var update = had.Length > 0 && File.Exists(Path.Combine(_folder, Footprint.Exe));
         var older = update && Version.TryParse(had, out var was) && Version.TryParse(Program.Version, out var now) && now < was;
-        var (title, act) = !update ? ($"Install Bebrow {Program.Version}", "Install") : had == Program.Version ? ($"Install Bebrow {had} again", "Install")
-            : older ? ($"Replace Bebrow {had} with the older {Program.Version}", "Replace") : ($"Update Bebrow {had} to {Program.Version}", "Update");
+        var (title, act) = !update ? ("Install Bebrow", "Install") : had == Program.Version ? ("Install Bebrow again", "Install")
+            : older ? ($"Go back from {had} to the older {Program.Version}", "Replace") : ("Update Bebrow", "Update");
         Put(new Logo(), 0);
         Text(title, Font.LargeStrong, 14);
         Text("For your Windows account only. No administrator rights are needed.", soft: true, above: 4);

@@ -379,7 +379,7 @@ function about() {
   };
   data.update({ text: i.updateState, ready: i.updateReady, busy: i.updateBusy });
   return [
-    el("div", { className: "name" }, el("img", { src: "/logo.svg", alt: "" }), el("p", {}, `Bebrow ${i.version}`)),
+    el("div", { className: "name" }, el("img", { src: "/logo.svg", alt: "" }), el("p", {}, "Bebrow")),
     el("p", { className: "soft" }, "Experimental software under the MIT licence. Please do not use it for banking or anything you cannot afford to have go wrong."),
     heading("Updates of Bebrow"),
     i.canUpdate ? el("div", { className: "row", id: "update" }, el("div", { className: "text" }, el("span", {}, "Bebrow itself"), state, el("small", {}, el("a", { href: i.news, onclick: open(i.news) }, "What is new"))), act)

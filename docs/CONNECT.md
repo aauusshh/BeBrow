@@ -17,6 +17,8 @@ It is off until you switch it on. This page is about the Windows version. The Ma
 | **Visual Studio Code** | Press **Add to VS Code** and agree there. The agent in its chat can use it. |
 | **Antigravity and others** | **Copy the entry** gives the lines for the app's list of MCP servers. In Antigravity that is `%USERPROFILE%\.gemini\config\mcp_config.json`. |
 
+   If **Add to Claude** does not open the Claude app: [download the extension](https://github.com/aauusshh/BeBrow/raw/download/Bebrow.mcpb) and open the file, or drag it into the Claude app under **Settings > Extensions**.
+
 3. Ask for something in that app, for example: *In Bebrow, look up Pokhara on Wikipedia and tell me how high it lies.*
 4. Bebrow asks whether the program may use it. After **Allow**, a window opens in which the app works.
 

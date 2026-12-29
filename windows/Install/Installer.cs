@@ -44,6 +44,7 @@ public sealed class Installer(Stream payload, string version, Places at)
             Links.Make(at.RemoveLink, Path.Combine(w.Folder, Footprint.Remover), "Shows everything Bebrow has put on this computer and removes it");
         }
         if (w.Desktop) Links.Make(at.DesktopLink, exe, about, "", Footprint.AppId);
+        foreach (var l in (string[])[at.StartLink, at.RemoveLink, at.DesktopLink]) Links.Spell(l);
         Entries.Add(w.Folder, version, bytes);
     }
 

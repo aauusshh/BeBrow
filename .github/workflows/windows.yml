@@ -99,19 +99,22 @@ jobs:
     outputs: { update: "${{ steps.look.outputs.update }}" }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
       - uses: actions/download-artifact@v4
         with: { name: installer, path: files }
       - run: |
           qt/packaging/linux/pack.sh files/Bebrow-linux.tar.gz
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          tools/publish.sh files/BebrowSetup.exe files/Bebrow-linux.tar.gz
+          dotnet run --project windows/tools/Bundle -c Release -- connect "$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)" files/Bebrow.mcpb
+          tools/publish.sh files/BebrowSetup.exe files/Bebrow.mcpb files/Bebrow-linux.tar.gz
       # Is there a key, and is this version not offered as an update yet?
       - id: look
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)
-          now=$(git fetch -q --depth 1 origin update 2> /dev/null && git show FETCH_HEAD:README.md | head -1 || true)
-          if [ -f windows/update-key.txt ] && [ "$now" != "# Update to Bebrow $version" ]; then echo update=yes >> "$GITHUB_OUTPUT"; fi
+          now=$(git fetch -q --depth 1 origin update 2> /dev/null && git show FETCH_HEAD:VERSION 2> /dev/null || true)
+          if [ -f windows/update-key.txt ] && [ "$now" != "$version" ]; then echo update=yes >> "$GITHUB_OUTPUT"; fi
   # Offers the version to everybody who has Bebrow. The key is kept in the environment "updates". When a reviewer is set there, this
   # waits for that person's yes, and nobody can read the key before. docs/RELEASING.md has the settings.
   update:

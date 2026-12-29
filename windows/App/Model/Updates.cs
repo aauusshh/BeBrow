@@ -89,7 +89,7 @@ static class Updates
             _kept.Remove("update");
             Keep();
             Later.After(5000, () => { if (round == _round && !_busy && !_ready) Drop(Setup); });
-            if (had?.Version == Now) Later.After(1500, () => { if (round == _round) _b.Front?.Toast.Say($"Bebrow is now version {Browser.Version}", "What is new", () => _b.Front?.NewTab(News), 12); });
+            if (had?.Version == Now) Later.After(1500, () => { if (round == _round) _b.Front?.Toast.Say("Bebrow is up to date now", "What is new", () => _b.Front?.NewTab(News), 12); });
             return;
         }
         var path = Setup;
@@ -181,7 +181,7 @@ static class Updates
         }
         _kept["offered"] = (double)Library.Now;
         Keep();
-        w.Info.Ask($"Bebrow {_found!.Version} is ready. Your tabs come back after the restart.", [("What is new", () => w.NewTab(News)), ("Later", w.Info.Hide), ("Update and restart", () => Install(w))], w.Info.Hide);
+        w.Info.Ask("A new Bebrow is ready. Your tabs come back after the restart.", [("What is new", () => w.NewTab(News)), ("Later", w.Info.Hide), ("Update and restart", () => Install(w))], w.Info.Hide);
     }
 
     /// <summary>Asks about typed text, running downloads and other profiles, closes Bebrow and starts the installer.</summary>

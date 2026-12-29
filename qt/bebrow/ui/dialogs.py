@@ -723,7 +723,7 @@ class SettingsDialog(QDialog):
         mark.setPixmap(theme.app_icon().pixmap(48, 48))
         names = QVBoxLayout()
         names.setSpacing(2)
-        names.addWidget(label(f"{APP_NAME} {__version__}", "big"))
+        names.addWidget(label(APP_NAME, "big"))
         names.addWidget(label(TAGLINE))
         top.addWidget(mark)
         top.addSpacing(8)
@@ -734,6 +734,7 @@ class SettingsDialog(QDialog):
             "Experimental software. Please do not use it for banking or anything you cannot afford to have go wrong.",
         )
         versions = [
+            f"Version {__version__}",
             f"Engine: Qt WebEngine, based on Chromium {qWebEngineChromiumVersion()} with security fixes up to {qWebEngineChromiumSecurityPatchVersion()}",
             f"Qt {qVersion()}",
         ]

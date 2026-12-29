@@ -83,7 +83,7 @@ static class UpdateTests
             await Until(async () => await Str(page, "document.querySelector('#update button').textContent") == "Update and restart", "the other button", 5);
             Check((await Str(page, "document.querySelector('#update').textContent")).Contains("Version 99.0.0 is ready to install. New: A bell that rings. And a whistle."));
             Check(File.ReadAllBytes(Kept(t)).AsSpan().SequenceEqual(File1));
-            Check(t.W.Commands().Any(c => c.Text == "Update to Bebrow 99.0.0"), "it is in the menu");
+            Check(t.W.Commands().Any(c => c.Text == "Update Bebrow"), "it is in the menu");
             await Wait(300);
             t.Shot("update-ready");
             Same(await Fetched(), 1);
@@ -91,7 +91,7 @@ static class UpdateTests
             // The next start knows it still, says so, and does not fetch it again.
             await t.Stop();
             await Start(t);
-            await t.Asked("Bebrow 99.0.0 is ready");
+            await t.Asked("A new Bebrow is ready");
             Check(Updates.Ready);
             t.Shot("update-offered");
             t.Answer("Later");
@@ -252,7 +252,7 @@ static class UpdateTests
             Updates.Place = t.NewFolder("program");
             File.WriteAllText(Path.Combine(Updates.Place, "update.json"), Json.Write(new JsonMap { ["url"] = Site.Local + "/update.json", ["key"] = Convert.ToBase64String(Key.ExportSubjectPublicKeyInfo()) }));
             await t.StartIn(folder, Calm);
-            await Until(() => t.W.Toast.Text == $"Bebrow is now version {Browser.Version}", "the word about it", 8);
+            await Until(() => t.W.Toast.Text == "Bebrow is up to date now", "the word about it", 8);
             Check(!Updates.Ready);
             t.Shot("update-done");
             await t.Stop();

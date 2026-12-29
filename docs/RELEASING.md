@@ -4,13 +4,15 @@
 
 The front page has a download button, and it must always lead to the newest version. So each update ends with these steps:
 
-1. Raise `<Version>` in `windows/Directory.Build.props`, `__version__` in `qt/bebrow/__init__.py` and the version under the buttons in `README.md`. Write what changed into `CHANGELOG.md`, and what people need to know into `docs/notes/<version>.md`.
+1. Raise `<Version>` in `windows/Directory.Build.props` and `__version__` in `qt/bebrow/__init__.py`. Write what changed into `CHANGELOG.md`, and what people need to know into `docs/notes/<version>.md`.
 2. Run the tests. The installer has tests of its own, `windows/Tests/install.ps1`. Give it the last version with `-Before`, so that it is installed over that one.
-3. Push `main`. The workflow **Windows** builds the installer, runs all Windows tests, installs the new version over a lower one and a higher one over it, and then puts the installer and the package for Linux on the branch `download`, where the buttons point. When a test fails, or the version was not raised, the old files stay.
-4. Once [updates are set up](#updates-that-bebrow-installs-by-itself), the same run signs the version and offers it to everybody who has Bebrow for Windows. If you chose to approve each one, it waits for you: GitHub sends you a mail, or open **Actions**, the newest run of **Windows**, **Review deployments**, tick **updates**, **Approve and deploy**.
+3. Push `main`. The workflow **Windows** builds the installer, runs all Windows tests, installs the new version over a lower one and a higher one over it, and then puts the installer, the extension for the Claude app and the package for Linux on the branch `download`, where the buttons point. When a test fails, or the version was not raised, the old files stay.
+4. The same run then signs the version and [offers it](#updates-that-bebrow-installs-by-itself) to everybody who has Bebrow for Windows. If you chose to approve each one, it waits for you: GitHub sends you a mail, or open **Actions**, the newest run of **Windows**, **Review deployments**, tick **updates**, **Approve and deploy**.
 5. Press the button on the front page and compare the checksum of the file.
 
-By hand it goes like this: build `BebrowSetup.exe` with `windows/tools/build.ps1` on Windows and `Bebrow-linux.tar.gz` with `qt/packaging/linux/pack.sh Bebrow-linux.tar.gz`, then run `tools/publish.sh BebrowSetup.exe Bebrow-linux.tar.gz`.
+By hand it goes like this: build `BebrowSetup.exe` with `windows/tools/build.ps1` on Windows, `Bebrow.mcpb` with `dotnet run --project windows/tools/Bundle -- connect <version> Bebrow.mcpb` and `Bebrow-linux.tar.gz` with `qt/packaging/linux/pack.sh Bebrow-linux.tar.gz`, then run `tools/publish.sh BebrowSetup.exe Bebrow.mcpb Bebrow-linux.tar.gz`.
+
+The name people see is Bebrow, without a number. The number stands in **Settings > About**, in the changelog and in the signed description of an update, because Bebrow needs it to tell which version is newer.
 
 The links are `https://github.com/aauusshh/BeBrow/raw/download/<file>`. The branch has one commit that each version replaces, so the project does not grow by every old installer.
 
@@ -23,6 +25,8 @@ Bebrow for Windows looks at the branch `update` once a day. There lies `update.j
 No release is needed for that. The branch has two commits, which each version replaces.
 
 ### Set it up once
+
+This is done. The steps stay here for a new key.
 
 The secret half of the key is made on the owner's own computer and goes to GitHub, and nowhere else. Nothing has to be installed for it.
 

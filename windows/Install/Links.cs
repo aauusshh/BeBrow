@@ -26,6 +26,17 @@ public static unsafe class Links
 
     public static string Target(string path) => (Directory.Exists(path) ? (FileSystemInfo)new DirectoryInfo(path) : new FileInfo(path)).LinkTarget ?? "";
 
+    /// <summary>Windows finds a file however its name is written and goes on showing the old spelling. This shows the new one.</summary>
+    public static void Spell(string path)
+    {
+        try
+        {
+            var name = Path.GetFileName(path);
+            if (File.Exists(path) && Directory.EnumerateFiles(Path.GetDirectoryName(path)!, name).FirstOrDefault() is { } real && Path.GetFileName(real) != name) File.Move(real, path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the shortcut works all the same
+    }
+
     // -- shortcuts ------------------------------------------------------------------------------------------------------
 
     static readonly Guid ShellLink = new("00021401-0000-0000-c000-000000000046"), IShellLinkW = new("000214f9-0000-0000-c000-000000000046"),
