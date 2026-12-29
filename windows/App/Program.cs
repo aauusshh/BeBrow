@@ -11,6 +11,9 @@ static unsafe class Program
 {
     /// <summary>What came over from version 0.1, in words. Empty when nothing did.</summary>
     public static string Imported { get; private set; } = "";
+    /// <summary>The switch that opens this same Bebrow again: a profile, a data folder given by hand, or nothing.</summary>
+    public static string Own { get; private set; } = "";
+    public static bool OwnFolder => Own.StartsWith("--data-dir=", StringComparison.Ordinal);
     static string _folder = "";
     static string _listener = "";
     static string[] _args = [];
@@ -48,6 +51,7 @@ static unsafe class Program
         }
         urls.RemoveAll(NotFromOutside);
         _folder = Path.GetFullPath(folder ?? Files.Data);
+        Own = Profiles.Mine.Length > 0 ? $"--profile={Profiles.Mine}" : folder is not null ? $"--data-dir={_folder}" : "";
         _listener = ListenerOf(_folder);
         if (args.Contains("--quit-running")) { Tell("quit"); return 0; }
 

@@ -2,9 +2,12 @@
   Builds BebrowSetup.exe for every kind of Windows computer, on Windows with the ordinary tools:
   the .NET 10 SDK and the C++ build tools of Visual Studio.
 
-      pwsh windows/tools/build.ps1 [-Arch x64,arm64,x86] [-Out build] [-Version 0.2.0] [-UpdateUrl https://…/update.json -UpdateKey public.pem]
+      pwsh windows/tools/build.ps1 [-Arch x64,arm64,x86] [-Out build] [-Version 0.2.0] [-NoUpdates]
+
+  The public half of the key for updates is windows/update-key.txt. Where that file is missing, or with -NoUpdates, the program
+  does not look for newer versions.
 #>
-param([string[]]$Arch = @('x64', 'arm64', 'x86'), [string]$Out = 'build', [string]$Version = '', [string]$UpdateUrl = '', [string]$UpdateKey = '')
+param([string[]]$Arch = @('x64', 'arm64', 'x86'), [string]$Out = 'build', [string]$Version = '', [switch]$NoUpdates)
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot\..\.."; $win = "$root\windows"
 New-Item -ItemType Directory -Force $Out | Out-Null; $Out = (Resolve-Path $Out).Path
@@ -21,7 +24,9 @@ dotnet run --project "$win\tools\Lists" -c Release -- "$root\qt\bebrow\data" "$z
 if ($LASTEXITCODE) { throw 'the filter lists did not compile' }
 Copy-Item "$root\LICENSE" "$z\all\LICENSE.txt"
 Copy-Item "$win\licences.txt" "$z\all\Third-party licences.txt"
-if ($UpdateUrl) { @{ url = $UpdateUrl; key = (Get-Content $UpdateKey -Raw) } | ConvertTo-Json | Set-Content "$z\all\update.json" }
+if (-not $NoUpdates -and (Test-Path "$win\update-key.txt")) {
+  @{ url = 'https://github.com/aauusshh/BeBrow/raw/update/update.json'; key = (Get-Content "$win\update-key.txt" -Raw).Trim() } | ConvertTo-Json | Set-Content "$z\all\update.json"
+}
 
 foreach ($a in $Arch) {
   $t = "$Out\$a"

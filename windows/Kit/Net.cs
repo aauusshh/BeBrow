@@ -25,7 +25,11 @@ public static unsafe partial class Net
     [LibraryImport(W)] private static partial int WinHttpCloseHandle(nint h);
     [LibraryImport(W, StringMarshalling = StringMarshalling.Utf16, SetLastError = true)] private static partial int WinHttpCrackUrl(char* url, uint n, uint flags, Parts* p);
 
-    public sealed class Failed(string why) : Exception(why);
+    public sealed class Failed(string why, bool away = false) : Exception(why)
+    {
+        /// <summary>No server was reached at all, which mostly means that this computer is not online.</summary>
+        public bool Away => away;
+    }
 
     /// <summary>Reads an address. Runs on the calling thread, so call it from <see cref="Task.Run(Action)"/>.</summary>
     /// <param name="into">Where the data goes. Null: only the length the server says, -1 when it does not.</param>
@@ -93,7 +97,7 @@ public static unsafe partial class Net
         {
             12007 => "the server was not found", 12002 => "the server did not answer in time", 12029 => "no connection to the server", 12030 => "the connection broke off",
             12175 or 12038 or 12037 or 12045 => "the server could not prove that it is the real one", var e => $"Windows error {e}",
-        });
+        }, Marshal.GetLastPInvokeError() is 12007 or 12002 or 12029);
     }
 
     public static string Text(string url, string agent, long limit = 40 << 20)

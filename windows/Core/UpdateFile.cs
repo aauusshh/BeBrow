@@ -29,7 +29,14 @@ public sealed record UpdateFile(Version Version, string Url, long Size, string S
         var size = (long)m.Number("size");
         if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigitLower) || size is <= 0 or > 1L << 30) throw new NotTrusted("the update file is damaged");
         if (!Allowed(m.Text("url"))) throw new NotTrusted("the update is not on a secure server");
-        return new(v, m.Text("url"), size, hash, m.Text("notes"));
+        return new(v, m.Text("url"), size, hash, Short(m.Text("notes")));
+    }
+
+    /// <summary>One line for people, whatever was sent.</summary>
+    static string Short(string notes)
+    {
+        var line = string.Join(' ', new string([.. notes.Select(c => char.IsControl(c) ? ' ' : c)]).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return line.Length <= 300 ? line : line[..299].TrimEnd() + "…";
     }
 
     /// <summary>https only. This computer itself is allowed for the tests.</summary>

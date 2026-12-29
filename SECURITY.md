@@ -70,7 +70,7 @@ Off at first. When you switch them on, what you type in the address field goes t
 - If the WebView2 Runtime is missing, it fetches Microsoft's installer and runs it only when Windows confirms Microsoft's signature.
 - `BebrowSetup.exe` is not signed yet, so Windows shows a warning. A checksum is published with each release, so you can see whether your file is the one that was published. [docs/RELEASING.md](docs/RELEASING.md) says what signing would take.
 - All programs of Bebrow load parts of Windows from the Windows folder only. A file that a web page has put into your download folder is not picked up by the installer there. This is tested with 15 such files.
-- Updates have a signature of their own. Bebrow throws away a file that does not fit it.
+- Updates have a signature of their own. Bebrow throws away a file that does not fit it, and never goes back to an older version. Tested with a wrong key, a changed description, a changed, shorter and longer file, and a file that was changed on the disk after the check. [What that protects from, and what not](docs/RELEASING.md#what-it-protects-from-and-what-not).
 
 ## What Bebrow does not protect you from
 

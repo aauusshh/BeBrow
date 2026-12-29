@@ -3,8 +3,9 @@
   For a machine that can be thrown away, such as a GitHub Actions runner. It compares files and registry before and after.
 
       powershell -File install.ps1 -Setup BebrowSetup.exe -Out results [-Only cancel,link] [-NewSetup BebrowSetup-new.exe] [-Before BebrowSetup-before.exe]
+                                     [-Online update.json]   an address on the internet and a public key, for an update from there
 #>
-param([string]$Setup = 'BebrowSetup.exe', [string]$Out = 'results', [string[]]$Only = @(), [string]$NewSetup = '', [string]$Before = '', [string]$Old = '')
+param([string]$Setup = 'BebrowSetup.exe', [string]$Out = 'results', [string[]]$Only = @(), [string]$NewSetup = '', [string]$Before = '', [string]$Old = '', [string]$Online = '')
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS -and -not $env:BEBROW_THROWAWAY_PC) { throw 'This deletes Bebrow and its data. Run it only on a test machine, with BEBROW_THROWAWAY_PC=1.' }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
@@ -125,6 +126,42 @@ function CleanUp {
   foreach ($k in 'Microsoft\Windows\CurrentVersion\Uninstall\Bebrow', 'Clients\StartMenuInternet\Bebrow', 'Classes\BebrowHTML', 'Classes\BebrowURL') { Remove-Item "HKCU:\Software\$k" -Recurse -ErrorAction SilentlyContinue }
 }
 
+<# What a person has after a while: a bookmark, choices in the settings, history and an open tab. #>
+$Library = "$env:TEMP\bebrow-library.py"
+Set-Content $Library @'
+import sqlite3, sys
+d = sqlite3.connect(sys.argv[1])
+if len(sys.argv) > 2:
+    d.execute("insert into bookmarks(url, title, added, folder) values('https://keep.example/', 'Keep me', 1, 'Work')")
+    d.commit()
+print(d.execute("select url, title, folder from bookmarks").fetchall(), [r[0] for r in d.execute("select url from history order by url")])
+'@
+function Stock {
+  # On a slow line the page is not there yet when Browse closes Bebrow, and then it is not in the history either.
+  foreach ($again in 1..3) { if ((python $Library "$Data\library.db") -match 'example.com') { break }; Browse }
+  python $Library "$Data\library.db" add | Out-Null
+  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; $s.theme = 'dark'; $s.live_tab_limit = 9; if ($s.PSObject.Properties['live_tabs']) { $s.live_tabs = 'number' }; $s | ConvertTo-Json -Depth 9 | Set-Content "$Data\settings.json"
+  $had = python $Library "$Data\library.db"; Check ($had -match 'Keep me' -and $had -match 'example.com') "before: $had"
+  $had
+}
+function Same-Stock($had) {
+  $has = python $Library "$Data\library.db"; Check ($has -eq $had) "bookmarks and history: $has"
+  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; Check ($s.theme -eq 'dark' -and $s.live_tab_limit -eq 9 -and $s.live_tabs -eq 'number') "settings: $($s.theme), $($s.live_tab_limit), $($s.live_tabs)"
+}
+
+<# The other side of an update: a key made for this test, the signed description, and a server. The installed Bebrow gets the key. #>
+function Serve($file, $version) {
+  $key = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+  $site = "$env:TEMP\bebrow-release"; New-Item -ItemType Directory -Force $site | Out-Null; Copy-Item $file "$site\BebrowSetup.exe"
+  $about = @{ version = $version; url = 'http://127.0.0.1:8977/BebrowSetup.exe'; size = (Get-Item $file).Length; sha256 = (Get-FileHash $file).Hash.ToLower(); notes = 'A bell that rings.' } | ConvertTo-Json -Compress
+  $bytes = [Text.Encoding]::UTF8.GetBytes($about)
+  $text = @{ payload = [Convert]::ToBase64String($bytes); signature = [Convert]::ToBase64String($key.SignData($bytes, 'SHA256')) } | ConvertTo-Json
+  [IO.File]::WriteAllText("$site\update.json", $text)
+  [IO.File]::WriteAllText("$Prog\update.json", (@{ url = 'http://127.0.0.1:8977/update.json'; key = [Convert]::ToBase64String($key.ExportSubjectPublicKeyInfo()) } | ConvertTo-Json))
+  Start-Process python "-m http.server 8977 --bind 127.0.0.1 --directory `"$site`"" -PassThru -WindowStyle Hidden -RedirectStandardError "$env:TEMP\bebrow-server.txt"
+}
+function StopServing($server) { Stop-Process $server -ErrorAction SilentlyContinue; Start-Sleep 1; Remove-Item "$env:TEMP\bebrow-release", "$env:TEMP\bebrow-server.txt" -Recurse -Force -ErrorAction SilentlyContinue }
+
 # -- the tests ------------------------------------------------------------------------------------------------------------------
 $tests = [ordered]@{}
 
@@ -141,6 +178,9 @@ $tests['by hand: install, browse, remove everything'] = {
   foreach ($f in "$Prog\Bebrow.exe", "$Prog\Remove Bebrow completely.exe", "$Prog\lists\easylist.list", "$Start\Bebrow.lnk", "$Start\Remove Bebrow completely.lnk", "$Desk\Bebrow.lnk") { Check (Test-Path $f) "$f is there" }
   $u = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Bebrow'
   Check ($u.DisplayName -eq 'Bebrow' -and $u.UninstallString -match 'uninstall') 'Windows lists the program'
+  $key = "$PSScriptRoot\..\update-key.txt"
+  if (Test-Path $key) { $o = Get-Content "$Prog\update.json" -Raw | ConvertFrom-Json; Check ($o.key -eq (Get-Content $key -Raw).Trim() -and $o.url -like 'https://github.com/*/update.json') 'it knows the key and the address for updates' }
+  else { Check (-not (Test-Path "$Prog\update.json")) 'without a key it looks nowhere' }
   & "$Prog\Bebrow.exe" --quit-running; Quit
   Browse
   $names = RemoveAll $Prog 'remove'
@@ -284,33 +324,97 @@ $tests['an update, found and installed by Bebrow itself'] = {
   if (-not $NewSetup) { Say '   (skipped: no newer installer was given)'; return }
   Install @('/no-desktop'); Remove-Item "$Start\Bebrow.lnk"
   $next = (Get-Item $NewSetup).VersionInfo.ProductVersion; $mine = (Get-Item $Setup).VersionInfo.ProductVersion
-  # The release side: a key, the signed description, and a server.
-  $key = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
-  $site = "$env:TEMP\bebrow-release"; New-Item -ItemType Directory -Force $site | Out-Null; Copy-Item $NewSetup "$site\BebrowSetup.exe"
-  $about = @{ version = $next; url = 'http://127.0.0.1:8977/BebrowSetup.exe'; size = (Get-Item $NewSetup).Length; sha256 = (Get-FileHash $NewSetup).Hash.ToLower(); notes = '' } | ConvertTo-Json -Compress
-  $bytes = [Text.Encoding]::UTF8.GetBytes($about)
-  $text = @{ payload = [Convert]::ToBase64String($bytes); signature = [Convert]::ToBase64String($key.SignData($bytes, 'SHA256')) } | ConvertTo-Json
-  [IO.File]::WriteAllText("$site\update.json", $text)
-  [IO.File]::WriteAllText("$Prog\update.json", (@{ url = 'http://127.0.0.1:8977/update.json'; key = [Convert]::ToBase64String($key.ExportSubjectPublicKeyInfo()) } | ConvertTo-Json))
-  $server = Start-Process python "-m http.server 8977 --bind 127.0.0.1 --directory `"$site`"" -PassThru -WindowStyle Hidden
+  $server = Serve $NewSetup $next
   try {
     Check ((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion -eq $mine -and $mine -ne $next) "the old version is there first: $mine, then $next"
-    Browse -Stay
-    $h = Window 'BebrowWindow'; Find $h 'Update and restart' 90 | Out-Null; Shot 'update-1-ready' $h
+    Browse; $had = Stock
+    Start-Process "$Prog\Bebrow.exe" | Out-Null
+    $h = Window 'BebrowWindow'; Find $h 'Update and restart' 100 | Out-Null; Shot 'update-1-ready' $h
     $was = (Get-Process Bebrow)[0].Id
+    # Another Bebrow that shows nothing and does not listen must not hold up the update. This one waits for 15 seconds.
+    $idle = Start-Process "$Prog\Bebrow.exe" "--after=$PID" -PassThru
     Press $h 'Update and restart'
     $end = (Get-Date).AddSeconds(60)
-    while ((Get-Date) -lt $end) { $p = @(Get-Process Bebrow -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $was }); if ($p.Count) { break }; Start-Sleep -Milliseconds 300 }
-    Check ($p.Count -gt 0) 'Bebrow opens again by itself'
-    $h = Window 'BebrowWindow'; Start-Sleep 6; Shot 'update-2-after' $h
+    while ((Get-Date) -lt $end) { $p = @(Get-Process Bebrow -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $was, $idle.Id }); if ($p.Count) { break }; Start-Sleep -Milliseconds 300 }
+    Check ($p.Count -gt 0) 'Bebrow opens again by itself'; Check $idle.HasExited 'the one without a window was ended'
+    $h = Window 'BebrowWindow'; Start-Sleep 5; Shot 'update-2-after' $h
     Check ((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion -eq $next) "the new version is there: $((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion)"
     Check (@(Names $h | Where-Object { $_ -like '*Example*' }).Count -gt 0) 'the tabs come back'
     Check (-not (Test-Path "$Start\Bebrow.lnk") -and -not (Test-Path "$Desk\Bebrow.lnk")) 'shortcuts that the person removed stay away'
     Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Bebrow').DisplayVersion -eq $next) 'Windows lists the new version'
+    Start-Sleep 6; Check (-not (Test-Path "$Data\update\BebrowSetup.exe")) 'the installer is cleared away'
     & "$Prog\Bebrow.exe" --quit-running; Quit
+    Same-Stock $had
+    Say "   $mine became $next and kept $had"
     $left = @(Get-ChildItem "$Local\Programs" -Directory | Where-Object { $_.Name -like 'Bebrow*' -and $_.Name -ne 'Bebrow' }); Check ($left.Count -eq 0) "left over: $($left.Name -join ', ')"
     RemoveAll | Out-Null; Check (-not (Test-Path "$Local\Bebrow")) 'all gone'
-  } finally { Stop-Process $server -ErrorAction SilentlyContinue; Remove-Item $site -Recurse -Force -ErrorAction SilentlyContinue }
+  } finally { StopServing $server }
+}
+
+$tests['an update from GitHub'] = {
+  if (-not $Online) { Say '   (skipped: no address was given)'; return }
+  Install; $mine = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion; Copy-Item $Online "$Prog\update.json"
+  Browse; Start-Process "$Prog\Bebrow.exe" 'bebrow://settings/about' | Out-Null
+  $h = Window 'BebrowWindow'; Find $h 'Update and restart' 150 | Out-Null; Shot 'update-5-github' $h; $was = (Get-Process Bebrow)[0].Id; Press $h 'Update and restart'
+  $end = (Get-Date).AddSeconds(60); while ((Get-Date) -lt $end -and -not @(Get-Process Bebrow -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $was }).Count) { Start-Sleep -Milliseconds 300 }
+  $h = Window 'BebrowWindow'; Start-Sleep 4; $now = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion; Check ($now -ne $mine) "$mine became $now"; Say "   $mine became $now"
+  & "$Prog\Bebrow.exe" --quit-running; Quit; RemoveAll | Out-Null
+}
+
+$tests['an update brings every open profile back'] = {
+  if (-not $NewSetup) { Say '   (skipped: no newer installer was given)'; return }
+  function Mine { @(Get-CimInstance Win32_Process -Filter "Name='Bebrow.exe'") }
+  function WindowOf($id, $seconds = 30) {
+    $end = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $end) {
+      foreach ($e in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) { try { if ($e.Current.ClassName -eq 'BebrowWindow' -and $e.Current.ProcessId -eq $id) { return [IntPtr]$e.Current.NativeWindowHandle } } catch {} }
+      Start-Sleep -Milliseconds 300
+    }
+    throw "process $id has no window"
+  }
+  Install; $next = (Get-Item $NewSetup).VersionInfo.ProductVersion; $server = Serve $NewSetup $next
+  try {
+    Browse
+    $one = Start-Process "$Prog\Bebrow.exe" -PassThru; WindowOf $one.Id | Out-Null
+    $two = Start-Process "$Prog\Bebrow.exe" '--profile=Work' -PassThru; $h = WindowOf $two.Id
+    Find $h 'Update and restart' 100 | Out-Null; Press $h 'Update and restart'
+    $d = Window 'BebrowDialog'; Shot 'update-3-profiles' $d; Check (@(Names $d | Where-Object { $_ -like '*First profile*' }).Count -gt 0) "the other profile is named: $((Names $d) -join ' | ')"
+    Press $d 'Update and restart'
+    $end = (Get-Date).AddSeconds(60)
+    while ((Get-Date) -lt $end) { $now = @(Mine | Where-Object { $_.ProcessId -notin $one.Id, $two.Id }); if ($now.Count -ge 2) { break }; Start-Sleep -Milliseconds 300 }
+    Say "   open afterwards: $(($now | ForEach-Object { $_.CommandLine -replace '^.*Bebrow\.exe"?\s*', 'Bebrow ' }) -join ', ')"
+    Check ($now.Count -eq 2 -and @($now | Where-Object { $_.CommandLine -match '--profile=Work' }).Count -eq 1) 'both are open again'
+    Check ((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion -eq $next) 'the new version is there'
+    foreach ($p in $now) { WindowOf $p.ProcessId | Out-Null }
+    & "$Prog\Bebrow.exe" --quit-running; & "$Prog\Bebrow.exe" --profile=Work --quit-running; Quit
+    RemoveAll | Out-Null; Check (-not (Test-Path "$Local\Bebrow")) 'all gone'
+  } finally { StopServing $server }
+}
+
+$tests['an update that is not right'] = {
+  if (-not $NewSetup -or -not $Before) { Say '   (skipped: it needs an earlier and a newer installer)'; return }
+  Install; $mine = (Get-Item $Setup).VersionInfo.ProductVersion
+  function Still { Check ((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion -eq $mine) "the version stays: $((Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion)" }
+  # One letter in the middle of the file is another one than when it was signed.
+  $server = Serve $NewSetup (Get-Item $NewSetup).VersionInfo.ProductVersion
+  $f = [IO.File]::Open("$env:TEMP\bebrow-release\BebrowSetup.exe", 'Open', 'ReadWrite'); $f.Position = 5000000; $x = $f.ReadByte(); $f.Position = 5000000; $f.WriteByte($x -bxor 1); $f.Close()
+  try {
+    Browse -Stay; $h = Window 'BebrowWindow'
+    $end = (Get-Date).AddSeconds(100); while ((Get-Date) -lt $end -and -not ((Get-Content "$env:TEMP\bebrow-server.txt" -Raw -ErrorAction SilentlyContinue) -match 'BebrowSetup')) { Start-Sleep 1 }
+    Check ((Get-Date) -lt $end) 'Bebrow fetched the file'; Start-Sleep 8
+    Check (@(Names $h | Where-Object { $_ -eq 'Update and restart' }).Count -eq 0) 'it is not offered'
+    Check (@(Get-ChildItem "$Data\update" -Filter 'Bebrow*').Count -eq 0) 'the file is thrown away'
+    & "$Prog\Bebrow.exe" --quit-running; Quit; Still
+  } finally { StopServing $server }
+  # An installer that is older than what is there. No signed description leads to one, so this is the installer's own care.
+  $p = Start-Process $Before "/update", "`"/to=$Prog`"" -PassThru
+  $end = (Get-Date).AddSeconds(20); $box = $null
+  while ((Get-Date) -lt $end -and -not $box) { $box = [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition) | Where-Object { try { $_.Current.ProcessId -eq $p.Id } catch {} } | Select-Object -First 1; Start-Sleep -Milliseconds 300 }
+  Check ($null -ne $box) 'the installer says something'; $h = [IntPtr]$box.Current.NativeWindowHandle; Shot 'update-4-older' $h
+  Check (@(Names $h | Where-Object { $_ -like '*this one is older*' }).Count -gt 0) "it says why: $((Names $h) -join ' | ')"
+  [U.W]::PostMessageW($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; $p.WaitForExit(10000) | Out-Null; Check ($p.ExitCode -eq 4) "it answered $($p.ExitCode)"; Still
+  Window 'BebrowWindow' | Out-Null; Start-Sleep 3; & "$Prog\Bebrow.exe" --quit-running; Quit
+  RemoveAll | Out-Null
 }
 
 $tests['over the version before it, with Bebrow open'] = {
@@ -318,20 +422,7 @@ $tests['over the version before it, with Bebrow open'] = {
   $p = Start-Process $Before '/quiet', '/no-open' -Wait -PassThru; Check ($p.ExitCode -eq 0) 'the earlier version installs'
   $was = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion; $mine = (Get-Item $Setup).VersionInfo.ProductVersion; Check ($was -ne $mine) "two versions: $was and $mine"
   Browse
-  # What a person has after a while: a bookmark, choices in the settings, history and an open tab.
-  $py = "$env:TEMP\bebrow-library.py"
-  Set-Content $py @'
-import sqlite3, sys
-d = sqlite3.connect(sys.argv[1])
-if len(sys.argv) > 2:
-    d.execute("insert into bookmarks(url, title, added, folder) values('https://keep.example/', 'Keep me', 1, 'Work')")
-    d.commit()
-print(d.execute("select url, title, folder from bookmarks").fetchall(), [r[0] for r in d.execute("select url from history order by url")])
-'@
-  python $py "$Data\library.db" add | Out-Null
-  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; $s.theme = 'dark'; $s.live_tab_limit = 9; if ($s.PSObject.Properties['live_tabs']) { $s.live_tabs = 'number' }; $s | ConvertTo-Json -Depth 9 | Set-Content "$Data\settings.json"
-  function Kept { python $py "$Data\library.db" }
-  $had = Kept; Check ($had -match 'Keep me' -and $had -match 'example.com') "before: $had"
+  $had = Stock
   Start-Process "$Prog\Bebrow.exe" | Out-Null; Window 'BebrowWindow' 30 | Out-Null; Start-Sleep 4
   Start-Process $Setup | Out-Null; $h = Window 'BebrowSetup'; Start-Sleep 1; Press $h 'Update'
   Find $h 'Bebrow is open' 20 | Out-Null; Shot 'over-1-open' $h; Press $h 'Close Bebrow and go on'
@@ -339,9 +430,8 @@ print(d.execute("select url, title, folder from bookmarks").fetchall(), [r[0] fo
   $now = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion; Check ($now -eq $mine) "the version is now $now"
   Check (@(Names $w | Where-Object { $_ -like '*Example*' }).Count -gt 0) 'the tab came back'
   & "$Prog\Bebrow.exe" --quit-running; Quit
-  $has = Kept; Check ($has -eq $had) "bookmarks and history: $has"
-  $s = Get-Content "$Data\settings.json" -Raw | ConvertFrom-Json; Check ($s.theme -eq 'dark' -and $s.live_tab_limit -eq 9 -and $s.live_tabs -eq 'number') "settings: $($s.theme), $($s.live_tab_limit), $($s.live_tabs)"; Remove-Item $py
-  Say "   $was became $now and kept $has"
+  Same-Stock $had
+  Say "   $was became $now and kept $had"
   RemoveAll | Out-Null; Check (-not (Test-Path "$Local\Bebrow")) 'all gone'
 }
 

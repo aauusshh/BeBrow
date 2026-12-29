@@ -7,13 +7,46 @@ The front page has a download button, and it must always lead to the newest vers
 1. Raise `<Version>` in `windows/Directory.Build.props`, `__version__` in `qt/bebrow/__init__.py` and the version under the buttons in `README.md`. Write what changed into `CHANGELOG.md`, and what people need to know into `docs/notes/<version>.md`.
 2. Run the tests. The installer has tests of its own, `windows/Tests/install.ps1`. Give it the last version with `-Before`, so that it is installed over that one.
 3. Push `main`. The workflow **Windows** builds the installer, runs all Windows tests, installs the new version over a lower one and a higher one over it, and then puts the installer and the package for Linux on the branch `download`, where the buttons point. When a test fails, or the version was not raised, the old files stay.
-4. Press the button on the front page and compare the checksum of the file.
+4. Once [updates are set up](#updates-that-bebrow-installs-by-itself), the same run signs the version and offers it to everybody who has Bebrow for Windows. If you chose to approve each one, it waits for you: GitHub sends you a mail, or open **Actions**, the newest run of **Windows**, **Review deployments**, tick **updates**, **Approve and deploy**.
+5. Press the button on the front page and compare the checksum of the file.
 
 By hand it goes like this: build `BebrowSetup.exe` with `windows/tools/build.ps1` on Windows and `Bebrow-linux.tar.gz` with `qt/packaging/linux/pack.sh Bebrow-linux.tar.gz`, then run `tools/publish.sh BebrowSetup.exe Bebrow-linux.tar.gz`.
 
 The links are `https://github.com/aauusshh/BeBrow/raw/download/<file>`. The branch has one commit that each version replaces, so the project does not grow by every old installer.
 
 The Mac packages are about 200 MB each, and GitHub takes 100 MB for one file in a branch. They need a release.
+
+## Updates that Bebrow installs by itself
+
+Bebrow for Windows looks at the branch `update` once a day. There lies `update.json`: the number of the newest version, its address, its size and its checksum, with a signature. Bebrow has the public half of the key and takes only what the secret half has signed. It fetches the installer, compares size and checksum, and says that a new version is ready. Nothing is installed until the person presses **Update and restart**. An older version, a changed file or another key is refused.
+
+No release is needed for that. The branch has two commits, which each version replaces.
+
+### Set it up once
+
+The secret half of the key is made on the owner's own computer and goes to GitHub, and nowhere else. Nothing has to be installed for it.
+
+1. On GitHub, open **Settings > Environments > New environment**. Name it `updates` and press **Configure environment**.
+2. To approve each version yourself, tick **Required reviewers**, choose your own account and press **Save protection rules**. Leave **Prevent self-review** off. Without this step, every version that passes the tests goes out by itself. You can change it whenever you like.
+3. Under **Deployment branches and tags**, choose **Selected branches and tags**, press **Add deployment branch or tag rule**, type `main` and press **Add rule**. Then a run on another branch never gets the key.
+4. Under **Environment secrets**, press **Add environment secret** and type the name `UPDATE_KEY`.
+5. Open the file [tools/update-key.html](../tools/update-key.html) on your computer with a double-click. It works in Edge, without internet. Press **Make the key and copy the secret**. Click into the box **Value** on GitHub, press `Ctrl+V`, then **Add secret**.
+6. Back on the page, press **GitHub has it, copy the public half**. That line belongs into `windows/update-key.txt`, without the words before it. Commit it together with the next version.
+
+Without `windows/update-key.txt` the installer still works. Bebrow then asks nobody, and **Settings > About** says how to get a new version by hand. Versions up to 0.4.0 do not have the key, so whoever has one of them downloads one more version by hand.
+
+### What it protects from, and what not
+
+| Somebody who… | With your yes for each version | Without |
+|---|---|---|
+| changes files on the way to a computer | is refused | is refused |
+| may write to this repository, but is not signed in as you | cannot send an update and cannot read the key. They could still replace the file behind the download button | can send an update to everybody, by changing `main` |
+| is signed in to GitHub as you | can send an update, because they can say yes for you | can send an update |
+| has the secret half of the key only | also needs to write to this repository | the same |
+
+So the account is what matters most: [two-step sign-in](https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa) belongs on it. A key that stays on your own computer would stop even somebody who is signed in as you, but then you would sign and upload every version by hand. `tools/publish-update.sh` works there too.
+
+If the key was seen by somebody, or you want a new one: make it the same way, put the new public half into `windows/update-key.txt`, and publish one version that is still signed with the old one. It brings the new half to everybody. Then replace the secret on GitHub. No copy of the secret is needed. If the repository is gone, its address is gone too, and people have to download by hand anyway.
 
 ## The top of the repository page
 
@@ -24,26 +57,16 @@ Only the owner can set these, on GitHub itself:
 
 ## A release
 
-A release adds three things to the download button: the Mac packages, all versions side by side, and updates that Bebrow finds by itself. Nothing of it happens on its own. Every step is started by the owner of the repository.
-
-### Once
-
-1. Make the key for updates, on your own computer: `dotnet run --project windows/tools/Sign -- key bebrow-update.pem windows/update-key.txt`
-   The first file is the secret half. Keep a copy somewhere safe and never commit it. Whoever has it can send an update to everybody. The second file is the public half and belongs into the repository.
-2. Store the text of `bebrow-update.pem` on GitHub under **Settings > Secrets and variables > Actions** as `UPDATE_KEY`.
-
-Without these steps the installer still works. It is built without an address for updates then, and Bebrow asks nobody.
-
-### Each time
+A release adds two things to the download button: the Mac packages, and all versions side by side. Nothing of it happens on its own. Every step is started by the owner of the repository.
 
 1. Do the steps for every update above.
 2. To have the release under your own name and not that of GitHub's robot, make the draft yourself first, under **Releases > Draft a new release**, with a new tag such as `v0.2.2`. The text comes from `docs/notes/0.2.2.md`.
 3. Tag it: `git tag v0.2.2 && git push origin v0.2.2`
-4. The workflow **Release** tests everything, builds the installers and puts all files into the draft. Look at it and press **Publish**. People get the update from then on.
+4. The workflow **Release** tests everything, builds the installers and puts all files into the draft. Look at it and press **Publish**.
 
 ## Test runs on GitHub's machines
 
-Standard machines are [free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions), and everybody can read what a run prints. So nothing private belongs into a test, and `UPDATE_KEY` is the only secret. If test runs leave branches called `ci/…`, **Actions > Remove test branches > Run workflow** deletes them.
+Standard machines are [free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions), and everybody can read what a run prints. So nothing private belongs into a test, and `UPDATE_KEY` is the only secret. Only the last step of a run on `main` gets it. If test runs leave branches called `ci/…`, **Actions > Remove test branches > Run workflow** deletes them.
 
 ## Signing the installer
 

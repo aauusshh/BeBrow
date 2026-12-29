@@ -15,19 +15,8 @@ jobs:
         with: { dotnet-version: 10.0.x }
       - run: dotnet test windows/Tests/Core -c Release --nologo
       - shell: pwsh
-        env:
-          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
-          BASE: https://github.com/${{ github.repository }}/releases
         run: |
-          $v = "${{ github.ref_name }}".TrimStart('v')
-          $more = @{}
-          if ($env:UPDATE_KEY -and (Test-Path windows/update-key.txt)) { $more = @{ UpdateUrl = "$env:BASE/latest/download/update.json"; UpdateKey = 'windows/update-key.txt' } }
-          windows/tools/build.ps1 -Out build -Version $v @more
-          if ($more.Count) {
-            $secret = Join-Path $env:RUNNER_TEMP 'update.pem'; Set-Content $secret $env:UPDATE_KEY
-            dotnet run --project windows/tools/Sign -c Release -- sign $secret build/BebrowSetup.exe $v "$env:BASE/download/${{ github.ref_name }}/BebrowSetup.exe" build/update.json
-            Remove-Item $secret
-          }
+          windows/tools/build.ps1 -Out build -Version ("${{ github.ref_name }}".TrimStart('v'))
           (Get-FileHash build/BebrowSetup.exe).Hash.ToLower() + '  BebrowSetup.exe' | Set-Content build/BebrowSetup.exe.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -35,7 +24,6 @@ jobs:
           path: |
             build/BebrowSetup.exe
             build/BebrowSetup.exe.sha256
-            build/update.json
           retention-days: 3
   mac:
     strategy:

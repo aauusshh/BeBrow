@@ -1,39 +1,59 @@
 using System.Security.Cryptography;
 using Bebrow;
 
-// Makes the key for updates once, and signs the description of each new version with it.
+// Signs the description of a new version, so that every Bebrow can tell it from a forgery. docs/RELEASING.md says how the key is made.
 //
-//   dotnet run --project windows/tools/Sign -- key  private.pem public.txt
-//   dotnet run --project windows/tools/Sign -- sign private.pem BebrowSetup.exe 0.2.1 https://…/BebrowSetup.exe update.json
+//   UPDATE_KEY=… dotnet run --project windows/tools/Sign -- sign BebrowSetup.exe 0.4.0 https://…/BebrowSetup.exe notes.md windows/update-key.txt update.json
+//   dotnet run --project windows/tools/Sign -- check update.json windows/update-key.txt BebrowSetup.exe 0.4.0
 //
-// The private key stays out of the repository. Whoever has it can send an update to everyone who has Bebrow.
-switch (args)
+// The secret half of the key comes from the environment only. It is never written to a file and never printed.
+// Whoever has it can send an update to everyone who has Bebrow.
+try
 {
-    case ["key", var secret, var open]:
-        if (File.Exists(secret)) { Console.Error.WriteLine($"{secret} is there already. A new key would cut off everyone who has the old one."); return 1; }
-        using (var k = ECDsa.Create(ECCurve.NamedCurves.nistP256))
+    switch (args)
+    {
+        case ["sign", var setup, var version, var url, var notes, var open, var to]:
         {
-            File.WriteAllText(secret, k.ExportPkcs8PrivateKeyPem());
-            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(secret, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-            File.WriteAllText(open, Convert.ToBase64String(k.ExportSubjectPublicKeyInfo()));
-        }
-        Console.WriteLine($"{open} goes into the installer (build.ps1 -UpdateKey). Keep {secret} safe and secret.");
-        return 0;
-    case ["sign", var secret, var setup, var version, var url, var to]:
-        using (var k = ECDsa.Create())
-        {
-            k.ImportFromPem(File.ReadAllText(secret));
+            using var k = Secret();
+            var known = File.ReadAllText(open).Trim();
+            if (Convert.ToBase64String(k.ExportSubjectPublicKeyInfo()) != known) return No($"UPDATE_KEY and {open} do not belong together. Every Bebrow would refuse this update.");
             using var f = File.OpenRead(setup);
-            var about = new JsonMap { ["version"] = version, ["url"] = url, ["size"] = (double)f.Length, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(f)), ["notes"] = "" };
-            var text = UpdateFile.Write(about, k);
-            // Read it back the way Bebrow does.
-            var read = UpdateFile.Read(text, Convert.ToBase64String(k.ExportSubjectPublicKeyInfo()));
-            if (!read.Fits(setup)) { Console.Error.WriteLine("the description does not fit the file"); return 1; }
-            File.WriteAllText(to, text);
-            Console.WriteLine($"{to}: version {read.Version}, {read.Size} bytes, {read.Sha256}");
+            var about = new JsonMap { ["version"] = version, ["url"] = url, ["size"] = (double)f.Length, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(f)), ["notes"] = Headline(notes) };
+            File.WriteAllText(to, UpdateFile.Write(about, k));
+            return Check(to, known, setup, version);
         }
-        return 0;
-    default:
-        Console.Error.WriteLine("Sign key private.pem public.txt | Sign sign private.pem setup.exe version url update.json");
-        return 2;
+        case ["check", var file, var open, var setup, var version]:
+            return Check(file, File.ReadAllText(open).Trim(), setup, version);
+        default:
+            return No("Sign sign setup.exe version url notes.md update-key.txt update.json | Sign check update.json update-key.txt setup.exe version");
+    }
 }
+catch (UpdateFile.NotTrusted e) { return No($"Bebrow would refuse this: {e.Message}"); }
+
+static int No(string why) { Console.Error.WriteLine(why); return 1; }
+
+// Reads it the way Bebrow does.
+static int Check(string file, string open, string setup, string version)
+{
+    var u = UpdateFile.Read(File.ReadAllText(file), open);
+    if (u.Version != Version.Parse(version)) return No($"it is about version {u.Version}, not {version}");
+    if (!u.Fits(setup)) return No("the description does not fit the file");
+    Console.WriteLine($"Version {u.Version}, {u.Size} bytes, SHA-256 {u.Sha256}");
+    Console.WriteLine($"New: {u.Notes}");
+    return 0;
+}
+
+static ECDsa Secret()
+{
+    var text = (Environment.GetEnvironmentVariable("UPDATE_KEY") ?? "").Trim();
+    if (text.Length == 0) throw new UpdateFile.NotTrusted("there is no UPDATE_KEY");
+    var k = ECDsa.Create();
+    // What went wrong is not repeated, because it could show a part of the key.
+    try { k.ImportPkcs8PrivateKey(Convert.FromBase64String(text[(text.LastIndexOf(':') + 1)..]), out _); }
+    catch (Exception e) when (e is FormatException or CryptographicException) { throw new UpdateFile.NotTrusted("UPDATE_KEY is not a key. Was it pasted whole?"); }
+    if (k.KeySize != 256) throw new UpdateFile.NotTrusted("UPDATE_KEY is a key of another kind");
+    return k;
+}
+
+// The first paragraph of the notes, without the marks of its bold print.
+static string Headline(string notes) => File.Exists(notes) ? File.ReadAllText(notes).ReplaceLineEndings("\n").Split("\n\n")[0].Replace("**", "").Replace("`", "").Trim() : "";

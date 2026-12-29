@@ -513,11 +513,11 @@ class SettingsDialog(QDialog):
         f = self._form(lay)
         f.addRow("Large picture means over", self._number("lite_image_kb", 10, 10000, " KB"))
         self._check(
-            lay, "auto_update_lists", "Update filter lists automatically",
+            lay, "auto_update_lists", "Keep the ad blocker's lists fresh",
             "Every four days, straight from the list makers. This is the only thing Bebrow downloads on its own.",
         )  # fmt: skip
         row = QHBoxLayout()
-        update = QPushButton("Update lists now")
+        update = QPushButton("Refresh lists")
         when = self._ctx.updater.last_update()
         state = label(
             "Last update: "
