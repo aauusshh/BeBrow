@@ -1,0 +1,1 @@
+[{"tool": "open", "with": {"url": "https://www.internationalmountainmuseum.org/", "find": "This will close"}}, {"tool": "act", "with": {"steps": [{"click": "Close"}, {"click": "Contact us"}], "find": "061"}}]
