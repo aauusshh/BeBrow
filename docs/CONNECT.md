@@ -68,7 +68,7 @@ If a page holds text that gives orders to AI programs, also where you cannot see
 
 ## Files
 
-- **Uploads come out of one folder.** You choose it once, in the settings or when an app first wants to upload. An app says the name of a file that lies directly in it. It cannot name another place, folders inside it do not count, and neither do links to other files. Without such a folder, choosing a file stays yours. Put only files there that an app may hand on.
+- **Uploads come out of one folder.** You choose it once, in the settings or when an app first wants to upload. An app says the name of a file that lies directly in it. It cannot name another place, folders inside it do not count, and neither do links to other files. Without such a folder, choosing a file stays yours. Put only files there that an app may hand on: it can also hear what they are called.
 - **With the first three choices** each upload and each download is asked about, by its name.
 - **Downloads** go to your download folder, also when Bebrow otherwise asks you where to save.
 

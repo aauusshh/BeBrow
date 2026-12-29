@@ -414,11 +414,21 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         tab ??= room.New();
         var s = Of(tab);
         room.Show(tab);
+        var (was, no) = (tab.Url, "");
+        var doc = was.Length > 0 && Guard.Bare(was) != Guard.Bare(url) ? await s.Hands.Doc() : "";
         Begin(tab, url);
         tab.Go(url);
-        await s.Hands.Settle();
+        try { await s.Hands.Settle(); }
+        catch (Ended) when (tab.Gone && !_stop.IsCancellationRequested) { } // an empty tab closes by itself when only a file came
+        // Behind an address there may be a file. Then no page comes, and the old one stands there as if nothing had happened.
+        if (tab.Gone) no = tab.Refused();
+        for (var i = 0; i < 40 && !tab.Gone && doc.Length > 0 && tab.Url == was && tab.Trouble.Length == 0 && !Came() && (no = tab.Refused()).Length == 0 && await s.Hands.Doc() == doc; i++) await Task.Delay(100, _stop);
         End(tab);
         await Files(s);
+        if (no.Length > 0) return new($"No page came from there: Bebrow refused {no}, because the person was not asked. Tell them what you wanted to fetch.", Failed: true);
+        if (Came() && (tab.Gone || tab.Url == was)) return new(Knows(s) + "That address is a file, so no page came.\n" + Wrap(Saved()));
+        if (tab.Gone) throw new Ended("The tab was closed.");
+        bool Came() => room.Files.Count > 0 || room.Waiting.Length > 0 || _files.Count > 0;
         var kept = "";
         if (tab.Stays())
         {
@@ -432,7 +442,6 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
             End(tab);
             await Files(s);
         }
-        if (room.Files.Count > 0 && (tab.Gone || tab.Url is "" or "about:blank")) return new(Wrap(Saved())); // the address was a file, and no page came
         s.Page = await Through(s, await See(s));
         return new(kept + Knows(s) + Note(s.Page) + Wrap(Saved() + Said(s) + (with.Text("find") is { Length: > 0 } find ? s.Page.Find(find, tab.Id, First) : s.Page.Say(tab.Id, First))));
     }
@@ -889,7 +898,10 @@ public sealed class Worker(Guard guard, IRoom room, string script, string app)
         Control c;
         if (where is null && s.Page!.Controls.Values.Where(o => o.Kind == "file").ToList() is { Count: 1 } only) c = only[0];
         else if (where is null) throw new Ended("Say with in which field takes the file, or which button opens the window for choosing one.");
-        else c = await Find(s, where, "");
+        else
+            try { c = await Find(s, where, ""); }
+            // The engine writes “Choose file” on the field in the person's language. The page does not know that word.
+            catch (Ended) when (where is string && s.Page!.Controls.Values.Where(o => o.Kind == "file").ToList() is { Count: 1 }) { c = s.Page.Controls.Values.First(o => o.Kind == "file"); }
         var (now, _, _, trouble) = await Reach(s, c);
         c = now;
         var ruling = guard.Upload(c, s.Page!, _wary);

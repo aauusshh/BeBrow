@@ -268,6 +268,7 @@ static class ConnectTests
     {
         JsonMap As(string name) => new() { ["Content-Disposition"] = $"attachment; filename=\"{name}\"" };
         await Site.Page("/report", "year;tea\n2026;12", "text/csv", headers: As("report.csv"));
+        await Site.Page("/words", "tea", "application/zip", headers: As("words.zip"));
         await Site.Page("/setup", "MZ not really", "application/octet-stream", headers: As("setup.exe"));
         await Site.Page("/sent", "<!doctype html><title>Thanks</title><p>Thank you</p>");
         await Site.Page("/tea", """
@@ -335,7 +336,10 @@ static class ConnectTests
                 if (!work.IsCompleted) throw new Wrong($"asked: {Asking(t)?.Guests.Card?.Title}");
                 return Told(await work);
             }
-            Has(await Now(Use(app, "open", new() { ["url"] = "http://shop.example/tea" })), "do what they ask for without asking again", "button Send]");
+            // A file behind an address, in a window that has no page yet.
+            Has(await Now(Use(app, "open", new() { ["url"] = "http://shop.example/words" })), "do what they ask for without asking again", "That address is a file", "“words");
+            Has(await Now(Use(app, "open", new() { ["url"] = "http://shop.example/tea" })), "button Send]");
+            Has(await Now(Use(app, "open", new() { ["url"] = "http://shop.example/words" })), "That address is a file", "“words");
             var before = (await Site.Asked("/sent")).Count;
             Has(await Now(Use(app, "act", Steps(new JsonMap { ["type"] = "Maya", ["in"] = "Name" }, new JsonMap { ["upload"] = "cv.txt", ["in"] = "Your CV" }, new JsonMap { ["click"] = "Send" }))), "Thank you");
             Same((await Site.Asked("/sent")).Count, before + 1);

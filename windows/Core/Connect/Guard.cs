@@ -109,7 +109,7 @@ public sealed class Guard(Rules rules)
     {
         if (r.Eased == Eased.No || r.Leave is Leave.Yours or Leave.Never) return false;
         if (ForPage(page).Access != Access.Open || Inward(Address.Host(page.Url))) return false;
-        if (r.Does != Rules.Does.File && (rules.PaysAt(page.Url) || rules.Pays(around.Text))) return false;
+        if (r.Does != Rules.Does.File && (rules.PaysAt(page.Url) || rules.Pays(around.Text) || (Amount(around.Text) && rules.Totals(around.Text)))) return false;
         if (r.Eased is Eased.Answer or Eased.Notice && rules.Cookies(around.Text)) return !around.Sends.Any(rules.Refuses);
         if (r.Eased == Eased.Answer) return !rules.Weighs(around.Text);
         if (r.Eased == Eased.Notice) return false;

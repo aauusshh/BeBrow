@@ -227,7 +227,8 @@ sealed class Tab
             if (GuestActs && GuestSaves && Guest is { } app)
             {
                 // Nobody might be there to answer a window that asks where to put it.
-                if (Bebrow.Downloads.RunsCode(t.SuggestedPath)) app.Hold(this, t, answer);
+                if (app.Got.Count >= 20) { GuestRefused.Add("more than twenty files at once"); answer(null); t.Release(); } // a page that never stops would fill the disk
+                else if (Bebrow.Downloads.RunsCode(t.SuggestedPath)) app.Hold(this, t, answer);
                 else _b.Downloads.Handle(this, t, answer, ask: false);
             }
             else if (RefuseGuest("a download")) { answer(null); t.Release(); }
@@ -1028,7 +1029,7 @@ sealed class Tab
             answer(!leaving, "");
             return;
         }
-        if (GuestActs && kind == DialogKind.Confirm && GuestAgrees?.Invoke(text) == true) { GuestHeard.Add(text); answer(true, ""); return; }
+        if (GuestActs && kind == DialogKind.Confirm && GuestAgrees?.Invoke(text) == true) { GuestHeard.Add(text + " (answered with OK)"); answer(true, ""); return; }
         if (Silenced || !(Visible || leaving)) { answer(leaving, ""); return; }
         Messages++;
         Window.PageDialog(this, kind, origin, text, preset, Messages > 1, (ok, said, silence) =>

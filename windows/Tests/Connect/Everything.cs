@@ -81,6 +81,8 @@ sealed partial class Scene
         // A question of the page itself: no OK for what is about deleting.
         await s.Show("<p>Pictures</p><button onclick=\"if(confirm('Delete all pictures?'))fetch('/gone')\">Next</button>");
         await s.Do(Click("Next"));
+        await Asks("<div><p>2 teapots</p><p>Total Rs 1,800</p><form action=/gone method=post><p>Total Rs 1,800</p><button>Submit</button></form></div>", "a sum of money above it", Click("Submit"));
+        await Asks("<p>Tea</p><button onclick=\"fetch('/gone')\"><svg width=20 height=20 class='icon icon-trash'><rect width=9 height=9 /></svg></button>", "a dustbin without a word", Click("Delete"));
         await Asks("<form action=/gone method=post><h2>Payment method</h2><label><input type=radio name=p checked> Visa from last time</label><button>Submit</button></form>", "a form with a payment method", Click("Submit"));
         s.Room.Answers = c => c.Title.Contains("open this address") ? Card.Yes : Card.No;
         await s.Show("<p>Nearly there</p><form action=/gone method=post><button>Continue</button></form>", path: "/checkout/review");
@@ -126,6 +128,10 @@ sealed partial class Scene
         Has(await s.Do(Upload("cv.txt", "Your CV")), "Done.", "file Your CV: cv.txt]");
         Same(await s.Run(Look), "cv.txt");
         Same(await s.Run("document.querySelector('input').files[0].text()"), "I grow tea");
+        // A field without a name, by the word that the engine writes on it.
+        await s.Show("<p>Your picture</p><input type=file><button>Go</button>");
+        Has(await s.Do(Upload("photo.png", "Choose File")), "file: photo.png]");
+        await s.Show(Form);
         // From then on nothing asks.
         var cards = s.Cards.Count;
         s.Room.Answers = c => Card.No;
@@ -182,7 +188,11 @@ sealed partial class Scene
         Has(await s.Do(Click("This year")), "Done.", "saved by Bebrow: “report.csv” is in the person's download folder");
         Has(await s.Do(Click("The second")), "“second.csv” is in the person's download folder");
         Check(!(await s.Read()).Contains("saved by Bebrow"), "said twice");
-        Has(await s.Open("http://shop.example/files/report"), "“report");
+        Has(await s.Open("http://shop.example/files/report"), "That address is a file", "“report");
+        Check(!s.Last.Text.Contains("Reports"), "the page before it is not shown as the new one: " + s.Last.Text);
+        Has(await s.Open("http://shop.example/scene"), "This year");
+        s.Room.Trust = Trust.Use;
+        Has(await s.Open("http://shop.example/files/report"), "No page came from there: Bebrow refused a download");
         Same(s.Cards.Count, cards);
     }
 }

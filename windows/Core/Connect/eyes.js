@@ -242,8 +242,8 @@
     return { n: sign, pic: true, a: sign && 'a guess from its icon' };
   }
 
-  // A cross, a loupe or three bars without a word: what the page's own code calls the icon, when that is plain.
-  const SIGNS = [['Close', /\b(close|dismiss|times|xmark)\b/], ['Search', /\b(search|magnif\w*|loupe)\b/], ['Menu', /\b(hamburger|burger|bars|toggler)\b/], ['Next', /\bnext\b/], ['Previous', /\bprev(ious)?\b/]];
+  // A cross, a loupe, a dustbin or three bars without a word: what the page's own code calls the icon, when that is plain.
+  const SIGNS = [['Close', /\b(close|dismiss|times|xmark)\b/], ['Search', /\b(search|magnif\w*|loupe)\b/], ['Menu', /\b(hamburger|burger|bars|toggler)\b/], ['Next', /\bnext\b/], ['Previous', /\bprev(ious)?\b/], ['Delete', /\b(trash|delete|dustbin)\b/]];
   function iconName(e) {
     if (e.type === 'submit' && e.form) return '';
     const about = [e, ...[...e.querySelectorAll('*')].slice(0, 6)].map(x => ['class', 'id', 'alt', 'data-icon', 'data-lucide', 'data-testid', 'href', 'xlink:href'].map(k => attr(x, k) || '').join(' ')).join(' ');

@@ -13,7 +13,7 @@ public sealed class Rules
 
     readonly Dictionary<string, Does> _kinds = new(StringComparer.Ordinal);
     readonly List<(string Text, Does Kind)> _phrases = [], _joined = [];
-    readonly HashSet<string> _harmless, _each, _links, _languages, _bankWords, _notBanks, _official, _cardFrames, _searches, _code, _notCode, _still, _answers, _terms, _fetches, _payPages, _refuses;
+    readonly HashSet<string> _harmless, _each, _links, _languages, _bankWords, _notBanks, _official, _cardFrames, _searches, _code, _notCode, _still, _answers, _terms, _fetches, _payPages, _refuses, _totals;
     readonly string[] _pays;
     readonly Dictionary<string, Shut> _closed = new(StringComparer.Ordinal);
     readonly List<string[][]> _tricks = [];
@@ -33,7 +33,7 @@ public sealed class Rules
         (_each, _links, _languages, _bankWords, _notBanks) = (Set("each_time"), Set("link_words"), Set("languages"), Set("bank_words"), Set("not_banks"));
         (_official, _cardFrames, _searches, _code, _notCode) = (Set("official"), Set("card_frames"), Set("searches"), Set("code_words"), Set("not_code_words"));
         (_still, _answers, _terms, _fetches, _payPages) = (Set("still_asked"), Set("answers"), Set("terms"), Set("fetching_links"), Set("pay_pages"));
-        _refuses = Set("refuses");
+        (_refuses, _totals) = (Set("refuses"), Set("totals"));
         _pays = [.. d.List("pays").OfType<string>()];
         foreach (var t in d.List("tricks").OfType<string>()) _tricks.Add([.. t.Split(" ... ").Select(g => g.Split('|'))]);
         _checks = [.. d.List("checks").OfType<string>()];
@@ -146,6 +146,9 @@ public sealed class Rules
     public bool Cookies(string text) => text.Length < 1500 && Words(text).Any(w => w is "cookie" or "cookies" or "çerez" or "çerezler" or "çerezleri" or "कुकी" or "कुकीज" or "куки") || text.Length < 700 && (text.Contains("クッキー", StringComparison.Ordinal) || text.Contains("쿠키", StringComparison.Ordinal));
     /// <summary>A button for saying no to them, or for choosing.</summary>
     public bool Refuses(string label) => Among(_refuses, Words(label, 8), label);
+
+    /// <summary>A sum at the end of an order. Counts together with an amount of money.</summary>
+    public bool Totals(string text) => Among(_totals, Words(text), text);
 
     static IEnumerable<string> Parts(string url) => Address.Split(url).Rest.ToLowerInvariant().Split(['/', '?', '&', '=', '.', '_', '-', '#', ';', ':', '+'], StringSplitOptions.RemoveEmptyEntries);
     /// <summary>An address like …/checkout or …/payment.</summary>
