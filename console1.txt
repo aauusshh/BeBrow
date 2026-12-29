@@ -1,0 +1,3 @@
+ConnectEverythingLooksAround                                            19.6 s  ok
+ConnectSwappedField                                                      2.8 s  ok
+2 tests, 0 failed
