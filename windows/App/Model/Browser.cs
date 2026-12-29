@@ -23,6 +23,7 @@ sealed class Browser
     public ListUpdater Lists { get; }
     public InternalPages Pages { get; }
     public Extensions Extensions { get; }
+    public Connections Connections { get; }
     public Sharing Sharing { get; }
     /// <summary>What the keys do. Read when the first one is pressed or the first menu opens.</summary>
     public Shortcuts Keys => _keys ??= new(Built.Text("keys.json"), Settings.Text("own_keys"));
@@ -82,6 +83,7 @@ sealed class Browser
         Lite = new(this);
         Pages = new(this);
         Extensions = new(this);
+        Connections = new(this);
         Sharing = new(this);
         Element.KeysShown = k => k.Length == 0 ? k : Keys.Shown(k);
         _save = new(1500, SaveSession);
@@ -195,14 +197,15 @@ sealed class Browser
 
     // -- windows and sessions ------------------------------------------------------------------------------------
 
-    public MainWindow NewWindow(bool isPrivate = false, IEnumerable<string>? urls = null, bool blank = true, JsonMap? place = null)
+    /// <param name="quiet">Without taking the keyboard from the program the person is in.</param>
+    public MainWindow NewWindow(bool isPrivate = false, IEnumerable<string>? urls = null, bool blank = true, JsonMap? place = null, bool quiet = false)
     {
         var w = new MainWindow(this, isPrivate, place);
         Windows.Add(w);
         _hadWindow = true;
         foreach (var u in urls ?? []) w.NewTab(u);
         if (w.Tabs.Count == 0 && blank) w.NewTab();
-        w.Appear(place?.Flag("maximized") == true);
+        w.Appear(place?.Flag("maximized") == true, quiet);
         return w;
     }
 
@@ -226,6 +229,7 @@ sealed class Browser
         var last = Windows.Count == 1;
         if (last || (w.Kept && ordinary == 1)) SaveSession();
         if (last) { Quit(); return; }
+        foreach (var g in Connections.Guests.ToArray()) g.Closing(w);
         Windows.Remove(w);
         w.Dismantle();
         if (w.Private && !Windows.Any(x => x.Private)) Downloads.DropPrivate();
@@ -249,6 +253,8 @@ sealed class Browser
         var all = new JsonList();
         foreach (var w in EachWindow.Where(w => w.Kept))
             if (w.ToJson() is { } m && m.List("tabs").Count > 0) all.Add(m);
+        // Only a connected app's window is left: what was saved when the last of the person's own closed still counts.
+        if (all.Count == 0 && Windows.Any(w => w.Guest is not null)) return;
         Keep(() => Session.Save(all));
     }
 
@@ -351,6 +357,7 @@ sealed class Browser
                 Lists.Start();
                 Updates.Start(this);
                 Engine.When(Extensions.AfterStart);
+                Connections.SettingChanged();
                 Sharing.Start();
                 foreach (var w in EachWindow) w.Settled();
             });
@@ -444,6 +451,7 @@ sealed class Browser
             foreach (var t in Tabs) t.Page?.Saves(Settings.On("save_passwords"), Settings.On("save_addresses"));
         else if (name is "smartscreen")
             foreach (var p in Tabs.Select(t => t.Page).OfType<Page>()) p.Reputation = Settings.On(name);
+        else if (name is "connect_on") Connections.SettingChanged();
         else if (name is "theme")
             foreach (var t in Tabs) t.Page?.Scheme(Scheme);
         else if (name is "page_zoom" or "dark_pages" || Reading.Names.Contains(name))
@@ -524,6 +532,7 @@ sealed class Browser
         SaveSession();
         Sharing.End();
         Quitting = true;
+        Connections.Shut();
         _save.Cancel();
         Downloads.DropPages();
         _helper?.Dispose();

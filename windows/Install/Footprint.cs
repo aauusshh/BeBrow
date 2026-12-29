@@ -9,6 +9,8 @@ public static class Footprint
     public const string AppId = "Bebrow.Bebrow";
     public const string Exe = "Bebrow.exe", Remover = "Remove Bebrow completely.exe", Setup = "BebrowSetup.exe";
     public const string Publisher = "Aayush Dhakal";
+    /// <summary>The window by which “Bebrow.exe --mcp”, started by an AI app, is known.</summary>
+    public const string Passing = "BebrowListener-Bridge";
 
     /// <summary>The program folder. A name with a * stands for any version of that file.</summary>
     public static readonly string[] ProgramFiles =
@@ -27,6 +29,7 @@ public static class Footprint
         @"session\session.json", @"session\backup-*.json", @"session\running",
         @"filters\*-??????????????.list", @"filters\own-????????????????.list", @"filters\easylist.json", @"filters\easyprivacy.json", @"filters\cookies.json",
         @"update\BebrowSetup.exe", @"update\state.json", @"update\*.tmp", @"extensions\add.txt", @"extensions\places.json", @"extensions\off.json", @"extensions\pins.json", @"extensions\sources.json", @"extensions\*.tmp", @"extensions\*\", @"engine\EBWebView\",
+        "connect.json", "Bebrow.mcpb",
         "*.tmp", @"session\*.tmp", @"filters\*.tmp",
     ];
 

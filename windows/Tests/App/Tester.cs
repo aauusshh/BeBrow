@@ -265,6 +265,17 @@ sealed class Tester
         static uint Extended(ushort c) => c is >= 0x21 and <= 0x2E ? 1u : 0;
     }
 
+    /// <summary>The text in the clipboard.</summary>
+    public static unsafe string Copied()
+    {
+        if (Win.OpenClipboard(0) == 0) return "busy";
+        var h = Win.GetClipboardData(13);
+        var text = h == 0 ? "" : new string((char*)Win.GlobalLock(h));
+        if (h != 0) Win.GlobalUnlock(h);
+        Win.CloseClipboard();
+        return text;
+    }
+
     static ushort Code(string key) => key switch { "Ctrl" => 0x11, "Shift" => 0x10, "Alt" => 0x12, _ => char.ToUpperInvariant(key[0]) };
     public static void KeyDown(string key) => Send([new() { Type = 1, Key = Code(key) }]);
     public static void KeyUp(string key) => Send([new() { Type = 1, Key = Code(key), Flags = 2 }]);

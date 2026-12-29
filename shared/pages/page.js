@@ -40,7 +40,7 @@ const set = (name, value) => { data.values[name] = value; ask("set", { name, val
 const has = (name) => name in data.values; // the versions for other systems do not have every setting
 const SECTIONS = [
   ["general", "General", general], ["tabs", "Tabs and memory", tabs], ["reading", "Reading and seeing", reading], ["privacy", "Privacy and protection", privacy], ["passwords", "Passwords and forms", passwords],
-  ["extensions", "Extensions", extensions], ["sites", "Sites", sites], ["computers", "Several computers", computers], ["keyboard", "Keyboard", keyboard], ["clear", "Clear browsing data", clear], ["about", "About", about],
+  ["extensions", "Extensions", extensions], ["connect", "Connected apps", connect], ["sites", "Sites", sites], ["computers", "Several computers", computers], ["keyboard", "Keyboard", keyboard], ["clear", "Clear browsing data", clear], ["about", "About", about],
 ];
 
 function row(text, note, control, last) {
@@ -215,6 +215,43 @@ function extensions() {
     el("div", { className: "buttons" }, button("Add from a file…", () => act("file")), button("Add from a folder…", () => act("folder")), look),
     heading("Straight from their makers"), known,
     el("p", { className: "soft" }, "An extension can see what its rights allow, often every page you visit, so add only ones you trust. Bebrow asks before each and shows what it will be able to do. Switching one off also clears what it saved. The engine has no side panels and does not tell extensions about tab groups or windows, so those that live from that do not work. The Chrome Web Store cannot install into Bebrow, because Microsoft left that out of the engine."),
+  ];
+}
+
+function connect() {
+  if (data.info.platform !== "windows") return [el("p", {}, "AI apps can use Bebrow in the Windows version only.")];
+  const apps = el("div"), ways = el("div", { className: "part" });
+  const copy = (text, what) => { const b = button(text, async () => { await ask("copyForApp", { what }); b.textContent = "Copied"; setTimeout(() => { b.textContent = text; }, 1500); }); return b; };
+  const add = (text, app) => button(text, () => ask("addToApp", { app }));
+  const fill = async () => {
+    const s = await ask("connect");
+    ways.hidden = !data.values.connect_on;
+    apps.replaceChildren(...(s.apps.length ? [...s.apps.flatMap(allowed), el("p", { className: "soft" }, "With every choice, Bebrow still asks before an app sends, posts, deletes, agrees to or downloads anything, and on government sites, addresses in your home network and pages that give orders to AI programs. Paying, passwords, codes and banks stay closed to it. With the last choice you see less of what it types before a site gets it.")]
+      : [el("p", { className: "soft" }, "None yet. Bebrow asks you the first time an app wants in.")]));
+  };
+  const allowed = (a) => {
+    const may = el("select", { "aria-label": `What ${a.name} may do`, onchange: () => ask("trustApp", { key: a.key, trust: may.value }) },
+      ...[["ask", "Ask for each site"], ["read", "Read any site, ask before clicking and typing"], ["use", "Read, click and type on ordinary sites without asking"]].map(([v, t]) => el("option", { value: v, selected: a.trust === v }, t)));
+    return [
+      row(a.name, [a.maker ? `Signed by ${a.maker}` : "Not signed", a.here ? "connected now" : ""].filter(Boolean).join(", "), button("Remove", () => ask("forgetApp", { key: a.key }))),
+      el("div", { className: "row under" }, el("div", { className: "text" }, may)),
+      ...a.sites.map((site) => el("div", { className: "row under" }, el("div", { className: "text" }, el("span", {}, site), el("small", {}, "Always allowed: reading, clicking and typing")), button("Remove", () => ask("forgetAppSite", { key: a.key, site })))),
+    ];
+  };
+  pushed.connect = fill;
+  ways.append(
+    heading("Add Bebrow to an app"),
+    row("Claude", "The desktop app, on every plan. It opens and asks whether to install the extension Bebrow.", el("div", { className: "pair" }, add("Add to Claude", "claude"), button("Show the file", () => ask("addToApp", { app: "claude", folder: true })))),
+    row("ChatGPT", "The desktop app, not the website. There, open Settings, MCP servers, Add server, and choose STDIO. Name it Bebrow, paste the command, and put --mcp in the field for arguments. Then restart it.", copy("Copy the command", "command")),
+    row("Cursor", "It opens and asks whether to install Bebrow.", add("Add to Cursor", "cursor")),
+    row("Visual Studio Code", "For the agent in its chat. It opens and asks whether to install Bebrow.", add("Add to VS Code", "vscode")),
+    row("Antigravity and others", "Any app that can start an MCP server on this computer. Paste this into its list of servers.", copy("Copy the entry", "entry")),
+    heading("Allowed apps"), apps);
+  fill();
+  return [
+    check("connect_on", "Let AI apps on this computer use Bebrow", "An app you allow gets a window of its own, where it opens pages, reads them, clicks and types with your sign-ins. It does not see your other tabs. A line above the page says what it does and has a Stop button.", () => setTimeout(fill, 50)),
+    el("p", { className: "soft" }, "Bebrow asks you before an app sends, posts, deletes or agrees to anything, and leaves paying, passwords and new accounts to you. It cannot make an app safe altogether: what the app reads here goes to the company behind it, and a page can try to talk an AI into things you did not ask for. Watch it on sites that matter."),
+    ways,
   ];
 }
 

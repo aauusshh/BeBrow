@@ -417,6 +417,53 @@ $tests['an update that is not right'] = {
   RemoveAll | Out-Null
 }
 
+$tests['a new version while an AI app holds the connection'] = {
+  if (-not $Before) { Say '   (skipped: no earlier installer was given)'; return }
+  $p = Start-Process $Before '/quiet', '/no-open' -Wait -PassThru; Check ($p.ExitCode -eq 0) 'the earlier version installs'
+  $mine = (Get-Item $Setup).VersionInfo.ProductVersion
+  New-Item -ItemType Directory -Force $Data | Out-Null; Set-Content "$Data\settings.json" '{"connect_on": true, "welcomed": true}'
+  # The app: it starts Bebrow.exe --mcp once and keeps it, as ChatGPT's desktop app and Cursor do.
+  $dir = "$env:TEMP\bebrow-app"; Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory $dir | Out-Null
+  Set-Content "$dir\app.py" @'
+import json, os, subprocess, sys, time
+exe, here = sys.argv[1:3]
+p = subprocess.Popen([exe, "--mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+n = 0
+def ask(method, params):
+    global n; n += 1
+    p.stdin.write((json.dumps({"jsonrpc": "2.0", "id": n, "method": method, "params": params}) + "\n").encode()); p.stdin.flush()
+    return json.loads(p.stdout.readline())
+def say(name, text):
+    with open(f"{here}/{name}.tmp", "w", encoding="utf-8") as f: f.write(text)
+    os.replace(f"{here}/{name}.tmp", f"{here}/{name}")
+ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "app", "version": "1"}})
+for k in (1, 2, 3):
+    while not os.path.exists(f"{here}/go{k}"): time.sleep(.2)
+    a = ask("tools/call", {"name": "tabs", "arguments": {}})
+    say(f"said{k}", ("alive " if p.poll() is None else "ended ") + a["result"]["content"][0]["text"])
+p.stdin.close(); p.wait(10)
+'@
+  function Said($k) { Set-Content "$dir\go$k" ''; $end = (Get-Date).AddSeconds(40); while (-not (Test-Path "$dir\said$k")) { if ((Get-Date) -gt $end) { throw "the app got no answer $k" }; Start-Sleep -Milliseconds 200 }; Get-Content "$dir\said$k" -Raw }
+  Start-Process "$Prog\Bebrow.exe" | Out-Null; $w = Window 'BebrowWindow' 30; Start-Sleep 3
+  $app = Start-Process python "`"$dir\app.py`"", "`"$Prog\Bebrow.exe`"", "`"$dir`"" -PassThru -WindowStyle Hidden
+  Set-Content "$dir\go1" ''; Find $w 'Allow' 20 | Out-Null; Start-Sleep 1; Shot 'app-1-asks' $w; Press $w 'Allow'
+  $one = Said 1; Check ($one -match '^alive You have no tabs') "the app is let in: $one"
+  # By the window of the installer, with Bebrow open.
+  Start-Process $Setup | Out-Null; $h = Window 'BebrowSetup'; Start-Sleep 1; Press $h 'Update'
+  Find $h 'Bebrow is open' 20 | Out-Null; Press $h 'Close Bebrow and go on'
+  Check (Gone 'BebrowSetup' 60) 'the installer closes'; Window 'BebrowWindow' 60 | Out-Null; Start-Sleep 5
+  $now = (Get-Item "$Prog\Bebrow.exe").VersionInfo.ProductVersion; Check ($now -eq $mine) "the version is now $now"
+  $two = Said 2; Check ($two -match '^alive You have no tabs') "the same connection leads to the new version, without a question: $two"
+  # Quietly, and Bebrow is closed.
+  & "$Prog\Bebrow.exe" --quit-running | Out-Null; Start-Sleep 3
+  $clock = [Diagnostics.Stopwatch]::StartNew(); Install; Check ($clock.Elapsed.TotalSeconds -lt 9) "nothing is waited for: $($clock.Elapsed.TotalSeconds) s"
+  Start-Process "$Prog\Bebrow.exe" | Out-Null; Window 'BebrowWindow' 30 | Out-Null; Start-Sleep 4
+  $three = Said 3; Check ($three -match '^alive You have no tabs') "and once more: $three"
+  Check ($app.WaitForExit(15000)) 'the app ends'
+  & "$Prog\Bebrow.exe" --quit-running | Out-Null; Quit
+  Say "   left aside meanwhile: $(@(Get-ChildItem $Prog -Filter '*.bebrow-old').Name -join ', ')"
+  Install; Check (@(Get-ChildItem $Prog -Recurse -Filter '*.bebrow-old').Count -eq 0) 'the next version clears away what lay aside'
+}
 $tests['over the version before it, with Bebrow open'] = {
   if (-not $Before) { Say '   (skipped: no earlier installer was given)'; return }
   $p = Start-Process $Before '/quiet', '/no-open' -Wait -PassThru; Check ($p.ExitCode -eq 0) 'the earlier version installs'

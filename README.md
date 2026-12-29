@@ -10,7 +10,7 @@
   <a href="https://github.com/aauusshh/BeBrow/raw/download/Bebrow-linux.tar.gz"><img src="docs/images/download-linux.png" height="46" alt="Download for Linux"></a>
 </p>
 
-<p align="center"><sub>Version 0.4.1 for Windows 10 and 11, 19 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
+<p align="center"><sub>Version 1.0.0 for Windows 10 and 11, 21 MB, no administrator rights needed. <a href="CHANGELOG.md">What is new</a>. <a href="#mac-and-linux">Mac</a>?</sub></p>
 
 <p align="center">
   <picture>
@@ -64,6 +64,7 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 | The same bookmarks on several computers, shortcuts of your own | Yes | Yes | Yes |
 | Sites with a window of their own | Yes | Yes | Yes, without an icon of their own |
 | A small window for a video, a page saved as a picture | Yes | No | No |
+| AI apps that work in Bebrow | Yes | No | No |
 | Saved passwords, SmartScreen | Yes | No | No |
 | Help with reading: size, font, dark pages, reading aloud, keyboard | Yes | Yes | Yes |
 | Spell check | Yes | Yes | American English |
@@ -108,6 +109,11 @@ These run the older Qt version of Bebrow with the same look. On **Linux**, [down
 - **Without a mouse:** letters on every link, a text cursor on the page, a list of the headings, and `F1` finds any command.
 
 All of it is off at first and costs nothing until you use it.
+
+**Lets an AI app do the clicking, if you want**
+
+- The **Claude** app, **ChatGPT's** desktop app, Cursor, VS Code and others can work in a Bebrow window of their own: open pages, read, click, type, fill in forms. They use the plan you have there, and Bebrow sends them little text, so it lasts longer.
+- **Off until you switch it on.** Bebrow asks before anything is sent or deleted, leaves paying and passwords to you, and has a Stop button above the page. [How to set it up, and what to watch for](docs/CONNECT.md).
 
 **The rest you expect**: bookmarks with folders, a bar for them if you want one, import and export, history, downloads, find, zoom, private windows, reader view, PDF, printing, translation with Google, a small window for videos and a page saved as a picture on Windows, opening a page in another browser when a site does not work, spell check, saved passwords if you want them, tabs along the top or down the side, light and dark. On Windows it follows the contrast themes and the text size you chose there.
 

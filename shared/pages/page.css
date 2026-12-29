@@ -56,6 +56,11 @@ nav a[aria-current]::before { content: ""; position: absolute; left: 0; top: 9px
 .row.check label > span { display: block; }
 .row input[type=number] { width: 92px; }
 .pair { display: flex; gap: 8px; }
+.row > button, .row > .pair { flex: none; }
+.row + .soft { margin-top: 12px; }
+.part { margin-top: 32px; }
+.row.under { margin-left: 24px; }
+.row.under select { max-width: 100%; }
 .row .unit { color: var(--soft); min-width: 40px; }
 .row.last { border-bottom: 0; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }

@@ -129,11 +129,29 @@ sealed class Tab
             if (_b.Settings.Site(Host, "never_sleep") is true) w |= Why.Site;
             if (Tools) w |= Why.DevTools;
             if (Small) w |= Why.Small;
+            if (Guest is not null) w |= Why.Guest;
             return w;
         }
     }
 
     public string Origin => Address.Split(Url).Origin;
+
+    /// <summary>The connected app that uses this tab. It works while the person is in another program, so nothing is saved on it.</summary>
+    public Guest? Guest { get => _guest; set { _guest = value; if (value is not null) Spare(false); } }
+    Guest? _guest;
+    /// <summary>The app has just clicked or typed. What the page does now is not the person's wish, so it gets no file, no
+    /// permission and no other program out of it.</summary>
+    public bool GuestActs;
+    public readonly List<string> GuestRefused = [];
+    public bool GuestStays;
+    public readonly List<string> GuestHeard = [];
+
+    bool RefuseGuest(string what)
+    {
+        if (!GuestActs) return false;
+        if (!GuestRefused.Contains(what)) GuestRefused.Add(what);
+        return true;
+    }
 
     // -- the page -----------------------------------------------------------------------------------------------
 
@@ -195,14 +213,15 @@ sealed class Tab
         };
         p.Lost = _b.EngineLost;
         p.SignIn = (url, challenge, answer) => Window.SignIn(this, url, challenge, answer);
-        p.OtherProgram = (url, _, answer) => Window.OtherProgram(this, url, answer);
+        p.OtherProgram = (url, _, answer) => { if (RefuseGuest("opening another program")) answer(false); else Window.OtherProgram(this, url, answer); };
         p.Hovered = text => Window.LinkHovered(this, text);
         p.Message = json => _b.PageMessage(this, json, Key);
         p.WindowAsked = (w, answer) => Window.OpenRequested(this, w, answer);
         p.Download = (t, answer) =>
         {
             _becameFile = Loading; // the engine may have reported the end of the visit already
-            _b.Downloads.Handle(this, t, answer);
+            if (RefuseGuest("a download")) { answer(null); t.Release(); }
+            else _b.Downloads.Handle(this, t, answer);
             if (_becameFile) return;
             if (p.Source is "" or "about:blank") Window.OnlyDownloaded(this); else StayHere(p);
         };
@@ -738,7 +757,7 @@ sealed class Tab
 
     void Spare(bool on)
     {
-        if (Lean == on || Page is not { Gone: false } p) return;
+        if (Lean == on || (on && Guest is not null) || Page is not { Gone: false } p) return;
         Lean = on;
         p.LowMemory = on;
     }
@@ -806,7 +825,7 @@ sealed class Tab
         if (!redirected) _ownGo = false;
         if (Shell.OtherProgramFor(Address.Split(url).Scheme) is { } program)
         {
-            if (program.Length == 0 && Visible) Window.NoProgramFor(Address.Split(url).Scheme);
+            if (program.Length == 0 && !RefuseGuest("opening another program") && Visible) Window.NoProgramFor(Address.Split(url).Scheme);
             return true; // OtherProgram asks
         }
         if (url.StartsWith("bebrow:", StringComparison.Ordinal) && !own && !Internal) return false; // no web page may open Bebrow's own pages
@@ -969,6 +988,7 @@ sealed class Tab
             answer(_b.Library.IsBookmarked(Url) || _b.Granted(origin, COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, Private) == true);
             return;
         }
+        if (RefuseGuest("a permission")) { answer(false); return; }
         void Give(bool? yes)
         {
             if (yes == true && kind is COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_CAMERA or COREWEBVIEW2_PERMISSION_KIND.COREWEBVIEW2_PERMISSION_KIND_MICROPHONE) Listening = true;
@@ -990,6 +1010,13 @@ sealed class Tab
     void OnSays(DialogKind kind, string origin, string text, string preset, Action<bool, string> answer)
     {
         var leaving = kind == DialogKind.Leave;
+        if (GuestActs && (leaving || kind == DialogKind.Alert))
+        {
+            // Nobody may be there to answer. The app is told, and nothing that was typed is lost. A question of the page, with yes and no, stays the person's.
+            if (leaving) GuestStays = Stayed = true; else GuestHeard.Add(text);
+            answer(!leaving, "");
+            return;
+        }
         if (Silenced || !(Visible || leaving)) { answer(leaving, ""); return; }
         Messages++;
         Window.PageDialog(this, kind, origin, text, preset, Messages > 1, (ok, said, silence) =>

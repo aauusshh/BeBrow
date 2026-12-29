@@ -17,7 +17,7 @@ sealed unsafe partial class MainWindow
         Settle(t);
     }
 
-    public Tab NewTab(string? url = null, bool background = false, Tab? after = null)
+    public Tab NewTab(string? url = null, bool background = false, Tab? after = null, bool quiet = false)
     {
         // A site with a window of its own has one tab. Everything else belongs into a window with tabs.
         if (App.Length > 0 && Tabs.Count > 0)
@@ -42,7 +42,7 @@ sealed unsafe partial class MainWindow
         else
         {
             ShowTab(t);
-            if (t.Blank) FocusAddress();
+            if (t.Blank && !quiet) FocusAddress();
         }
         Browser.SaveSoon();
         return t;
@@ -110,6 +110,7 @@ sealed unsafe partial class MainWindow
         Beside?.ShowPage();
         Arrange();
         ShowQuestion();
+        GuestChanged();
         Sync();
         if (changed) Told(Root, What.Structure);
     }
@@ -539,6 +540,7 @@ sealed unsafe partial class MainWindow
             t.Opener = from;
             from.ChildrenOpen++;
         }
+        from.Guest?.Adopt(t); // what a page of a connected app opens belongs to the app too
         t.MakeFor(w.Url, answer);
         if (background)
         {

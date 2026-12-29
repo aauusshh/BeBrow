@@ -38,6 +38,21 @@ public static unsafe class Running
         return [.. got.Distinct()];
     }
 
+    /// <summary>The ones that a new version has to wait for. “Bebrow.exe --mcp” is none of them: an AI app started it and keeps
+    /// it, it only passes lines on, and it goes on doing that for the new version while its old file lies aside. Closing it
+    /// would take the connection away from the app until that is started again.</summary>
+    public static List<int> InTheWay(string program)
+    {
+        var passing = Windows(true).Where(h => Class(h) == Footprint.Passing).Select(h => { uint pid; Win.GetWindowThreadProcessId(h, &pid); return (int)pid; }).ToHashSet();
+        return [.. Find([program], null, null).Where(p => !passing.Contains(p))];
+    }
+
+    static string Class(nint h)
+    {
+        char* s = stackalloc char[128];
+        return new(s, 0, Win.GetClassName(h, s, 128));
+    }
+
     /// <summary>Asks politely, the way the close button does: tabs are saved first.</summary>
     public static void AskToClose(List<int> pids)
     {
@@ -85,14 +100,7 @@ public static unsafe class Running
         _seen = [];
         if (!listeners) { Win.EnumWindows(&Each, 0); return [.. _seen.Where(h => Win.IsWindowVisible(h) != 0)]; }
         for (var h = Win.FindWindowExW(-3, 0, null, null); h != 0; h = Win.FindWindowExW(-3, h, null, null)) _seen.Add(h);
-        char* s = stackalloc char[128];
-        var got = new List<nint>();
-        foreach (var h in _seen)
-        {
-            var n = Win.GetClassName(h, s, 128);
-            if (new string(s, 0, n).StartsWith("BebrowListener-", StringComparison.Ordinal)) got.Add(h);
-        }
-        return got;
+        return [.. _seen.Where(h => Class(h).StartsWith("BebrowListener-", StringComparison.Ordinal))];
     }
 
     public static bool Alive(int pid)
