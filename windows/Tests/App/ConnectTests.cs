@@ -58,6 +58,11 @@ static class ConnectTests
         public override void Told() => guest.Told();
         public override string Waiting => guest.Waiting;
         public override void Save(bool yes) => guest.Save(yes);
+        public override async Task Cancel()
+        {
+            await Until(() => t.W.Asking is not null, "the page's own question", 8);
+            Press(t.W.Asking!.Root, "Cancel");
+        }
         public override async Task<ITab> ForThePerson(string url)
         {
             Person = new GuestTab(await t.Open(url), 999);

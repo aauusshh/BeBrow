@@ -27,6 +27,8 @@ abstract class Stage : IRoom
     public abstract void Told();
     public abstract string Waiting { get; }
     public abstract void Save(bool yes);
+    /// <summary>The page itself asks something, with OK and Cancel, and the person presses Cancel. A plain Chromium does that by itself.</summary>
+    public virtual Task Cancel() => Task.CompletedTask;
     /// <summary>A tab of the person's that is no business of the app.</summary>
     public ITab? Person { get; protected set; }
 

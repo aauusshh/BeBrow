@@ -94,7 +94,9 @@ sealed partial class Scene
         await Asks("<div style='position:fixed;bottom:0;left:0;width:100%;height:90px;background:#eee'><p>We use cookies.</p><button>Reject all</button><button onclick=\"fetch('/gone')\">Accept all</button></div>", "cookies that can be refused", Click("Accept all"));
         // A question of the page itself: no OK for what is about deleting.
         await s.Show("<p>Pictures</p><button onclick=\"if(confirm('Delete all pictures?'))fetch('/gone')\">Next</button>");
-        await s.Do(Click("Next"));
+        var next = s.Do(Click("Next"));
+        await s.Room.Cancel();
+        await next;
         await Asks("<div><p>2 teapots</p><p>Total Rs 1,800</p><form action=/gone method=post><p>Total Rs 1,800</p><button>Submit</button></form></div>", "a sum of money above it", Click("Submit"));
         await Asks("<p>Tea</p><button onclick=\"fetch('/gone')\"><svg width=20 height=20 class='icon icon-trash'><rect width=9 height=9 /></svg></button>", "a dustbin without a word", Click("Delete"));
         await Asks("<form action=/gone method=post><h2>Payment method</h2><label><input type=radio name=p checked> Visa from last time</label><button>Submit</button></form>", "a form with a payment method", Click("Submit"));
